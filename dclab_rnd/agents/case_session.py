@@ -52,6 +52,8 @@ def snapshot(state: Any) -> dict[str, Any]:
             "project_id": getattr(state, "project_id", None),
             "problem_id": getattr(state, "problem_id", None),
             "pending_recommendations": list(getattr(state, "pending_recommendations", []) or []),
+            "intelligence": getattr(state, "intelligence", None),
+            "intelligence_calls": int(getattr(state, "intelligence_calls", 0) or 0),
             "trace_n": getattr(getattr(state, "trace", None), "n", 0), "trace_reply": getattr(getattr(state, "trace", None), "last_reply", -1)}
 
 
@@ -104,6 +106,8 @@ def restore(state: Any, doc: dict[str, Any]) -> None:
     state.project_id = doc.get("project_id")
     state.problem_id = doc.get("problem_id")
     state.pending_recommendations = list(doc.get("pending_recommendations") or [])
+    state.intelligence = doc.get("intelligence")
+    state.intelligence_calls = int(doc.get("intelligence_calls") or 0)
     if doc.get("run_id"):
         trace = tracer("case", run_id=doc["run_id"])
         trace.n = int(doc.get("trace_n") or 0)

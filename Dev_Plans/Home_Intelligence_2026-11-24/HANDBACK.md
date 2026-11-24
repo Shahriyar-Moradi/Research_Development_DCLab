@@ -39,3 +39,15 @@ which tests pass, and anything it was unsure about or could not do.
   - `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python tests/run_parallel.py test_home_intelligence test_agent_harness test_prompt_gate test_harness_gate` -> 28 tests OK (`test_home_intelligence.py`: 8, `test_agent_harness.py`: 15, `test_prompt_gate.py`: 4, `test_harness_gate.py`: 1).
 - **Notes / uncertainties:**
   - `framing` and `business` receive only the question, case summary, and table summary (never computed evidence texts), while `analyst` receives the computed evidence items; `validate()` is called with `unsaid=cited.unsaid` and `sources=[e.text for e in evidence] + [question] + list(said)`.
+
+## T5. Give the tool to the Lead (`case_agent.py`, `case_session.py`, `case_home.py`)
+
+- **Built:** Added `"intelligence"` to `TOOLS`, `MOVES`, `BOOKKEEPING`, `CaseState` (`intelligence_client`, `intelligence`, `intelligence_calls`), `_intelligence`, `register`, and `offered()` (used in all three `Policy` places, plus `_spent(state.intelligence_client)` in turn spend tracking) in `dclab_rnd/agents/case_agent.py`. Added `intelligence` and `intelligence_calls` to `snapshot`/`restore` in `dclab_rnd/agents/case_session.py`, wired `state.intelligence_client` in `dclab_rnd/draft/case_home.py`, updated `tests/test_agents_runtime.py` (`test_case_agent.py` line 183 already compares against `A.TOOL_NAMES`), and added `IntelligenceToolTests` (8 tests) to `tests/test_home_intelligence.py` (written first in TDD red -> green order).
+- **Tests passed:**
+  - `DCLAB_NO_LIVE_MODELS=1 make agent-eval` -> `AEV-140_judgment_v1_scripted.json` (0 errors)
+  - `DCLAB_NO_LIVE_MODELS=1 make harness-eval` -> `HRN-150.json` (17 of 17 pass)
+  - `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python tests/run_parallel.py test_home_intelligence test_case_agent test_agents_runtime test_agent_harness test_prompt_gate test_harness_gate` -> 178 tests OK (`test_home_intelligence.py`: 16, `test_case_agent.py`: 115, `test_agents_runtime.py`: 27, `test_agent_harness.py`: 15, `test_prompt_gate.py`: 4, `test_harness_gate.py`: 1)
+  - `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python tests/run_parallel.py --pg test_home_intelligence test_case_agent` -> 131 tests OK (`test_home_intelligence.py`: 16, `test_case_agent.py`: 115).
+- **Notes / uncertainties:**
+  - `dclab_core.intelligence.digest()` returns `list[Finding]` without role labels, so `_intelligence` maps each digested `(type, text)` back to its originating role in `result["reports"]` to build `by="intel:<role>"`.
+  - Also included `_spent(state.intelligence_client)` in `turn()`'s before/after spend calculation so role calls count toward `state.spent_eur`.

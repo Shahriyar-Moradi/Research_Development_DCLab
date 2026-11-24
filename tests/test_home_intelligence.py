@@ -212,5 +212,205 @@ class HomeIntelligenceTests(unittest.TestCase):
                         self.assertNotIn("teamspace", alias.name.lower(), f"{path} imports {alias.name}")
 
 
+class LeadScript:
+    """Scripted Lead client that also records the offered tool names."""
+
+    def __init__(self, *replies):
+        self.replies = list(replies)
+        self.seen: list[list[dict]] = []
+        self.tools_seen: list[list[str]] = []
+
+    def complete(self, messages, tools=None, *args, **kwargs):
+        self.seen.append(json.loads(json.dumps(messages)))
+        names = [t.get("function", {}).get("name") or t.get("name") or "" for t in (tools or [])]
+        self.tools_seen.append(names)
+        text, calls = self.replies.pop(0) if self.replies else ("", [])
+        built = [{"id": f"c{len(self.seen)}-{i}", "name": f"case_{n}", "arguments": a} for i, (n, a) in enumerate(calls)]
+        msg = {
+            "role": "assistant",
+            "content": text,
+            **(
+                {
+                    "tool_calls": [
+                        {"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": json.dumps(c["arguments"])}}
+                        for c in built
+                    ]
+                }
+                if built
+                else {}
+            ),
+        }
+        return {"content": text, "tool_calls": built, "assistant_message": msg, "usage": {"input_tokens": 1, "output_tokens": 1}}
+
+
+ORDER_VIEW = [
+    {"name": "order_id", "kind": "text", "noticed": ["identifier"]},
+    {"name": "customer_id", "kind": "text", "noticed": ["identifier"]},
+    {"name": "order_date", "kind": "date", "noticed": []},
+    {"name": "order_value", "kind": "numeric", "noticed": []},
+    {"name": "cost", "kind": "numeric", "noticed": []},
+    {"name": "category", "kind": "category", "noticed": []},
+    {"name": "out_of_stock", "kind": "numeric", "noticed": []},
+]
+
+
+def _lead_state(cause: str = "order_value", seed: int = 1, intelligence_client=None):
+    from dclab_core import case as C
+    from dclab_rnd.agents import case_agent as A
+
+    rep = OD.generate(cause, seed=seed)
+    return A.CaseState(
+        case=C.new("case-intel", ["My sales went down in the last three months."]),
+        table=A.table_of("orders.csv", ORDER_VIEW, len(rep.orders)),
+        frame=rep.orders,
+        intelligence_client=intelligence_client,
+    )
+
+
+class IntelligenceToolTests(unittest.TestCase):
+    def test_with_the_flag_off_the_lead_is_offered_todays_tools(self):
+        from dclab_rnd.agents import case_agent as A
+
+        with mock.patch.dict(os.environ, {HS.FLAG: "0"}):
+            off = A.offered()
+            self.assertNotIn("case_intelligence", off)
+            self.assertEqual(len(off), len(A.TOOL_NAMES) - 1)
+
+    def test_with_the_flag_on_the_lead_is_offered_the_tool(self):
+        from dclab_rnd.agents import case_agent as A
+
+        for val in ("tools", "1"):
+            with mock.patch.dict(os.environ, {HS.FLAG: val}):
+                on = A.offered()
+                self.assertIn("case_intelligence", on)
+                self.assertEqual(on, A.TOOL_NAMES)
+
+    def test_the_tool_adds_evidence_to_what_may_be_said(self):
+        import re
+        from dclab_rnd.agents import case_agent as A
+
+        s = _lead_state("order_value", seed=1)
+        with mock.patch.dict(os.environ, {HS.FLAG: "tools"}):
+            out = A._intelligence(
+                s,
+                "Why did sales drop?",
+                date_column="order_date",
+                value_column="order_value",
+                customer_column="customer_id",
+                by_columns=["category"],
+                flag_columns=["out_of_stock"],
+                cost_column="cost",
+            )
+        self.assertNotIn("error", out)
+        self.assertTrue(out["evidence"])
+        e1_text = out["evidence"][0]["text"]
+        nums = re.findall(r"\d+(?:\.\d+)?%", e1_text)
+        self.assertTrue(nums, f"expected a percentage in E1 text: {e1_text}")
+        dropped: list[str] = []
+        sentence = f"Revenue moved by {nums[0]} in the recent window."
+        kept = A.checked(sentence, s, dropped)
+        self.assertIn(nums[0], kept)
+        self.assertEqual(dropped, [])
+
+    def test_a_third_call_on_one_case_is_refused(self):
+        from dclab_rnd.agents import case_agent as A
+
+        s = _lead_state("order_value", seed=1)
+        with mock.patch.dict(os.environ, {HS.FLAG: "tools"}):
+            r1 = A._intelligence(s, "Q1", date_column="order_date", value_column="order_value")
+            r2 = A._intelligence(s, "Q2", date_column="order_date", value_column="order_value")
+            r3 = A._intelligence(s, "Q3", date_column="order_date", value_column="order_value")
+        self.assertNotIn("error", r1)
+        self.assertNotIn("error", r2)
+        self.assertIn("error", r3)
+        self.assertEqual(s.intelligence_calls, 2)
+
+    def test_the_case_file_never_passes_thirty_findings(self):
+        from dclab_core import case as C
+        from dclab_rnd.agents import case_agent as A
+
+        client = ScriptClient(
+            json.dumps({"findings": [
+                {"type": "hypothesis", "text": "H1 average order value shifted.", "evidence": []},
+                {"type": "hypothesis", "text": "H2 mix changed.", "evidence": []},
+            ]}),
+            json.dumps({"findings": [
+                {"type": "unknown", "text": "U1 confirm pricing change.", "evidence": []},
+            ]}),
+            json.dumps({"findings": [
+                {"type": "fact", "text": "F1 average order value drove the drop.", "evidence": ["E1"]},
+                {"type": "inference", "text": "I1 buyers stayed flat.", "evidence": ["E1"]},
+            ]}),
+        )
+        s = _lead_state("order_value", seed=1, intelligence_client=client)
+        existing = [C.CaseFinding(by="specialist", kind="fact", text=f"Existing finding {i}", field="") for i in range(28)]
+        s.case = C.apply(s.case, "findings", existing, by="test", why="fill to 28")
+        self.assertEqual(len(s.case.findings), 28)
+        with mock.patch.dict(os.environ, {HS.FLAG: "1"}):
+            out = A._intelligence(s, "Why did sales drop?", date_column="order_date", value_column="order_value")
+        self.assertNotIn("error", out)
+        self.assertEqual(len(s.case.findings), 30)
+        # Calling again when already at 30 should still succeed without exceeding 30
+        client2 = ScriptClient(
+            json.dumps({"findings": [{"type": "hypothesis", "text": "Another hypothesis.", "evidence": []}]}),
+            json.dumps({"findings": [{"type": "unknown", "text": "Another unknown.", "evidence": []}]}),
+            json.dumps({"findings": [{"type": "fact", "text": "Another fact.", "evidence": ["E1"]}]}),
+        )
+        s.intelligence_client = client2
+        with mock.patch.dict(os.environ, {HS.FLAG: "1"}):
+            out2 = A._intelligence(s, "Check again", date_column="order_date", value_column="order_value")
+        self.assertNotIn("error", out2)
+        self.assertEqual(len(s.case.findings), 30)
+
+    def test_the_result_is_saved_and_restored_with_the_session(self):
+        from dclab_core import case as C
+        from dclab_rnd.agents import case_agent as A
+        from dclab_rnd.agents import case_session
+
+        s = _lead_state("order_value", seed=1)
+        with mock.patch.dict(os.environ, {HS.FLAG: "tools"}):
+            A._intelligence(s, "Why did sales drop?", date_column="order_date", value_column="order_value")
+        snap = case_session.snapshot(s)
+        self.assertEqual(snap["intelligence_calls"], 1)
+        self.assertIsNotNone(snap["intelligence"])
+
+        restored = A.CaseState(case=C.CaseFile.read(snap["case"]))
+        case_session.restore(restored, snap)
+        self.assertEqual(restored.intelligence_calls, 1)
+        self.assertEqual(restored.intelligence, s.intelligence)
+
+    def test_a_full_turn_with_the_flag_on_ends_with_one_answer(self):
+        import re
+        from dclab_core import kpi_analysis as KA
+        from dclab_rnd.agents import case_agent as A
+
+        s = _lead_state("order_value", seed=1)
+        ev = KA.run_all(s.frame, **COLS)
+        pct = re.findall(r"\d+(?:\.\d+)?%", ev[0]["text"])[0]
+        lead = LeadScript(
+            ("", [("intelligence", {"question": "Why did sales drop?", "date_column": "order_date", "value_column": "order_value",
+                                    "customer_column": "customer_id", "by_columns": ["category"], "flag_columns": ["out_of_stock"],
+                                    "cost_column": "cost"})]),
+            (f"Revenue changed by {pct} mainly because average order value fell while buyers stayed steady.", []),
+        )
+        with mock.patch.dict(os.environ, {HS.FLAG: "tools"}):
+            out = A.turn(s, lead, "My sales went down in the last three months. Can you find out why?")
+        self.assertIn("case_intelligence", lead.tools_seen[0])
+        self.assertIn(pct, out["text"])
+        self.assertEqual(s.intelligence_calls, 1)
+
+    def test_a_full_turn_with_the_flag_off_is_unchanged(self):
+        from dclab_rnd.agents import case_agent as A
+
+        s = _lead_state("order_value", seed=1)
+        lead = LeadScript(("Tell me what time window you care about.", [("ask", {"question": "Which window matters most?"})]))
+        with mock.patch.dict(os.environ, {HS.FLAG: "0"}):
+            out = A.turn(s, lead, "My sales went down in the last three months.")
+        self.assertTrue(lead.tools_seen)
+        for offered_tools in lead.tools_seen:
+            self.assertNotIn("case_intelligence", offered_tools)
+        self.assertIn("Which window matters most?", out["text"])
+
+
 if __name__ == "__main__":
     unittest.main()

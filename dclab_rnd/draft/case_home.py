@@ -107,6 +107,7 @@ class CaseHome(HomeAgent):
                 pass
         state.no_data_solution = draft.get("no_data_solution")
         state.specialist_client = self.models.client("case_specialist", draft_id=draft["id"]) if self.models is not None else None
+        state.intelligence_client = self.models.client("case_intelligence", draft_id=draft["id"]) if self.models is not None else None
         # the plan's step 1: Home gets the cheap route check the exam measured (before, only the exam's arm had it)
         state.route_client = self.models.client("route_check", draft_id=draft["id"], model=A.route_model()) if self.models is not None else None
         return state

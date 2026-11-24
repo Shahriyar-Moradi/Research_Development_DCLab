@@ -52,7 +52,7 @@ def prompt_name() -> str:
 PURPOSE = "case_agent"
 SWITCH = "DCLAB_CASE_AGENT"
 TOOLS = ("read_table", "query", "answer", "dashboard", "check_leakage", "preview_step", "note", "add_unknown", "resolve", "confirm_assumption", "ask", "propose",
-         "start", "request_build", "consult", "design_solution_without_data", "ask_teams")  # 37.6: the guard layer's tools; 37.7: consult sends a specialist
+         "start", "request_build", "consult", "design_solution_without_data", "ask_teams", "intelligence")  # 37.6: the guard layer's tools; 37.7: consult sends a specialist
 BUILDS = ("ml_project", "segmentation_project")  # what a build request starts: a project
 ENDS_TURN = ("ask",)  # a question ends the turn; after options or a start the agent writes its message (CEX-005: both came bare)
 NO_DATA_WORK = ("advice",)  # an answer with no data work starts without a ready case: nothing is built
@@ -369,6 +369,9 @@ class CaseState:
     authorized_scope: Any = None  # A3-A6: host-resolved AuthorizedScope (never persisted in checkpoint)
     problem_summary: Optional[dict[str, Any]] = None  # A5-A6: latest active versioned resumable summary
     pending_recommendations: list[dict[str, Any]] = field(default_factory=list)  # A6: Advisor recommendations with pinned dependencies
+    intelligence_client: Any = None
+    intelligence: Optional[dict[str, Any]] = None
+    intelligence_calls: int = 0
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "recorded", self.case.version)  # what the case already held is not a new event (a resumed case)
@@ -692,6 +695,104 @@ def _consult(state: CaseState, specialist: str, question: str) -> dict[str, Any]
     findings = [C.CaseFinding(by=specialist, **f) for f in out["findings"]]
     state.case = C.apply(state.case, "findings", findings, by=f"specialist:{specialist}", why=question[:200])
     return {"findings": out["findings"], "next": "use what helps; ask the person about any question it raised"}
+
+
+_INTEL_KIND_MAP = {"fact": "fact", "hypothesis": "assumption", "inference": "assumption", "unknown": "question"}
+
+
+def _intelligence(
+    state: CaseState,
+    question: str,
+    date_column: Optional[str] = None,
+    value_column: Optional[str] = None,
+    customer_column: Optional[str] = None,
+    by_columns: Optional[list[str]] = None,
+    flag_columns: Optional[list[str]] = None,
+    cost_column: Optional[str] = None,
+) -> dict[str, Any]:
+    """Ask DCLab's home intelligence module to compute KPI evidence and (in roles mode) gather three specialist views."""
+    import json
+
+    from dclab_core import intelligence as intel_core
+
+    from ..home_intelligence import run as HI
+    from ..home_intelligence import settings as HS
+    from . import context as ctx_
+
+    mode = HS.mode()
+    if mode == "off":
+        return {"error": "this tool is switched off"}
+    if state.intelligence_calls >= HS.MAX_CALLS_A_CASE:
+        return {"error": "the specialists were already asked on this case: use what they found"}
+    if mode == "roles" and state.intelligence_client is None:
+        return {"error": "no specialist can be asked in this session"}
+
+    real_cols = set(state.frame.columns) if state.frame is not None else set()
+    has_table = bool(
+        state.frame is not None
+        and date_column
+        and value_column
+        and date_column in real_cols
+        and value_column in real_cols
+    )
+    if has_table:
+        frame = state.frame
+        columns: dict[str, Any] = {
+            "date_column": date_column,
+            "value_column": value_column,
+            "customer_column": customer_column if customer_column in real_cols else None,
+            "by_columns": [c for c in (by_columns or []) if c in real_cols],
+            "flag_columns": [c for c in (flag_columns or []) if c in real_cols],
+            "cost_column": cost_column if cost_column in real_cols else None,
+        }
+    else:
+        frame = None
+        columns = {}
+
+    case_text = ctx_.case_text(state.case)
+    table_text = ctx_.table_text(state.table)
+    result = HI.run(
+        question,
+        mode=mode,
+        frame=frame,
+        columns=columns,
+        client=state.intelligence_client,
+        case_text=case_text,
+        table_text=table_text,
+        said=list(state.case.words),
+    )
+    state.intelligence_calls += 1
+    state.intelligence = result
+    for e in result["evidence"]:
+        state.computed.append(json.dumps(e, default=str))
+
+    room = 30 - len(state.case.findings)
+    if room > 0:
+        role_of: dict[tuple[str, str], str] = {}
+        for rep in result["reports"]:
+            rname = str(rep.get("role") or "")
+            for f in rep.get("findings") or []:
+                key = (str(f.get("type") or ""), str(f.get("text") or ""))
+                role_of.setdefault(key, rname)
+        picked = intel_core.digest(result, limit=min(4, room))
+        if picked:
+            new_findings = [
+                C.CaseFinding(
+                    by=f"intel:{role_of.get((f.type, f.text), 'analyst')}",
+                    kind=_INTEL_KIND_MAP.get(f.type, "assumption"),
+                    text=f.text[:600],
+                    field="",
+                )
+                for f in picked
+            ]
+            state.case = C.apply(state.case, "findings", new_findings, by="intelligence", why=question[:200])
+
+    return {
+        "evidence": [{"id": e["id"], "name": e["name"], "text": e["text"]} for e in result["evidence"]],
+        "reports": result["reports"],
+        "dropped": len(result["dropped"]),
+        "next": "write to the person from the evidence and the findings; say what is confirmed and what is only a hypothesis",
+    }
 
 
 MAX_NOTES = 8  # facts one note call may hold
@@ -1152,7 +1253,7 @@ def _said_number(value: Any, words: str, share: bool = False) -> bool:
 
 MOVES = {"consult": "case.consult", "request_build": "case.build", "note": "case.note", "add_unknown": "case.unknown", "resolve": "case.resolve", "confirm_assumption": "case.confirm",
          "ask": "case.ask", "propose": "case.propose", "start": "case.start", "design_solution_without_data": "case.no_data_solution",
-         "ask_teams": "case.ask_teams"}
+         "ask_teams": "case.ask_teams", "intelligence": "case.intelligence"}
 
 
 class CaseGuard:
@@ -1246,6 +1347,13 @@ def register(registry: Registry) -> None:
                       "decision only the person makes, an approval, or contacting customers.",
          {"track": {"type": "string", "enum": sorted(__import__("dclab_core.team_work", fromlist=["LEAD_ROUTES"]).LEAD_ROUTES)},
           "quote": S}, ["track"], _ask_teams, "write"),
+        ("intelligence", "Ask DCLab's specialists to look at a hard or unclear business problem from several views. Code "
+                         "first computes what changed in the shared table (revenue, buyers, orders per buyer, order value, segments, "
+                         "cohorts). Use it once, when the person's problem has more than one possible cause. Pass the table's real column "
+                         "names. Not for a simple question.",
+         {"question": S, "date_column": S, "value_column": S, "customer_column": S, "cost_column": S,
+          "by_columns": {"type": "array", "items": S}, "flag_columns": {"type": "array", "items": S}},
+         ["question"], _intelligence, "write"),
     ]
     for name, description, props, required, handler, effect in defs:
         registry.register(Tool(name=f"case_{name}", description=description, parameters={"type": "object", "properties": props, "required": required},
@@ -1254,6 +1362,12 @@ def register(registry: Registry) -> None:
 
 
 TOOL_NAMES = tuple(f"case_{t}" for t in TOOLS)
+
+
+def offered() -> tuple[str, ...]:
+    from ..home_intelligence import settings as HS
+
+    return TOOL_NAMES if HS.mode() != "off" else tuple(t for t in TOOL_NAMES if t != "case_intelligence")
 POLICY = Policy(name="case", system="", tools=TOOL_NAMES, max_steps=20, max_replies=12, stop_after=tuple(f"case_{t}" for t in ENDS_TURN),
                 max_tokens=3000, warn_last=True)  # 2026-11-15 (stage 1): a reply of 1,800 tokens cut two calls mid-argument; the last step is announced  # 2026-11-15: 14 and 8 ended three of eight turns (HAB-002)
 
@@ -1346,7 +1460,7 @@ NARRATION_WORDS = 40
 # the calls a working note sits beside: looking and writing the case down. Words beside options, a question, a start or a
 # build are for the person ("I'll rank your customers by risk and send the list each Monday" beside the options)
 BOOKKEEPING = frozenset(f"case_{t}" for t in ("read_table", "query", "check_leakage", "preview_step", "note", "add_unknown", "resolve",
-                                              "confirm_assumption", "consult"))
+                                              "confirm_assumption", "consult", "intelligence"))
 
 
 def spoken(messages: list[dict[str, Any]]) -> list[str]:
@@ -1677,10 +1791,11 @@ def turn(state: CaseState, client: Any, words: str, registry: Optional[Registry]
     if bounded:
         return decision_loop.run_bounded_turn(state, _Cells(client, state) if client is not None else None, registry, messages)
     start = len(messages)
-    before = _spent(client) + _spent(state.specialist_client) + _spent(state.route_client)  # the review: the route check counts too
+    before = _spent(client) + _spent(state.specialist_client) + _spent(state.route_client) + _spent(state.intelligence_client)  # the review: the route check counts too
     client = _Cells(client, state)  # 37.6: a request holds cell values only when a query's answer is in it
     route_ahead(state)
-    policy = replace(POLICY, max_tokens=THINK_FIRST_TOKENS) if think_first() else POLICY
+    tools_offered = offered()
+    policy = replace(POLICY, tools=tools_offered, max_tokens=THINK_FIRST_TOKENS) if think_first() else replace(POLICY, tools=tools_offered)
     result = run_policy(policy, client, registry, messages, context=state, trace=state.trace)
     if not result.steps and not state.said and not any(str(m.get("content") or "").strip() for m in result.messages[start:] if m.get("role") == "assistant"):
         # Stage 2 (HAB-011): the first reply came back with no word and no call, the one rewrite could not run a tool, and a
@@ -1691,7 +1806,7 @@ def turn(state: CaseState, client: Any, words: str, registry: Optional[Registry]
     if not texts and not state.said:  # CEX-011 d-04: every reply spent on queries, no word for the person: asked once, no move allowed
         again_from = len(result.messages)
         result.messages.append({"role": "user", "content": SAY_NOW})
-        once = Policy(name="case", system="", tools=TOOL_NAMES, max_steps=POLICY.max_steps, max_replies=1, stop_after=POLICY.stop_after)
+        once = Policy(name="case", system="", tools=offered(), max_steps=POLICY.max_steps, max_replies=1, stop_after=POLICY.stop_after)
         state.rewriting = True
         try:
             run_policy(once, client, registry, result.messages, context=state, trace=state.trace)
@@ -1704,7 +1819,7 @@ def turn(state: CaseState, client: Any, words: str, registry: Optional[Registry]
         """One more model reply, the tools offered (the API needs them beside earlier calls) but none allowed to run."""
         from_at = len(result.messages)
         result.messages.append({"role": "user", "content": instruction})
-        once = Policy(name="case", system="", tools=TOOL_NAMES, max_steps=POLICY.max_steps, max_replies=1, stop_after=POLICY.stop_after)
+        once = Policy(name="case", system="", tools=offered(), max_steps=POLICY.max_steps, max_replies=1, stop_after=POLICY.stop_after)
         state.rewriting = True
         try:
             run_policy(once, client, registry, result.messages, context=state, trace=state.trace)
@@ -1763,7 +1878,7 @@ def turn(state: CaseState, client: Any, words: str, registry: Optional[Registry]
     thread, state.route_thread = state.route_thread, None
     if thread is not None:  # a second reading nobody waited for: given a moment so its cost is this turn's, never waited on for long
         thread.join(timeout=ROUTE_WAIT)
-    state.spent_eur += max(0.0, _spent(client) + _spent(state.specialist_client) + _spent(state.route_client) - before)  # 37.8: what this turn cost
+    state.spent_eur += max(0.0, _spent(client) + _spent(state.specialist_client) + _spent(state.route_client) + _spent(state.intelligence_client) - before)  # 37.8: what this turn cost
     state.turns.append({"role": "assistant", "content": text + ("\n(Options: " + "; ".join(o.title for o in state.shown) + ")" if state.shown else "")})
     if state.checkpoint:  # 37.8: saved after every turn, so a stop or a crash loses nothing
         case_session.save(state, state.checkpoint)
