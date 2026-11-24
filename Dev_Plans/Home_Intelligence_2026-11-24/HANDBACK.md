@@ -12,3 +12,11 @@ which tests pass, and anything it was unsure about or could not do.
   - `windows(frame, date_column, days=90)` uses inclusive calendar windows of exact length `days` (`end_b - (days - 1)` to `end_b` for B, and the `days` days directly before B for A), matching `change._rows`'s inclusive `start`/`end` semantics.
   - `year_ago` shifts A and B back with `pd.DateOffset(years=1)` and sets `data["available"] = False` whenever the earliest date in the frame is after the shifted A start date or either prior-year window has no rows.
   - `by_segment` returns `name = f"by_segment:{by}"` and `flag_share` returns `name = f"flag_share:{flag_column}"` so multiple `by_columns`/`flag_columns` remain distinct in `run_all`.
+
+## T2. Invented test data with a known cause (`dclab_core/replicas/orders_decline.py`)
+
+- **Built:** `dclab_core/replicas/orders_decline.py` (`CAUSES`, `CATEGORIES`, `Replica`, `generate`, `save`) generating ~1,500-customer, 24-month orders tables with one planted cause (`order_value`, `repeat_purchases`, `stockouts`, `margin`, `seasonal_only`, `no_change`, `data_gap`) using `numpy.random.default_rng(seed)`. Added `tests/test_orders_decline.py` covering all 7 causes via `kpi_analysis.run_all`, seed determinism, and pack-vs-key separation.
+- **Tests passed:** `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python tests/run_parallel.py test_orders_decline test_kpi_analysis` -> 18 tests OK (`test_orders_decline.py`: 9, `test_kpi_analysis.py`: 9).
+- **Notes / uncertainties:**
+  - Because `order_value` is both a cause name and one of the required CSV/schema column names, `test_the_pack_folder_never_holds_the_cause` checks that `columns.json` is byte-for-byte identical across all 7 causes, never contains `"cause"` or `"planted"`, and that no non-column cause name appears in any file inside `pack_dir`.
+  - Customers join in two stationary cohorts (months 1..6 and months 13..16 = 8–11 months before end), keeping both A/B and year-ago A_prev/B_prev free of acquisition-growth drift.
