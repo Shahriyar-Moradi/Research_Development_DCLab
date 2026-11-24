@@ -75,3 +75,15 @@ which tests pass, and anything it was unsure about or could not do.
 - **Notes / uncertainties:**
   - `CaptureTests` binds `Gateway(usage=FileUsage(home / "model_usage.jsonl"), ...)` so `_exchange_home` resolves to the temp workspace for both successful and failed role calls.
   - `.env.example` had a pre-existing unrelated unstaged hunk around line 266; only the `DCLAB_HOME_INTELLIGENCE` hunk was staged and committed for T6.
+
+## T7. The comparison harness (build only; NOT run live)
+
+- **Built:** `dclab_rnd/agent_eval/home_intelligence/` (`cases.py`, `arms.py`, `reader.py`, `score.py`, `gate.py`, `__init__.py`, `__main__.py`, and pinned `gate_v1.sha256` = `563f34b7ff838935484d9d3661fde7e9f134e0e0818b6105a3c71c40cbd8238b`) plus `tests/test_home_intelligence_eval.py` (11 tests, scripted transports only, written first in TDD red -> green order).
+- **Commands & tests passed:**
+  - `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python -m dclab_rnd.agent_eval.home_intelligence pin` -> pinned `563f34b7...`
+  - `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python -m dclab_rnd.agent_eval.home_intelligence plan` -> 28 cases, 4 arms (`model`, `lead`, `tools`, `roles`), 112 plays, 392 estimated model calls, `gate_pinned: true`, `spent_eur: 0.0`
+  - `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python tests/run_parallel.py test_home_intelligence_eval test_home_intelligence` -> 29 tests OK (`test_home_intelligence_eval.py`: 11, `test_home_intelligence.py`: 18).
+- **Notes / uncertainties:**
+  - The `run` subcommand was **never executed** (only unit-tested for its `--yes`, `--cap-eur <= 0.5`, and blocked-model refusal guards).
+  - `gate.fingerprint()` hashes both `TERMS` and the SHA-256 digests of `cases.py`, `arms.py`, `reader.py`, `score.py`, `gate.py`, and `__init__.py`.
+  - In `run`, the `reader` call currently uses purpose `case_specialist` with `--reader-model` (or `--model`). If a dedicated eval purpose is preferred before the live dev run, update `_cmd_run` and re-pin `gate_v1.sha256` before starting the live run.
