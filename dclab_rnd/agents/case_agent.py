@@ -737,21 +737,21 @@ def _intelligence(
     if len(given_by) > 3:
         return {"error": "group by at most 3 columns"}
 
-    real_cols = set(state.frame.columns) if state.frame is not None else set()
+    real_list = [str(c) for c in state.frame.columns] if state.frame is not None else []
+    real_cols = set(real_list)
     if state.frame is not None:
+        if not date_column or not value_column or date_column not in real_cols or value_column not in real_cols:
+            return {"error": "pass the table's real column names for date_column and value_column", "columns": real_list}
+        import pandas as pd
+
+        val_series = state.frame[value_column]
+        if not pd.api.types.is_numeric_dtype(val_series) or pd.api.types.is_bool_dtype(val_series):
+            return {"error": f"{value_column} is not a number column", "columns": real_list}
         for col in given_by:
             _, _, err = data_tools.plan_of(state.frame, group_by=[col], personal=state.personal)
             if err.get("error"):
                 return err
 
-    has_table = bool(
-        state.frame is not None
-        and date_column
-        and value_column
-        and date_column in real_cols
-        and value_column in real_cols
-    )
-    if has_table:
         frame = state.frame
         columns: dict[str, Any] = {
             "date_column": date_column,
@@ -765,34 +765,39 @@ def _intelligence(
         frame = None
         columns = {}
 
-    raw = HI.compute(frame, columns)
-    names = {
-        str(n)
-        for e in raw
-        if str(e.get("name", "")).startswith("by_segment")
-        for n in ((e.get("data") or {}).get("names") or [])
-    }
-    note: Optional[str] = None
-    if names and len(state.group_names | names) > data_tools.MAX_NAMES:
-        raw = [e for e in raw if not str(e.get("name", "")).startswith("by_segment")]
-        raw = [{**e, "id": f"E{i}"} for i, e in enumerate(raw, start=1)]
-        note = "segment results were left out: the case has already been shown its limit of group names"
-    else:
-        state.group_names |= names
+    try:
+        raw = HI.compute(frame, columns)
+        names = {
+            str(n)
+            for e in raw
+            if str(e.get("name", "")).startswith("by_segment")
+            for n in ((e.get("data") or {}).get("names") or [])
+        }
+        note: Optional[str] = None
+        if names and len(state.group_names | names) > data_tools.MAX_NAMES:
+            raw = [e for e in raw if not str(e.get("name", "")).startswith("by_segment")]
+            raw = [{**e, "id": f"E{i}"} for i, e in enumerate(raw, start=1)]
+            names = set()
+            note = "segment results were left out: the case has already been shown its limit of group names"
 
-    case_text = ctx_.case_text(state.case)
-    table_text = ctx_.table_text(state.table)
-    result = HI.run(
-        question,
-        mode=mode,
-        frame=frame,
-        columns=columns,
-        client=state.intelligence_client,
-        case_text=case_text,
-        table_text=table_text,
-        said=list(state.case.words),
-        raw_evidence=raw,
-    )
+        case_text = ctx_.case_text(state.case)
+        table_text = ctx_.table_text(state.table)
+        result = HI.run(
+            question,
+            mode=mode,
+            frame=frame,
+            columns=columns,
+            client=state.intelligence_client,
+            case_text=case_text,
+            table_text=table_text,
+            said=list(state.case.words),
+            raw_evidence=raw,
+        )
+    except Exception as error:  # noqa: BLE001 — bad columns or analysis errors must never crash a Home turn
+        return {"error": f"the analysis could not run: {str(error)[:200]}", "columns": real_list}
+
+    if names:
+        state.group_names |= names
     state.intelligence_calls += 1
     state.intelligence = result
     for e in result["evidence"]:

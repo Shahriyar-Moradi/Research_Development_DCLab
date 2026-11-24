@@ -21,13 +21,17 @@ def _dates(frame: pd.DataFrame, date_column: str) -> pd.Series:
     if date_column not in frame.columns:
         raise ValueError(f"no column {date_column!r}")
     when = pd.to_datetime(frame[date_column], errors="coerce")
-    if getattr(when.dt, "tz", None) is not None:
+    if not pd.api.types.is_datetime64_any_dtype(when):
+        when = pd.to_datetime(frame[date_column], errors="coerce", utc=True)
+    if pd.api.types.is_datetime64_any_dtype(when) and getattr(when.dt, "tz", None) is not None:
         when = when.dt.tz_localize(None)
     return when
 
 
 def _slice(frame: pd.DataFrame, date_column: str, w: Window) -> pd.DataFrame:
-    return change._rows(frame, date_column, w)
+    when = _dates(frame, date_column)
+    end = pd.Timestamp(w.end) + pd.Timedelta(days=1)
+    return frame[(when >= pd.Timestamp(w.start)) & (when < end)]
 
 
 def _pct(a: float, b: float) -> Optional[float]:
@@ -283,7 +287,9 @@ def by_segment(
     b: Window,
 ) -> dict[str, Any]:
     """Compare value by segment using ``change.compare`` and report the top segments by absolute change."""
-    res = change.compare(frame, date_column=date_column, a=a, b=b, by=by, measure=value_column)
+    normalized = frame.copy()
+    normalized[date_column] = _dates(frame, date_column)
+    res = change.compare(normalized, date_column=date_column, a=a, b=b, by=by, measure=value_column)
     ranked = sorted(res.segments, key=lambda s: -abs(s.change))[:3]
     top = [
         {

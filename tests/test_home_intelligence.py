@@ -685,5 +685,97 @@ class PrivacyTests(unittest.TestCase):
         self.assertFalse(any("by_segment" in c for c in plain))
 
 
+class RobustnessTests(unittest.TestCase):
+    def test_a_date_column_that_holds_no_dates_gives_an_error_not_a_crash(self):
+        from dclab_rnd.agents import case_agent as A
+
+        s = _lead_state("order_value", seed=1)
+        with mock.patch.dict(os.environ, {HS.FLAG: "tools"}):
+            out = A._intelligence(
+                s,
+                "Why did sales drop?",
+                date_column="category",
+                value_column="order_value",
+            )
+        self.assertIn("error", out)
+        self.assertIn("columns", out)
+        self.assertEqual(s.intelligence_calls, 0)
+
+    def test_unknown_column_names_give_the_real_names_and_use_no_call(self):
+        from dclab_rnd.agents import case_agent as A
+
+        s = _lead_state("order_value", seed=1)
+        with mock.patch.dict(os.environ, {HS.FLAG: "tools"}):
+            out = A._intelligence(
+                s,
+                "Why did sales drop?",
+                date_column="date",
+                value_column="order_value",
+            )
+        self.assertIn("error", out)
+        self.assertIn("columns", out)
+        self.assertIn("order_date", out["columns"])
+        self.assertEqual(s.intelligence_calls, 0)
+
+    def test_a_text_value_column_is_refused(self):
+        from dclab_rnd.agents import case_agent as A
+
+        s = _lead_state("order_value", seed=1)
+        with mock.patch.dict(os.environ, {HS.FLAG: "tools"}):
+            out = A._intelligence(
+                s,
+                "Why did sales drop?",
+                date_column="order_date",
+                value_column="category",
+            )
+        self.assertIn("error", out)
+        self.assertIn("not a number column", out["error"])
+        self.assertIn("columns", out)
+        self.assertEqual(s.intelligence_calls, 0)
+
+    def test_dates_with_mixed_time_zones_do_not_crash(self):
+        import pandas as pd
+        from dclab_rnd.agents import case_agent as A
+
+        rows = []
+        for i in range(40):
+            day = pd.Timestamp("2026-01-01") + pd.Timedelta(days=i * 4)
+            tz = "+04:00" if i % 2 == 0 else "+00:00"
+            rows.append({
+                "order_id": f"ORD-{i:04d}",
+                "customer_id": f"CUST-{i % 10:02d}",
+                "order_date": day.strftime("%Y-%m-%dT10:00:00") + tz,
+                "order_value": 100.0 if i < 20 else 80.0,
+                "category": "apparel" if i % 2 == 0 else "home",
+            })
+        s = _lead_state("order_value", seed=1)
+        s.frame = pd.DataFrame(rows)
+        with mock.patch.dict(os.environ, {HS.FLAG: "tools"}):
+            out = A._intelligence(
+                s,
+                "Why did sales drop?",
+                date_column="order_date",
+                value_column="order_value",
+                customer_column="customer_id",
+                by_columns=["category"],
+            )
+        self.assertNotIn("error", out)
+        self.assertTrue(out["evidence"])
+        self.assertEqual(s.intelligence_calls, 1)
+
+    def test_a_full_turn_survives_a_bad_call(self):
+        from dclab_rnd.agents import case_agent as A
+
+        s = _lead_state("order_value", seed=1)
+        lead = LeadScript(
+            ("", [("intelligence", {"question": "Why did sales drop?", "date_column": "category", "value_column": "order_value"})]),
+            ("I need the real date column name before I can compare periods.", []),
+        )
+        with mock.patch.dict(os.environ, {HS.FLAG: "tools"}):
+            out = A.turn(s, lead, "My sales dropped in the last three months.")
+        self.assertIn("date column", out["text"])
+        self.assertEqual(s.intelligence_calls, 0)
+
+
 if __name__ == "__main__":
     unittest.main()
