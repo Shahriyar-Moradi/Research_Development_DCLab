@@ -38,6 +38,20 @@ def compute(frame: Any, columns: Mapping[str, Any] | None) -> list[dict[str, Any
 _compute_evidence = compute
 
 
+def _unsaid(text: str, sources: list[str]) -> list[str]:
+    spoken = set().union(*(cited.words_of(s) for s in sources)) if sources else set()
+    allowed = set().union(*(cited.numbers(s, source=True) for s in sources)) if sources else set()
+    extra = list(cited.unsaid(text, sources)) + sorted(cited.number_words(text) - spoken)
+    plain = cited.IDS.sub(" ", cited.CITE.sub(" ", cited.normalise(text)))
+    for m in cited.COUNT_WORD.finditer(plain):
+        for tok in sorted(cited.numbers(m.group(0))):
+            if tok.isdigit() and int(tok) <= 10:
+                continue
+            if tok not in allowed and tok not in extra:
+                extra.append(tok)
+    return extra
+
+
 def run(
     question: str,
     *,
@@ -74,7 +88,7 @@ def run(
             if "error" in out:
                 reports.append(I.RoleReport(role=role, status="failed", findings=[], error=str(out["error"])[:600]))
                 continue
-            kept, dropped = I.validate(out.get("findings") or [], evidence_models, said, cited.unsaid)
+            kept, dropped = I.validate(out.get("findings") or [], evidence_models, said, _unsaid)
             reports.append(I.RoleReport(role=role, status="ok", findings=kept))
             for item in dropped:
                 dropped_all.append({"role": role, **item})

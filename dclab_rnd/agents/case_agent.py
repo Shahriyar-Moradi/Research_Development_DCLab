@@ -697,7 +697,7 @@ def _consult(state: CaseState, specialist: str, question: str) -> dict[str, Any]
     return {"findings": out["findings"], "next": "use what helps; ask the person about any question it raised"}
 
 
-_INTEL_KIND_MAP = {"fact": "fact", "hypothesis": "assumption", "inference": "assumption", "unknown": "question"}
+_INTEL_KIND_MAP = {"fact": "assumption", "hypothesis": "assumption", "inference": "assumption", "unknown": "question"}
 
 
 def _intelligence(
@@ -831,7 +831,7 @@ def _intelligence(
         "evidence": [{"id": e["id"], "name": e["name"], "text": e["text"]} for e in result["evidence"]],
         "reports": result["reports"],
         "dropped": len(result["dropped"]),
-        "next": "write to the person from the evidence and the findings; say what is confirmed and what is only a hypothesis",
+        "next": "The evidence items are computed and may be stated as facts. The specialists' findings are views: use them to choose what to say, and say what is only a hypothesis.",
     }
     if note:
         out["note"] = note

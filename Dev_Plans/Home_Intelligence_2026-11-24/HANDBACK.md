@@ -107,3 +107,9 @@ which tests pass, and anything it was unsure about or could not do.
   - `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python tests/run_parallel.py test_kpi_analysis test_orders_decline test_home_intelligence test_home_intelligence_eval test_core_contracts test_business_examples` -> 105 tests OK
   - `DCLAB_NO_LIVE_MODELS=1 make core-wheel-check` -> `status: passed` (`dclab_core-0.174.1-py3-none-any.whl`).
 - **Notes / uncertainties:** Kept both `revenue_pct` and `revenue_change_pct` in `revenue_chain`'s `data` dict for backwards compatibility. Added `without_customer["rows_total"]` and `longest_empty_run_b` to `revenue_chain["data"]` so every number printed in `text` is backed in `data`.
+
+## F4. A role's claim is a view, not a confirmed fact
+
+- **Built:** Replaced `cited.unsaid` with `_unsaid` in `dclab_rnd/home_intelligence/run.py` checking digits (`cited.unsaid`), magnitude words (`cited.number_words - spoken`), and spelled-out count quantities (`cited.COUNT_WORD`, skipping bare whole numbers `<= 10` without units). Updated `_INTEL_KIND_MAP["fact"] = "assumption"` and the `"next"` guidance text in `dclab_rnd/agents/case_agent.py:_intelligence`. Added `RoleViewTests` (2 tests) to `tests/test_home_intelligence.py` (TDD red -> green).
+- **Tests passed:** `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python tests/run_parallel.py test_home_intelligence test_case_agent` -> 147 tests OK (`test_home_intelligence.py`: 32, `test_case_agent.py`: 115).
+- **Notes / uncertainties:** `cited.number_words` only matches magnitude words (`half`, `twice`, `million`, etc.) while `cited.COUNT_WORD` matches spelled-out quantities like `"twenty-two percent"`; checking both ensures both forms are caught.

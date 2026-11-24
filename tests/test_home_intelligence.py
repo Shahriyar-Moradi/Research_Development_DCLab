@@ -778,5 +778,56 @@ class RobustnessTests(unittest.TestCase):
         self.assertEqual(s.intelligence_calls, 0)
 
 
+class RoleViewTests(unittest.TestCase):
+    def test_a_number_written_in_words_that_no_evidence_holds_is_dropped(self):
+        rep = OD.generate("order_value", seed=1)
+        client = ScriptClient(
+            json.dumps({"findings": [{"type": "hypothesis", "text": "Sales fell by twenty-two percent due to price cuts.", "evidence": []}]}),
+            json.dumps({"findings": [{"type": "unknown", "text": "Confirm pricing history.", "evidence": []}]}),
+            json.dumps({"findings": [
+                {"type": "fact", "text": "Revenue fell by twenty-two percent, entirely caused by price cuts.", "evidence": ["E2"]},
+                {"type": "fact", "text": "Average order value drove the drop.", "evidence": ["E2"]},
+            ]}),
+        )
+        out = HI_RUN.run(
+            "Why did sales drop?",
+            mode="roles",
+            frame=rep.orders,
+            columns=COLS,
+            client=client,
+            case_text="Goal: understand sales drop.",
+            table_text="Table orders.",
+            said=["My sales went down."],
+        )
+        kept_texts = [f["text"] for r in out["reports"] for f in r["findings"]]
+        self.assertFalse(any("twenty-two" in t for t in kept_texts))
+        self.assertTrue(any("Average order value drove the drop." in t for t in kept_texts))
+        self.assertGreaterEqual(len(out["dropped"]), 2)
+
+    def test_a_role_fact_enters_the_case_file_as_an_assumption(self):
+        from dclab_rnd.agents import case_agent as A
+
+        client = ScriptClient(
+            json.dumps({"findings": [{"type": "hypothesis", "text": "Order value fell.", "evidence": []}]}),
+            json.dumps({"findings": [{"type": "unknown", "text": "Confirm gross vs net.", "evidence": []}]}),
+            json.dumps({"findings": [{"type": "fact", "text": "Average order value drove the drop.", "evidence": ["E2"]}]}),
+        )
+        s = _lead_state("order_value", seed=1, intelligence_client=client)
+        with mock.patch.dict(os.environ, {HS.FLAG: "1"}):
+            out = A._intelligence(
+                s,
+                "Why did sales drop?",
+                date_column="order_date",
+                value_column="order_value",
+                customer_column="customer_id",
+            )
+        self.assertNotIn("error", out)
+        self.assertIn("views", out["next"])
+        intel_findings = [f for f in s.case.findings if f.by.startswith("intel:")]
+        self.assertTrue(intel_findings)
+        self.assertFalse(any(f.kind == "fact" for f in intel_findings))
+        self.assertTrue(any(f.kind == "assumption" and "Average order value" in f.text for f in intel_findings))
+
+
 if __name__ == "__main__":
     unittest.main()
