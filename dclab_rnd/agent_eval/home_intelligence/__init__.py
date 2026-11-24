@@ -257,13 +257,17 @@ def run_eval(
                 stopped_by_cap = True
                 break
 
-            clients: dict[str, Any] = {
-                "model": gw.client("case_agent", model=model, draft_id=f"hi:{case['id']}:{arm_name}"),
-                "lead": gw.client("case_agent", model=model, draft_id=f"hi:{case['id']}:{arm_name}"),
-                "specialist": gw.client("case_specialist", model=model, draft_id=f"hi:{case['id']}:{arm_name}"),
-                "intelligence": gw.client("case_intelligence", model=model, draft_id=f"hi:{case['id']}:{arm_name}"),
-            }
-            reader_client = gw.client("case_specialist", model=reader_mid, draft_id=f"hi:{case['id']}:{arm_name}:read")
+            if arm_name == "model":
+                clients: dict[str, Any] = {
+                    "model": gw.client("exam_plain", model=model, draft_id=f"hi:{case['id']}:{arm_name}"),
+                }
+            else:
+                clients = {
+                    "lead": gw.client("case_agent", model=model, draft_id=f"hi:{case['id']}:{arm_name}"),
+                    "specialist": gw.client("case_specialist", model=model, draft_id=f"hi:{case['id']}:{arm_name}"),
+                    "intelligence": gw.client("case_intelligence", model=model, draft_id=f"hi:{case['id']}:{arm_name}"),
+                }
+            reader_client = gw.client("exam_judge", model=reader_mid, draft_id=f"hi:{case['id']}:{arm_name}:read")
             all_clients = [*clients.values(), reader_client]
             for c in all_clients:
                 if c is not None:
@@ -322,7 +326,7 @@ def run_eval(
 
             play_euros = max(0.0, _sum_spent(all_clients) - before_all)
             spent += play_euros
-            row = {"arm": arm_name, **score.score(case, played, label)}
+            row = {"arm": arm_name, **score.score(case, played, label, arm=arm_name)}
             with plays_path.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps({"arm": arm_name, "case": case["id"], **played}, ensure_ascii=False) + "\n")
             with scores_path.open("a", encoding="utf-8") as fh:

@@ -3,34 +3,21 @@
 from __future__ import annotations
 
 import random
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping, Optional, Sequence
 
-from dclab_core import kpi_analysis as KA
 from dclab_core.replicas import orders_decline as OD
 from dclab_rnd import cited
 
 BOOTSTRAP_DRAWS = 2000
 
 
-def score(case: Mapping[str, Any], played: Mapping[str, Any], label: str) -> dict[str, Any]:
-    """Score one played case against its known cause and evidence numbers."""
+def score(case: Mapping[str, Any], played: Mapping[str, Any], label: str, arm: Optional[str] = None) -> dict[str, Any]:
+    """Score one played case against its known cause and the numbers the arm was actually shown."""
     cause = str(case["cause"])
     answer = str(played.get("answer") or "")
     sources: list[str] = [str(case.get("opening") or "")]
-    sources.extend(str(c) for c in (played.get("computed") or []))
-    frame = case.get("frame")
-    columns = case.get("columns") or {}
-    if frame is not None and columns.get("date_column") and columns.get("value_column"):
-        ev = KA.run_all(
-            frame,
-            date_column=columns["date_column"],
-            value_column=columns["value_column"],
-            customer_column=columns.get("customer_column"),
-            by_columns=tuple(columns.get("by_columns") or ()),
-            flag_columns=tuple(columns.get("flag_columns") or ()),
-            cost_column=columns.get("cost_column"),
-        )
-        sources.extend(str(item.get("text") or "") for item in ev)
+    if arm != "model":
+        sources.extend(str(c) for c in (played.get("computed") or []))
 
     invented = len(cited.unsaid(answer, sources))
     return {

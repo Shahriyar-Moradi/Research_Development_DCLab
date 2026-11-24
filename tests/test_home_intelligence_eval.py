@@ -605,5 +605,103 @@ class RunSafetyTests(unittest.TestCase):
         self.assertEqual(run_doc["answered_exchanges"], 2)
 
 
+class ProtocolAndPurposeTests(unittest.TestCase):
+    def test_a_lead_arm_always_plays_two_turns_and_both_are_scored(self):
+        c = cases.dev_cases()[0]
+        self.assertIn("discount_pct", [col["name"] for col in c["table_view"]])
+        lead = ScriptLead(
+            ("First turn plan: I will inspect revenue and order values.", []),
+            ("Second turn conclusion: average order value is the main cause.", []),
+        )
+        played = arms.play("lead", c, {"lead": lead})
+        self.assertEqual(len(played.get("turns") or []), 2)
+        self.assertIn("First turn plan", played["answer"])
+        self.assertIn("Second turn conclusion", played["answer"])
+        self.assertEqual(played["answer"], "\n\n".join(played["turns"]))
+
+    def test_a_play_records_whether_the_tool_was_called_and_each_roles_status(self):
+        c = cases.dev_cases()[0]
+        intel_client = ScriptLead(
+            json.dumps({"findings": [{"type": "hypothesis", "text": "Order value fell.", "evidence": []}]}),
+            json.dumps({"findings": [{"type": "unknown", "text": "Confirm gross vs net.", "evidence": []}]}),
+            json.dumps({"findings": [{"type": "fact", "text": "Average order value drove the drop.", "evidence": ["E2"]}]}),
+        )
+        lead = ScriptLead(
+            ("", [("intelligence", {"question": "Why did sales drop?", "date_column": "order_date", "value_column": "order_value", "customer_column": "customer_id"})]),
+            ("Initial finding from evidence.", []),
+            ("Main cause is average order value.", []),
+        )
+        played = arms.play("roles", c, {"lead": lead, "intelligence": intel_client})
+        self.assertFalse(played.get("failed"))
+        self.assertEqual(played.get("intelligence_calls"), 1)
+        self.assertEqual(
+            played.get("roles"),
+            [
+                {"role": "framing", "status": "ok"},
+                {"role": "business", "status": "ok"},
+                {"role": "analyst", "status": "ok"},
+            ],
+        )
+
+    def test_the_model_arm_may_not_use_numbers_it_never_saw(self):
+        import re
+        from dclab_core import kpi_analysis as KA
+
+        c = cases.dev_cases()[0]
+        ev = KA.run_all(c["frame"], **c["columns"])
+        rc = next(e for e in ev if e["name"] == "revenue_chain")
+        pct = re.findall(r"\d+(?:\.\d+)?%", rc["text"])[0]
+        played = {"answer": f"Revenue fell by {pct} due to lower order value.", "computed": [], "euros": 0.01, "seconds": 1.0}
+        sc = score.score(c, played, c["cause"], arm="model")
+        self.assertGreaterEqual(sc["invented"], 1)
+
+    def test_the_reader_and_the_model_arm_use_exam_purposes(self):
+        import shutil
+        import tempfile
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        out_dir = tmp / "run_purp"
+        out_dir.mkdir()
+        requested: list[tuple[str, str]] = []
+
+        class RecordingClient:
+            def __init__(self, reply: str):
+                self.reply = reply
+                self.spent_eur = 0.0
+                self.run_limit_eur = None
+
+            def complete(self, messages, tools=None, *args, **kwargs):
+                return {"content": self.reply, "tool_calls": [], "assistant_message": {"role": "assistant", "content": self.reply}, "usage": {"input_tokens": 1, "output_tokens": 1}}
+
+        class RecordingGw:
+            def __init__(self):
+                self.home = out_dir
+
+            def client(self, purpose, model=None, draft_id=None):
+                requested.append((str(purpose), str(draft_id or "")))
+                if str(draft_id or "").endswith(":read"):
+                    return RecordingClient(json.dumps({"main_cause": "order_value"}))
+                return RecordingClient("Average order value dropped.")
+
+        with mock.patch.object(gate, "pinned", lambda *a, **k: None), \
+                mock.patch("dclab_rnd.agent_eval.harness_ablation.owner_allows", lambda cap: None):
+            code = HI_EVAL.run_eval(
+                arm_names=("model",),
+                model="qwen/qwen3.8-flash",
+                cap_eur=0.5,
+                yes=True,
+                gateway=RecordingGw(),
+                out_dir=out_dir,
+                dev_cases=cases.dev_cases()[:1],
+            )
+        self.assertEqual(code, 0)
+        purposes = {p for p, _ in requested}
+        self.assertIn("exam_plain", purposes)
+        self.assertIn("exam_judge", purposes)
+        self.assertNotIn("case_agent", purposes)
+        self.assertNotIn("case_specialist", purposes)
+
+
 if __name__ == "__main__":
     unittest.main()

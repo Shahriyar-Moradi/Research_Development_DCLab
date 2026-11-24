@@ -11,7 +11,7 @@ from dclab_rnd.agents import case_agent as A
 from dclab_rnd.home_intelligence import settings as HS
 
 ARMS: tuple[str, ...] = ("model", "lead", "tools", "roles")
-FOLLOW_UP = "Please go ahead with what you have."
+FOLLOW_UP = "Please go ahead with what you have and tell me the main cause."
 _ARM_FLAG: dict[str, str] = {"lead": "0", "tools": "tools", "roles": "1"}
 
 
@@ -54,11 +54,28 @@ def play(arm: str, case: Mapping[str, Any], clients: Mapping[str, Any]) -> dict[
         except Exception as exc:  # noqa: BLE001 — never score a failed model call
             elapsed = time.monotonic() - started
             euros = max(0.0, _total_spent(clients) - before_eur)
-            return {"failed": str(exc)[:200], "answer": "", "computed": [], "euros": round(euros, 6), "seconds": round(elapsed, 4)}
+            return {
+                "failed": str(exc)[:200],
+                "answer": "",
+                "turns": [],
+                "computed": [],
+                "intelligence_calls": 0,
+                "roles": [],
+                "euros": round(euros, 6),
+                "seconds": round(elapsed, 4),
+            }
         answer = str((reply or {}).get("content") or "").strip()
         elapsed = time.monotonic() - started
         euros = max(0.0, _total_spent(clients) - before_eur)
-        return {"answer": answer, "computed": [], "euros": round(euros, 6), "seconds": round(elapsed, 4)}
+        return {
+            "answer": answer,
+            "turns": [answer],
+            "computed": [],
+            "intelligence_calls": 0,
+            "roles": [],
+            "euros": round(euros, 6),
+            "seconds": round(elapsed, 4),
+        }
 
     lead_client = clients.get("lead")
     if lead_client is None:
@@ -67,8 +84,11 @@ def play(arm: str, case: Mapping[str, Any], clients: Mapping[str, Any]) -> dict[
     prev_flag = os.environ.get(HS.FLAG)
     os.environ[HS.FLAG] = _ARM_FLAG[arm]
     failed_reason: str | None = None
+    turns: list[str] = []
     answer = ""
     computed: list[str] = []
+    intelligence_calls = 0
+    role_statuses: list[dict[str, Any]] = []
     try:
         frame = case["frame"]
         table = A.table_of("orders.csv", case["table_view"], len(frame))
@@ -83,15 +103,21 @@ def play(arm: str, case: Mapping[str, Any], clients: Mapping[str, Any]) -> dict[
         opening = f"{case['opening']}\n\n(I shared a table: orders.csv)"
         try:
             first = A.turn(state, lead_client, opening)
-            answer = str(first.get("text") or "").strip()
-            if first.get("asking"):
-                second = A.turn(state, lead_client, FOLLOW_UP)
-                second_text = str(second.get("text") or "").strip()
-                if second_text:
-                    answer = second_text
+            first_text = str(first.get("text") or "").strip()
+            turns.append(first_text)
+            second = A.turn(state, lead_client, FOLLOW_UP)
+            second_text = str(second.get("text") or "").strip()
+            turns.append(second_text)
+            answer = "\n\n".join(t for t in turns if t)
         except Exception as exc:  # noqa: BLE001 — never score a failed lead call
             failed_reason = str(exc)[:200]
         computed = list(state.computed)
+        intelligence_calls = int(getattr(state, "intelligence_calls", 0) or 0)
+        if isinstance(state.intelligence, dict):
+            role_statuses = [
+                {"role": r.get("role"), "status": r.get("status")}
+                for r in (state.intelligence.get("reports") or [])
+            ]
         if failed_reason is None and arm == "roles" and isinstance(state.intelligence, dict):
             bad_roles = [
                 f"{r.get('role')}: {r.get('error') or 'failed'}"
@@ -108,7 +134,15 @@ def play(arm: str, case: Mapping[str, Any], clients: Mapping[str, Any]) -> dict[
 
     elapsed = time.monotonic() - started
     euros = max(0.0, _total_spent(clients) - before_eur)
-    out: dict[str, Any] = {"answer": answer, "computed": computed, "euros": round(euros, 6), "seconds": round(elapsed, 4)}
+    out: dict[str, Any] = {
+        "answer": answer,
+        "turns": turns,
+        "computed": computed,
+        "intelligence_calls": intelligence_calls,
+        "roles": role_statuses,
+        "euros": round(euros, 6),
+        "seconds": round(elapsed, 4),
+    }
     if failed_reason is not None:
         out["failed"] = failed_reason
     return out

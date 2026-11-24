@@ -26,6 +26,7 @@ TABLE_VIEW: list[dict[str, Any]] = [
     {"name": "order_value", "kind": "numeric", "noticed": []},
     {"name": "cost", "kind": "numeric", "noticed": []},
     {"name": "category", "kind": "category", "noticed": []},
+    {"name": "discount_pct", "kind": "numeric", "noticed": []},
     {"name": "out_of_stock", "kind": "numeric", "noticed": []},
 ]
 
