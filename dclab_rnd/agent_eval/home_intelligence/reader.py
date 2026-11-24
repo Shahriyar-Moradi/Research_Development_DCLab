@@ -61,14 +61,18 @@ def _extract_label(text: str) -> str:
     return val if isinstance(val, str) and val in LABELS else "other"
 
 
+class ReaderFailed(RuntimeError):
+    """Raised when the reader's model request itself fails (never scored as 'other')."""
+
+
 def read(client: Any, answer: str) -> str:
-    """One model call mapping an answer to one label in LABELS. Any invalid reply gives 'other'."""
+    """One model call mapping an answer to one label in LABELS. Raises ReaderFailed on call error; invalid reply gives 'other'."""
     try:
         reply = client.complete(_prompt(str(answer or "")), None)
-    except Exception:
-        return "other"
+    except Exception as exc:  # noqa: BLE001 — surface transport/provider failures so the run stops
+        raise ReaderFailed(str(exc)[:200]) from exc
     content = str((reply or {}).get("content") or "") if isinstance(reply, dict) else ""
     return _extract_label(content)
 
 
-__all__ = ["LABELS", "LABEL_MEANINGS", "read"]
+__all__ = ["LABELS", "LABEL_MEANINGS", "ReaderFailed", "read"]

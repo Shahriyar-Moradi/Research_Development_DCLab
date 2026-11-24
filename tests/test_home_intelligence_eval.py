@@ -205,5 +205,405 @@ class HomeIntelligenceEvalTests(unittest.TestCase):
         self.assertEqual(gate.judge(score.summary(rows_fail))["winner"], "lead")
 
 
+class RunSafetyTests(unittest.TestCase):
+    def _clean_env(self, home: Path) -> dict[str, str]:
+        return {
+            "OPENAI_BASE_URL": "",
+            "OPENAI_MODEL": "",
+            "DCLAB_LLM_BASE_URL": "",
+            "DCLAB_LLM_PROVIDER": "",
+            "ANTHROPIC_API_KEY": "",
+            "DCLAB_NO_LIVE_MODELS": "",
+            "DCLAB_THINKING": "",
+            "OPENAI_API_KEY": "k",
+            "DCLAB_AGENT_HOME": str(home),
+            "DCLAB_LOG_PROMPTS": "1",
+        }
+
+    def _make_gateway(self, out_dir: Path, transport):
+        from dclab_rnd.models.gateway import Gateway, mark_invented_tables
+        from dclab_rnd.models.usage import FileUsage
+
+        gw = mark_invented_tables(
+            Gateway(FileUsage(out_dir / "usage.jsonl"), transport=lambda tier, purpose: transport),
+            "home intelligence test: invented orders tables",
+        )
+        gw.home = out_dir
+        gw.shadows = None
+        return gw
+
+    def _simple_transport(self, *, fail_on_reader: bool = False, fail_on_lead: bool = False, cost_per_call_tokens: int = 10):
+        class T:
+            thinking = {"type": "adaptive"}
+
+            def __init__(self):
+                self.calls = 0
+
+            def complete(self, messages, tools=None, max_tokens=1800, **options):
+                self.calls += 1
+                sys_msg = str((messages[0] or {}).get("content") or "")
+                is_reader = "Classify the main cause" in sys_msg
+                if is_reader:
+                    if fail_on_reader:
+                        raise RuntimeError("the provider had an error")
+                    body = json.dumps({"main_cause": "order_value"})
+                    return {
+                        "content": body,
+                        "tool_calls": [],
+                        "usage": {"input_tokens": cost_per_call_tokens, "output_tokens": cost_per_call_tokens},
+                        "thinking": [{"text": "reader classified order_value"}],
+                        "assistant_message": {"role": "assistant", "content": body},
+                    }
+                if fail_on_lead:
+                    raise RuntimeError("the model account has no credit left")
+                body = "Sales fell because average order value dropped."
+                return {
+                    "content": body,
+                    "tool_calls": [],
+                    "usage": {"input_tokens": cost_per_call_tokens, "output_tokens": cost_per_call_tokens},
+                    "thinking": [{"text": "lead reasoning summary"}],
+                    "assistant_message": {"role": "assistant", "content": body},
+                }
+
+        return T()
+
+    def test_the_readers_spend_counts_toward_the_cap(self):
+        import shutil
+        import tempfile
+        from dclab_rnd import experience
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        out_dir = tmp / "run1"
+        out_dir.mkdir()
+        sub_cases = cases.dev_cases()[:3]
+
+        class PricedClient:
+            def __init__(self, cost: float, reply_text: str):
+                self.cost = cost
+                self.reply_text = reply_text
+                self.spent_eur = 0.0
+                self.run_limit_eur = None
+
+            def complete(self, messages, tools=None, *args, **kwargs):
+                self.spent_eur += self.cost
+                return {
+                    "content": self.reply_text,
+                    "tool_calls": [],
+                    "assistant_message": {"role": "assistant", "content": self.reply_text},
+                    "usage": {"input_tokens": 1, "output_tokens": 1},
+                }
+
+        class FakeGw:
+            def __init__(self):
+                self.home = out_dir
+
+            def client(self, purpose, model=None, draft_id=None):
+                if draft_id and draft_id.endswith(":read"):
+                    return PricedClient(0.20, json.dumps({"main_cause": "order_value"}))
+                return PricedClient(0.01, "Average order value dropped.")
+
+        with mock.patch.object(gate, "pinned", lambda *a, **k: None), \
+                mock.patch("dclab_rnd.agent_eval.harness_ablation.owner_allows", lambda cap: None), \
+                mock.patch.object(experience, "current_log", lambda: None):
+            code = HI_EVAL.run_eval(
+                arm_names=("model",),
+                model="qwen/qwen3.8-flash",
+                cap_eur=0.35,
+                yes=True,
+                gateway=FakeGw(),
+                out_dir=out_dir,
+                dev_cases=sub_cases,
+            )
+        self.assertEqual(code, 0)
+        scored = [json.loads(line) for line in (out_dir / "scores.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+        # Each play costs 0.01 (model) + 0.20 (reader) = 0.21 -> cap 0.35 allows 2nd check to stop after 2nd or 1st?
+        # After play 1 spent=0.21 (<0.35), play 2 runs (spent=0.42 >= 0.35), play 3 MUST NOT run!
+        self.assertEqual(len(scored), 2)
+
+    def test_the_run_stops_before_a_play_when_the_cap_is_used(self):
+        import shutil
+        import tempfile
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        out_dir = tmp / "run_cap"
+        out_dir.mkdir()
+        sub_cases = cases.dev_cases()[:3]
+        calls = {"n": 0}
+
+        class ExpensiveClient:
+            def __init__(self, is_reader: bool):
+                self.is_reader = is_reader
+                self.spent_eur = 0.0
+                self.run_limit_eur = None
+
+            def complete(self, messages, tools=None, *args, **kwargs):
+                calls["n"] += 1
+                self.spent_eur += 0.30
+                text = json.dumps({"main_cause": "order_value"}) if self.is_reader else "Order value dropped."
+                return {"content": text, "tool_calls": [], "assistant_message": {"role": "assistant", "content": text}, "usage": {"input_tokens": 1, "output_tokens": 1}}
+
+        class FakeGw:
+            def __init__(self):
+                self.home = out_dir
+
+            def client(self, purpose, model=None, draft_id=None):
+                return ExpensiveClient(bool(draft_id and draft_id.endswith(":read")))
+
+        with mock.patch.object(gate, "pinned", lambda *a, **k: None), \
+                mock.patch("dclab_rnd.agent_eval.harness_ablation.owner_allows", lambda cap: None):
+            HI_EVAL.run_eval(
+                arm_names=("model",),
+                model="qwen/qwen3.8-flash",
+                cap_eur=0.5,
+                yes=True,
+                gateway=FakeGw(),
+                out_dir=out_dir,
+                dev_cases=sub_cases,
+            )
+        scored = [json.loads(line) for line in (out_dir / "scores.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+        # Play 1 costs 0.60 >= 0.50; plays 2 and 3 must never start
+        self.assertEqual(len(scored), 1)
+        run_doc = json.loads((out_dir / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual(run_doc["status"], "stopped")
+
+    def test_a_reader_failure_stops_the_run_and_scores_nothing(self):
+        import shutil
+        import tempfile
+        from dclab_rnd import experience
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        out_dir = tmp / "run_rf"
+        out_dir.mkdir()
+        transport = self._simple_transport(fail_on_reader=True)
+        with mock.patch.dict(os.environ, self._clean_env(tmp)), \
+                mock.patch.object(gate, "pinned", lambda *a, **k: None), \
+                mock.patch("dclab_rnd.agent_eval.harness_ablation.owner_allows", lambda cap: None), \
+                mock.patch.object(experience, "current_log", lambda: None):
+            gw = self._make_gateway(out_dir, transport)
+            code = HI_EVAL.run_eval(
+                arm_names=("model",),
+                model="qwen/qwen3.8-flash",
+                cap_eur=0.5,
+                yes=True,
+                gateway=gw,
+                out_dir=out_dir,
+                dev_cases=cases.dev_cases()[:2],
+            )
+        self.assertEqual(code, 3)
+        self.assertFalse((out_dir / "scores.jsonl").exists() and (out_dir / "scores.jsonl").read_text(encoding="utf-8").strip())
+        failed = [json.loads(line) for line in (out_dir / "failed.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+        self.assertEqual(len(failed), 1)
+        run_doc = json.loads((out_dir / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual(run_doc["status"], "stopped")
+
+    def test_a_failed_role_makes_the_roles_play_failed_not_a_tools_play(self):
+        c = cases.dev_cases()[0]
+
+        class FailingIntelClient:
+            def __init__(self):
+                self.n = 0
+
+            def complete(self, messages, tools=None, *args, **kwargs):
+                self.n += 1
+                if self.n == 2:
+                    raise RuntimeError("provider error on role 2")
+                body = json.dumps({"findings": [{"type": "hypothesis", "text": "Order value fell.", "evidence": []}]})
+                return {"content": body, "tool_calls": [], "usage": {"input_tokens": 1, "output_tokens": 1}}
+
+        lead = ScriptLead(
+            ("", [("intelligence", {"question": "Why did sales drop?", "date_column": "order_date", "value_column": "order_value", "customer_column": "customer_id"})]),
+            ("Average order value fell.", []),
+            ("Average order value is the main cause.", []),
+        )
+        played_roles = arms.play("roles", c, {"lead": lead, "intelligence": FailingIntelClient()})
+        self.assertTrue(played_roles.get("failed"), f"expected failed play, got {played_roles}")
+
+        lead_tools = ScriptLead(
+            ("", [("intelligence", {"question": "Why did sales drop?", "date_column": "order_date", "value_column": "order_value", "customer_column": "customer_id"})]),
+            ("Average order value fell.", []),
+            ("Average order value is the main cause.", []),
+        )
+        played_tools = arms.play("tools", c, {"lead": lead_tools, "intelligence": FailingIntelClient()})
+        self.assertFalse(played_tools.get("failed"))
+
+    def test_a_lead_failure_is_written_to_failed_and_not_scored(self):
+        import shutil
+        import tempfile
+        from dclab_rnd import experience
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        out_dir = tmp / "run_lf"
+        out_dir.mkdir()
+        transport = self._simple_transport(fail_on_lead=True)
+        with mock.patch.dict(os.environ, self._clean_env(tmp)), \
+                mock.patch.object(gate, "pinned", lambda *a, **k: None), \
+                mock.patch("dclab_rnd.agent_eval.harness_ablation.owner_allows", lambda cap: None), \
+                mock.patch.object(experience, "current_log", lambda: None):
+            gw = self._make_gateway(out_dir, transport)
+            code = HI_EVAL.run_eval(
+                arm_names=("lead",),
+                model="qwen/qwen3.8-flash",
+                cap_eur=0.5,
+                yes=True,
+                gateway=gw,
+                out_dir=out_dir,
+                dev_cases=cases.dev_cases()[:2],
+            )
+        self.assertEqual(code, 3)
+        self.assertFalse((out_dir / "scores.jsonl").exists() and (out_dir / "scores.jsonl").read_text(encoding="utf-8").strip())
+        failed = [json.loads(line) for line in (out_dir / "failed.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+        self.assertEqual(len(failed), 1)
+        self.assertEqual(failed[0]["arm"], "lead")
+
+    def test_resume_skips_scored_plays_and_refuses_changed_code(self):
+        import shutil
+        import tempfile
+        from dclab_rnd import experience
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        out_dir = tmp / "run_resume"
+        out_dir.mkdir()
+        sub_cases = cases.dev_cases()[:2]
+
+        t1 = self._simple_transport()
+        with mock.patch.dict(os.environ, self._clean_env(tmp)), \
+                mock.patch.object(gate, "pinned", lambda *a, **k: None), \
+                mock.patch("dclab_rnd.agent_eval.harness_ablation.owner_allows", lambda cap: None), \
+                mock.patch.object(experience, "current_log", lambda: None):
+            gw1 = self._make_gateway(out_dir, t1)
+            code1 = HI_EVAL.run_eval(
+                arm_names=("model",),
+                model="qwen/qwen3.8-flash",
+                cap_eur=0.5,
+                yes=True,
+                gateway=gw1,
+                out_dir=out_dir,
+                dev_cases=sub_cases[:1],
+            )
+            self.assertEqual(code1, 0)
+            self.assertEqual(t1.calls, 2)  # 1 model + 1 reader
+
+            # Resume with both cases: case 1 must be skipped, only case 2 runs
+            t2 = self._simple_transport()
+            gw2 = self._make_gateway(out_dir, t2)
+            code2 = HI_EVAL.run_eval(
+                arm_names=("model",),
+                model="qwen/qwen3.8-flash",
+                cap_eur=0.5,
+                yes=True,
+                gateway=gw2,
+                resume=out_dir,
+                dev_cases=sub_cases,
+            )
+            self.assertEqual(code2, 0)
+            self.assertEqual(t2.calls, 2)  # only case 2 ran
+            scored = [json.loads(line) for line in (out_dir / "scores.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+            self.assertEqual(len(scored), 2)
+
+            # Mutate run.json fingerprint -> resume must refuse
+            run_doc = json.loads((out_dir / "run.json").read_text(encoding="utf-8"))
+            run_doc["gate_fingerprint"] = "0" * 64
+            (out_dir / "run.json").write_text(json.dumps(run_doc), encoding="utf-8")
+            code3 = HI_EVAL.run_eval(
+                arm_names=("model",),
+                model="qwen/qwen3.8-flash",
+                cap_eur=0.5,
+                yes=True,
+                gateway=gw2,
+                resume=out_dir,
+                dev_cases=sub_cases,
+            )
+            self.assertNotEqual(code3, 0)
+
+    def test_the_run_record_holds_the_fingerprint_and_the_commit(self):
+        import shutil
+        import tempfile
+        from dclab_rnd import experience
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        out_dir = tmp / "run_meta"
+        out_dir.mkdir()
+        transport = self._simple_transport()
+        with mock.patch.dict(os.environ, self._clean_env(tmp)), \
+                mock.patch.object(gate, "pinned", lambda *a, **k: None), \
+                mock.patch("dclab_rnd.agent_eval.harness_ablation.owner_allows", lambda cap: None), \
+                mock.patch.object(experience, "current_log", lambda: None):
+            gw = self._make_gateway(out_dir, transport)
+            code = HI_EVAL.run_eval(
+                arm_names=("model",),
+                model="qwen/qwen3.8-flash",
+                cap_eur=0.5,
+                yes=True,
+                gateway=gw,
+                out_dir=out_dir,
+                dev_cases=cases.dev_cases()[:1],
+            )
+        self.assertEqual(code, 0)
+        run_doc = json.loads((out_dir / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual(run_doc["gate_fingerprint"], gate.fingerprint())
+        self.assertTrue(len(str(run_doc.get("git_commit") or "")) >= 7)
+        self.assertEqual(run_doc["cap_eur"], 0.5)
+        self.assertEqual(run_doc["model"], "qwen/qwen3.8-flash")
+        self.assertIn("thinking_kept", run_doc)
+
+    def test_cases_are_played_by_seed_so_a_cut_run_covers_every_cause(self):
+        dev = cases.dev_cases()
+        first_seven_causes = [c["cause"] for c in dev[:7]]
+        first_seven_seeds = [c["seed"] for c in dev[:7]]
+        self.assertEqual(set(first_seven_causes), set(OD.CAUSES))
+        self.assertEqual(set(first_seven_seeds), {1})
+
+    def test_a_fable_model_id_is_refused(self):
+        err = StringIO()
+        with mock.patch("sys.stderr", err), mock.patch("sys.stdout", StringIO()):
+            code = HI_EVAL.main(["run", "--yes", "--cap-eur", "0.5", "--model", "provider/fable-4"])
+        self.assertNotEqual(code, 0)
+        self.assertIn("fable", err.getvalue().lower())
+
+    def test_every_exchange_of_a_run_is_kept_whole_under_the_run_folder(self):
+        import shutil
+        import tempfile
+        from dclab_rnd import experience
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        out_dir = tmp / "run_exchanges"
+        out_dir.mkdir()
+        transport = self._simple_transport()
+        with mock.patch.dict(os.environ, self._clean_env(tmp)), \
+                mock.patch.object(gate, "pinned", lambda *a, **k: None), \
+                mock.patch("dclab_rnd.agent_eval.harness_ablation.owner_allows", lambda cap: None), \
+                mock.patch.object(experience, "current_log", lambda: None):
+            gw = self._make_gateway(out_dir, transport)
+            code = HI_EVAL.run_eval(
+                arm_names=("model",),
+                model="qwen/qwen3.8-flash",
+                cap_eur=0.5,
+                yes=True,
+                gateway=gw,
+                out_dir=out_dir,
+                dev_cases=cases.dev_cases()[:1],
+            )
+        self.assertEqual(code, 0)
+        exchanges = [
+            json.loads(line)
+            for p in sorted(out_dir.rglob("model_exchanges/**/*.jsonl"))
+            for line in p.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        self.assertEqual(len(exchanges), 2)
+        self.assertTrue(all(d.get("whole") is True for d in exchanges))
+        self.assertTrue(all(d.get("thinking") for d in exchanges))
+        run_doc = json.loads((out_dir / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual(run_doc["thinking_kept"], 2)
+        self.assertEqual(run_doc["answered_exchanges"], 2)
+
+
 if __name__ == "__main__":
     unittest.main()

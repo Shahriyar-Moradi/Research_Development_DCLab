@@ -38,11 +38,11 @@ def opening_for(cause: str) -> str:
 
 
 def dev_cases(seeds: tuple[int, ...] = (1, 2, 3, 4)) -> list[dict[str, Any]]:
-    """Build the 28 dev cases (7 causes x 4 seeds). Case ids and openings never contain any cause name."""
+    """Build the 28 dev cases (4 seeds x 7 causes), ordered by seed first so a cut run covers every cause."""
     out: list[dict[str, Any]] = []
     idx = 0
-    for cause in OD.CAUSES:
-        for seed in seeds:
+    for seed in seeds:
+        for cause in OD.CAUSES:
             idx += 1
             rep = OD.generate(cause, seed=seed)
             out.append({

@@ -49,7 +49,12 @@ def play(arm: str, case: Mapping[str, Any], clients: Mapping[str, Any]) -> dict[
             {"role": "system", "content": "You are a business data analyst. Answer the person's question concisely using only the information given."},
             {"role": "user", "content": f"{case['opening']}\n\nAvailable table columns: {', '.join(col_names)}"},
         ]
-        reply = client.complete(messages, None)
+        try:
+            reply = client.complete(messages, None)
+        except Exception as exc:  # noqa: BLE001 — never score a failed model call
+            elapsed = time.monotonic() - started
+            euros = max(0.0, _total_spent(clients) - before_eur)
+            return {"failed": str(exc)[:200], "answer": "", "computed": [], "euros": round(euros, 6), "seconds": round(elapsed, 4)}
         answer = str((reply or {}).get("content") or "").strip()
         elapsed = time.monotonic() - started
         euros = max(0.0, _total_spent(clients) - before_eur)
@@ -61,6 +66,9 @@ def play(arm: str, case: Mapping[str, Any], clients: Mapping[str, Any]) -> dict[
 
     prev_flag = os.environ.get(HS.FLAG)
     os.environ[HS.FLAG] = _ARM_FLAG[arm]
+    failed_reason: str | None = None
+    answer = ""
+    computed: list[str] = []
     try:
         frame = case["frame"]
         table = A.table_of("orders.csv", case["table_view"], len(frame))
@@ -73,14 +81,25 @@ def play(arm: str, case: Mapping[str, Any], clients: Mapping[str, Any]) -> dict[
             intelligence_client=clients.get("intelligence"),
         )
         opening = f"{case['opening']}\n\n(I shared a table: orders.csv)"
-        first = A.turn(state, lead_client, opening)
-        answer = str(first.get("text") or "").strip()
-        if first.get("asking"):
-            second = A.turn(state, lead_client, FOLLOW_UP)
-            second_text = str(second.get("text") or "").strip()
-            if second_text:
-                answer = second_text
+        try:
+            first = A.turn(state, lead_client, opening)
+            answer = str(first.get("text") or "").strip()
+            if first.get("asking"):
+                second = A.turn(state, lead_client, FOLLOW_UP)
+                second_text = str(second.get("text") or "").strip()
+                if second_text:
+                    answer = second_text
+        except Exception as exc:  # noqa: BLE001 — never score a failed lead call
+            failed_reason = str(exc)[:200]
         computed = list(state.computed)
+        if failed_reason is None and arm == "roles" and isinstance(state.intelligence, dict):
+            bad_roles = [
+                f"{r.get('role')}: {r.get('error') or 'failed'}"
+                for r in (state.intelligence.get("reports") or [])
+                if r.get("status") == "failed"
+            ]
+            if bad_roles:
+                failed_reason = f"role failed ({'; '.join(bad_roles)})"[:200]
     finally:
         if prev_flag is None:
             os.environ.pop(HS.FLAG, None)
@@ -89,7 +108,10 @@ def play(arm: str, case: Mapping[str, Any], clients: Mapping[str, Any]) -> dict[
 
     elapsed = time.monotonic() - started
     euros = max(0.0, _total_spent(clients) - before_eur)
-    return {"answer": answer, "computed": computed, "euros": round(euros, 6), "seconds": round(elapsed, 4)}
+    out: dict[str, Any] = {"answer": answer, "computed": computed, "euros": round(euros, 6), "seconds": round(elapsed, 4)}
+    if failed_reason is not None:
+        out["failed"] = failed_reason
+    return out
 
 
 __all__ = ["ARMS", "FOLLOW_UP", "play"]

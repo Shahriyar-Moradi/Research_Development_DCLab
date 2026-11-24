@@ -1,9 +1,10 @@
-"""Comparison harness for Home Intelligence: model vs lead vs tools vs roles (Task T7).
+"""Comparison harness for Home Intelligence: model vs lead vs tools vs roles (Tasks T7, F6-F9).
 
 CLI commands:
 - ``plan``: prints the number of cases, plays, and estimated model calls (spends nothing).
 - ``run``: runs the comparison under ``agent_runs/live_tests/<time>-home-intelligence-dev/``;
   requires ``--yes``, ``--cap-eur <= 0.5``, a pinned gate, and refuses any blocked model id.
+  Supports ``--resume <run_dir>``.
 - ``report``: summarizes a finished run folder and evaluates the pinned gate.
 - ``pin``: writes ``gate_v1.sha256``.
 """
@@ -12,10 +13,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 from . import arms, cases, gate, reader, score
 
@@ -23,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[3]
 LIVE_TESTS = ROOT / "agent_runs" / "live_tests"
 DEFAULT_MODEL = "qwen/qwen3.8-flash"
 MAX_CAP_EUR = 0.5
-BLOCKED_TOKENS: tuple[str, ...] = ("claude", "anthropic")
+BLOCKED_TOKENS: tuple[str, ...] = ("claude", "anthropic", "fable")
 
 
 def model_refusal(model_id: str) -> Optional[str]:
@@ -36,6 +38,72 @@ def model_refusal(model_id: str) -> Optional[str]:
     return None
 
 
+def _git_commit() -> str:
+    try:
+        res = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+        return res.stdout.strip() if res.returncode == 0 else ""
+    except Exception:
+        return ""
+
+
+def run_gateway(out_dir: Path) -> Any:
+    """Create the run's isolated gateway under ``out_dir`` with invented-tables marking and no shadows."""
+    from dclab_rnd.models.gateway import Gateway, mark_invented_tables
+    from dclab_rnd.models.usage import FileUsage
+
+    gw = mark_invented_tables(
+        Gateway(FileUsage(Path(out_dir) / "usage.jsonl")),
+        "home intelligence dev: invented orders tables",
+    )
+    gw.home = Path(out_dir)
+    gw.shadows = None
+    return gw
+
+
+def thinking_summary(out_dir: Path) -> tuple[int, int]:
+    """Count answered exchanges and how many kept thinking under ``out_dir/model_exchanges/**/*.jsonl``."""
+    rows: list[dict[str, Any]] = []
+    for path in sorted(Path(out_dir).glob("**/model_exchanges/**/*.jsonl")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                rows.append(json.loads(line))
+    answered = [r for r in rows if r.get("outcome") == "ok"]
+    kept = [
+        r
+        for r in answered
+        if r.get("thinking") or r.get("reasoning") or r.get("reasoning_details") or r.get("thinking_redacted")
+    ]
+    return len(kept), len(answered)
+
+
+def _client_spent(client: Any) -> float:
+    try:
+        return float(getattr(client, "spent_eur", 0.0) or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _sum_spent(clients: Sequence[Any]) -> float:
+    seen: set[int] = set()
+    total = 0.0
+    for c in clients:
+        if c is not None and id(c) not in seen:
+            seen.add(id(c))
+            total += _client_spent(c)
+    return total
+
+
+def _write_run_json(out_dir: Path, doc: dict[str, Any]) -> None:
+    (out_dir / "run.json").write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 def plan(
     arm_names: tuple[str, ...] = arms.ARMS,
     model: str = DEFAULT_MODEL,
@@ -44,7 +112,6 @@ def plan(
     dev = cases.dev_cases()
     n_cases = len(dev)
     n_plays = n_cases * len(arm_names)
-    # Rough model-call count: model=1, lead~2, tools~2, roles~5 (lead + 3 roles + answer), plus 1 reader call per play
     calls_per_arm = {"model": 1, "lead": 2, "tools": 2, "roles": 5}
     est_play_calls = sum(n_cases * calls_per_arm.get(a, 2) for a in arm_names)
     est_reader_calls = n_plays
@@ -66,74 +133,229 @@ def plan(
 
 def report(run_dir: Path) -> dict[str, Any]:
     run_path = Path(run_dir)
+    run_json = run_path / "run.json"
+    if run_json.exists():
+        run_doc = json.loads(run_json.read_text(encoding="utf-8"))
+        saved_fp = run_doc.get("gate_fingerprint")
+        cur_fp = gate.fingerprint()
+        if saved_fp and saved_fp != cur_fp:
+            raise ValueError(f"run gate_fingerprint {saved_fp} does not match current pinned gate {cur_fp}")
+    pin_err = gate.pinned()
+    if pin_err:
+        raise ValueError(pin_err)
     scores_file = run_path / "scores.jsonl"
-    rows = [json.loads(line) for line in scores_file.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows = (
+        [json.loads(line) for line in scores_file.read_text(encoding="utf-8").splitlines() if line.strip()]
+        if scores_file.exists()
+        else []
+    )
     summ = score.summary(rows)
     verdict = gate.judge(summ)
-    return {"run_dir": str(run_path), "summary": summ, "verdict": verdict}
+    out: dict[str, Any] = {"run_dir": str(run_path), "summary": summ}
+    if verdict.get("winner") == "incomplete":
+        out["complete"] = False
+        out["why"] = verdict.get("why", "incomplete run")
+    else:
+        out["complete"] = True
+        out["verdict"] = verdict
+    return out
 
 
-def _cmd_run(args: argparse.Namespace) -> int:
-    if not args.yes:
+def run_eval(
+    *,
+    arm_names: tuple[str, ...] = arms.ARMS,
+    model: str = DEFAULT_MODEL,
+    reader_model: Optional[str] = None,
+    cap_eur: Optional[float] = None,
+    yes: bool = False,
+    resume: Optional[Path] = None,
+    gateway: Any = None,
+    out_dir: Optional[Path] = None,
+    dev_cases: Optional[Sequence[dict[str, Any]]] = None,
+) -> int:
+    """Execute the comparison with strict cap, failure stop, resume, and full exchange capture."""
+    if not yes:
         print("refused: pass --yes to run live model plays", file=sys.stderr)
         return 2
-    if args.cap_eur is None or args.cap_eur <= 0 or args.cap_eur > MAX_CAP_EUR:
+    if cap_eur is None or cap_eur <= 0 or cap_eur > MAX_CAP_EUR:
         print(f"refused: --cap-eur must be > 0 and at most {MAX_CAP_EUR}", file=sys.stderr)
         return 2
-    for label, mid in (("model", args.model), ("reader-model", args.reader_model or args.model)):
+    reader_mid = reader_model or model
+    for label, mid in (("model", model), ("reader-model", reader_mid)):
         why = model_refusal(mid)
         if why:
             print(f"refused ({label}): {why}", file=sys.stderr)
+            return 2
+    for a in arm_names:
+        if a not in arms.ARMS:
+            print(f"refused: unknown arm {a!r}", file=sys.stderr)
             return 2
     pin_err = gate.pinned()
     if pin_err:
         print(f"refused: {pin_err}", file=sys.stderr)
         return 2
 
-    from dclab_rnd.models import FileUsage, Gateway
+    from .. import harness_ablation
 
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    out_dir = LIVE_TESTS / f"{stamp}-home-intelligence-dev"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    gw = Gateway(usage=FileUsage(out_dir / "model_usage.jsonl"))
-    selected_arms = tuple(a.strip() for a in args.arms.split(",") if a.strip())
-    for a in selected_arms:
-        if a not in arms.ARMS:
-            print(f"refused: unknown arm {a!r}", file=sys.stderr)
+    owner_err = harness_ablation.owner_allows(cap_eur)
+    if owner_err:
+        print(f"refused: {owner_err}", file=sys.stderr)
+        return 2
+
+    cur_fp = gate.fingerprint()
+    if resume is not None:
+        run_path = Path(resume)
+        run_json_path = run_path / "run.json"
+        if not run_json_path.exists():
+            print(f"refused: no run.json in {run_path}", file=sys.stderr)
             return 2
+        run_doc = json.loads(run_json_path.read_text(encoding="utf-8"))
+        if run_doc.get("gate_fingerprint") != cur_fp:
+            print("refused: gate fingerprint changed since this run started; cannot resume", file=sys.stderr)
+            return 2
+        run_doc["status"] = "running"
+        run_doc["resumed_at"] = datetime.now(timezone.utc).isoformat()
+    else:
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        run_path = Path(out_dir) if out_dir is not None else (LIVE_TESTS / f"{stamp}-home-intelligence-dev")
+        run_path.mkdir(parents=True, exist_ok=True)
+        run_doc = {
+            "model": model,
+            "reader_model": reader_mid,
+            "arms": list(arm_names),
+            "gate": gate.TERMS["name"],
+            "gate_fingerprint": cur_fp,
+            "git_commit": _git_commit(),
+            "started_at": datetime.now(timezone.utc).isoformat(),
+            "cap_eur": float(cap_eur),
+            "status": "running",
+        }
+    _write_run_json(run_path, run_doc)
 
-    reader_mid = args.reader_model or args.model
-    dev = cases.dev_cases()
+    gw = gateway if gateway is not None else run_gateway(run_path)
+    scores_path = run_path / "scores.jsonl"
+    plays_path = run_path / "plays.jsonl"
+    failed_path = run_path / "failed.jsonl"
+
+    done: set[tuple[str, str]] = set()
+    if scores_path.exists():
+        for line in scores_path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                row = json.loads(line)
+                done.add((str(row.get("case")), str(row.get("arm"))))
+
+    case_list = list(dev_cases) if dev_cases is not None else cases.dev_cases()
     spent = 0.0
-    scores_path = out_dir / "scores.jsonl"
-    plays_path = out_dir / "plays.jsonl"
+    stopped_by_cap = False
 
-    for case in dev:
-        for arm_name in selected_arms:
-            if spent >= args.cap_eur:
+    for case in case_list:
+        for arm_name in arm_names:
+            if (str(case["id"]), arm_name) in done:
+                continue
+            left = float(cap_eur) - spent
+            if left <= 0.0:
+                stopped_by_cap = True
                 break
-            clients = {
-                "model": gw.client("case_agent", model=args.model, draft_id=f"hi:{case['id']}:{arm_name}"),
-                "lead": gw.client("case_agent", model=args.model, draft_id=f"hi:{case['id']}:{arm_name}"),
-                "specialist": gw.client("case_specialist", model=args.model, draft_id=f"hi:{case['id']}:{arm_name}"),
-                "intelligence": gw.client("case_intelligence", model=args.model, draft_id=f"hi:{case['id']}:{arm_name}"),
+
+            clients: dict[str, Any] = {
+                "model": gw.client("case_agent", model=model, draft_id=f"hi:{case['id']}:{arm_name}"),
+                "lead": gw.client("case_agent", model=model, draft_id=f"hi:{case['id']}:{arm_name}"),
+                "specialist": gw.client("case_specialist", model=model, draft_id=f"hi:{case['id']}:{arm_name}"),
+                "intelligence": gw.client("case_intelligence", model=model, draft_id=f"hi:{case['id']}:{arm_name}"),
             }
             reader_client = gw.client("case_specialist", model=reader_mid, draft_id=f"hi:{case['id']}:{arm_name}:read")
+            all_clients = [*clients.values(), reader_client]
+            for c in all_clients:
+                if c is not None:
+                    try:
+                        c.run_limit_eur = left
+                    except AttributeError:
+                        pass
+
+            before_all = _sum_spent(all_clients)
             played = arms.play(arm_name, case, clients)
-            label = reader.read(reader_client, played["answer"])
+            if played.get("failed"):
+                play_euros = max(0.0, _sum_spent(all_clients) - before_all)
+                spent += play_euros
+                reason = str(played["failed"])
+                with failed_path.open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps({"case": case["id"], "arm": arm_name, "reason": reason, "euros": round(play_euros, 6)}, ensure_ascii=False) + "\n")
+                kept, answered = thinking_summary(run_path)
+                run_doc.update({
+                    "status": "stopped",
+                    "stop_reason": reason,
+                    "spent_eur": round(spent, 6),
+                    "thinking_kept": kept,
+                    "answered_exchanges": answered,
+                })
+                _write_run_json(run_path, run_doc)
+                print(f"thinking kept in {kept} of {answered}")
+                print(f"stopped on {case['id']} ({arm_name}): {reason}. Resume with: --resume {run_path}", file=sys.stderr)
+                return 3
+
+            mid_euros = max(0.0, _sum_spent(all_clients) - before_all)
+            if reader_client is not None:
+                try:
+                    reader_client.run_limit_eur = max(0.0, float(cap_eur) - (spent + mid_euros))
+                except AttributeError:
+                    pass
+            try:
+                label = reader.read(reader_client, played["answer"])
+            except reader.ReaderFailed as exc:
+                play_euros = max(0.0, _sum_spent(all_clients) - before_all)
+                spent += play_euros
+                reason = f"reader failed: {exc}"
+                with failed_path.open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps({"case": case["id"], "arm": arm_name, "reason": reason, "euros": round(play_euros, 6)}, ensure_ascii=False) + "\n")
+                kept, answered = thinking_summary(run_path)
+                run_doc.update({
+                    "status": "stopped",
+                    "stop_reason": reason,
+                    "spent_eur": round(spent, 6),
+                    "thinking_kept": kept,
+                    "answered_exchanges": answered,
+                })
+                _write_run_json(run_path, run_doc)
+                print(f"thinking kept in {kept} of {answered}")
+                print(f"stopped on {case['id']} ({arm_name}): {reason}. Resume with: --resume {run_path}", file=sys.stderr)
+                return 3
+
+            play_euros = max(0.0, _sum_spent(all_clients) - before_all)
+            spent += play_euros
             row = {"arm": arm_name, **score.score(case, played, label)}
-            spent += float(played.get("euros") or 0.0)
             with plays_path.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps({"arm": arm_name, "case": case["id"], **played}, ensure_ascii=False) + "\n")
             with scores_path.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(row, ensure_ascii=False) + "\n")
-        if spent >= args.cap_eur:
+            done.add((str(case["id"]), arm_name))
+        if stopped_by_cap:
             break
 
-    rep = report(out_dir)
-    (out_dir / "report.json").write_text(json.dumps(rep, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(json.dumps(rep, indent=2, ensure_ascii=False))
+    kept, answered = thinking_summary(run_path)
+    run_doc.update({
+        "status": "stopped" if stopped_by_cap else "completed",
+        "stop_reason": "cap_reached" if stopped_by_cap else "",
+        "spent_eur": round(spent, 6),
+        "thinking_kept": kept,
+        "answered_exchanges": answered,
+    })
+    _write_run_json(run_path, run_doc)
+    print(f"thinking kept in {kept} of {answered}")
+    if stopped_by_cap:
+        print(f"stopped: cap EUR {cap_eur:.2f} reached (spent EUR {spent:.4f}). Resume with: --resume {run_path}", file=sys.stderr)
     return 0
+
+
+def _cmd_run(args: argparse.Namespace) -> int:
+    selected_arms = tuple(a.strip() for a in args.arms.split(",") if a.strip())
+    return run_eval(
+        arm_names=selected_arms,
+        model=args.model,
+        reader_model=args.reader_model,
+        cap_eur=args.cap_eur,
+        yes=args.yes,
+        resume=Path(args.resume) if args.resume else None,
+    )
 
 
 def main(argv: Optional[list[str]] = None) -> int:
@@ -151,6 +373,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_run.add_argument("--reader-model", default=None)
     p_run.add_argument("--yes", action="store_true")
     p_run.add_argument("--cap-eur", type=float, default=None)
+    p_run.add_argument("--resume", default=None, help="resume an earlier stopped run folder")
 
     p_rep = sub.add_parser("report", help="summarize a run directory and judge it against the pinned gate")
     p_rep.add_argument("run_dir")
@@ -168,9 +391,25 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(("pinned: " if ok else "refused: ") + msg, file=sys.stdout if ok else sys.stderr)
         return 0 if ok else 2
     if args.command == "report":
-        print(json.dumps(report(Path(args.run_dir)), indent=2))
-        return 0
+        try:
+            print(json.dumps(report(Path(args.run_dir)), indent=2))
+            return 0
+        except ValueError as err:
+            print(f"refused: {err}", file=sys.stderr)
+            return 2
     return _cmd_run(args)
 
 
-__all__ = ["DEFAULT_MODEL", "MAX_CAP_EUR", "LIVE_TESTS", "model_refusal", "plan", "report", "main"]
+__all__ = [
+    "BLOCKED_TOKENS",
+    "DEFAULT_MODEL",
+    "MAX_CAP_EUR",
+    "LIVE_TESTS",
+    "model_refusal",
+    "run_gateway",
+    "thinking_summary",
+    "plan",
+    "report",
+    "run_eval",
+    "main",
+]
