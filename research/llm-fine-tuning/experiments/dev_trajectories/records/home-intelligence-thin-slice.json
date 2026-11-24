@@ -1,102 +1,282 @@
 {
  "package": "home-intelligence-thin-slice",
- "title": "Home Intelligence thin slice (T1-T6): deterministic KPI analysis, checked specialist views, and gated Lead tool",
+ "title": "Home Intelligence thin slice (T1-T7 + F1-F9): deterministic KPI analysis, checked specialist views, gated Lead tool, and review fixes",
  "date": "2026-11-24",
- "request": "Build the first measurable thin slice of Home Intelligence behind DCLAB_HOME_INTELLIGENCE (off by default): deterministic KPI analysis and claim validation in dclab_core, three isolated specialist roles in dclab_rnd/home_intelligence, wired into the Lead agent as case_intelligence with full thinking capture and zero teamspace coupling.",
- "spec": "Dev_Plans/Home_Intelligence_2026-11-24/BUILD_GUIDE.md (tasks T1 to T6)",
+ "request": "Build the first measurable thin slice of Home Intelligence behind DCLAB_HOME_INTELLIGENCE (off by default) and fix all 18 findings from the two independent reviews across F1 to F9 before any live comparison.",
+ "spec": "Dev_Plans/Home_Intelligence_2026-11-24/BUILD_GUIDE.md (T1-T7) and Dev_Plans/Home_Intelligence_2026-11-24/FIX_GUIDE.md (F1-F9)",
  "plan": [
-  "T1: deterministic KPI decomposition functions in dclab_core/kpi_analysis.py using dclab_core.change",
-  "T2: synthetic 24-month orders_decline replica with 7 planted causes and pack/key separation",
-  "T3: versioned IntelligenceResult contract, parse/validate/digest rules, and dclab_core 0.174.0 schema + wheel check",
-  "T4: three isolated roles (framing, business, analyst) and runner in dclab_rnd/home_intelligence with purpose registration and prompt/harness gate refresh",
-  "T5: wire case_intelligence tool into case_agent, case_session snapshot/restore, and case_home, hidden by offered() when flag is off",
-  "T6: document DCLAB_HOME_INTELLIGENCE and CORE_INTEGRATION.md, prove gateway exchange + thinking capture, record dev trajectory"
+  "T1-T3: deterministic KPI analysis, orders_decline replica, and IntelligenceResult v1 contract in dclab_core",
+  "T4-T6: three isolated roles, Lead tool wiring, capture proof, and settings/integration docs",
+  "T7: 4-arm comparison harness and pinned gate",
+  "F1-F5: privacy/identifier/group-name limits, crash-safe column checks + mixed timezones, periods/too_few_rows/guest orders/data_gap caution, word-number check + role views, thinking capture proof",
+  "F6-F9: gate_v2 integer counts + roles-vs-lead + incomplete guard, cap/failure/resume/run.json hardening, mandatory two-turn protocol + exam purposes, expanded gate pin over replica/analysis/prompt"
  ],
  "decisions": [
   {
-   "decision": "Keep all KPI decomposition and claim-validation logic in dclab_core and inject cited.unsaid from the host",
-   "why": "Preserves the dclab_core wheel boundary (zero dclab_rnd imports) while reusing the studio's exact number-checking rules."
+   "decision": "Keep all KPI decomposition and claim-validation logic in dclab_core and inject _unsaid from the host",
+   "why": "Preserves the dclab_core wheel boundary (zero dclab_rnd imports) while checking digits, magnitude words, and spelled-out counts."
   },
   {
-   "decision": "Show computed evidence only to the analyst role, and append only Evidence items (never role prose) to state.computed",
-   "why": "Keeps framing and business independent of numbers and prevents any unverified number written by a role from entering what the Lead may cite."
+   "decision": "Reuse data_tools.plan_of and state.group_names / MAX_NAMES for by_columns privacy and identifier checks",
+   "why": "Enforces the exact same personal-data, identifier-group, and cell-count guardrails as the Lead's query tool without duplicating rules."
   },
   {
-   "decision": "Gate the tool with DCLAB_HOME_INTELLIGENCE (off / tools / 1) via case_agent.offered()",
-   "why": "Ensures the Lead sees today's exact tool list when off and lets the T7 comparison isolate whether computed facts alone (tools) or the three roles (1) earn their keep."
+   "decision": "Gate roles in home_intelligence_gate_v2 by integer correct-case counts against both tools and lead, requiring all 28 cases per arm",
+   "why": "Eliminates float rounding artifacts, prevents picking roles when worse than lead, and refuses verdicts on partial/cut runs."
   }
  ],
- "change": "dclab_core (kpi_analysis, replicas/orders_decline, intelligence, schemas, conformance, 0.174.0), dclab_rnd/home_intelligence (settings, roles, run), prompt case_intelligence, purpose registration (models/settings, agents/harness, store/coverage, store/sets/llm), case_agent/case_session/case_home wiring, .env.example, docs/guides/CORE_INTEGRATION.md, tests",
+ "change": "dclab_core 0.174.1 (kpi_analysis, replicas/orders_decline, intelligence, schemas, conformance), dclab_rnd/home_intelligence (settings, roles, run), prompt case_intelligence, case_agent/case_session/case_home wiring, dclab_rnd/agent_eval/home_intelligence (cases, arms, reader, score, gate, gate_v1.sha256, CLI), docs, tests",
  "findings": [
   {
    "verdict": "confirmed",
-   "id": "HI-1",
-   "source": "test",
-   "severity": "behaviour",
-   "defect": "orders_decline pack-leak test flagged the required CSV column name order_value as a leaked cause string",
-   "scenario": "Generating all 7 causes and asserting no cause name appears anywhere in the pack folder",
-   "cause": "order_value is simultaneously one of the 7 cause keys and a required column name in orders.csv and columns.json",
-   "fix": "Verified columns.json is byte-for-byte identical across all 7 causes, contains neither 'cause' nor 'planted', and no non-column cause name appears in any pack file",
-   "test": "test_the_pack_folder_never_holds_the_cause",
+   "id": "R1",
+   "source": "reviewer",
+   "severity": "privacy",
+   "defect": "A personal or identifier column could be passed as a grouping column in by_columns",
+   "scenario": "by_columns=['email'] put a personal email value and its revenue delta into evidence text sent to the model",
+   "cause": "_intelligence did not check state.personal or data_tools.plan_of on column arguments",
+   "fix": "Refuse any column in state.personal, cap by_columns at 3, and check each by_column via data_tools.plan_of before computing",
+   "test": "test_a_personal_column_is_refused_and_the_call_is_not_counted",
    "impact": ""
   },
   {
    "verdict": "confirmed",
-   "id": "HI-2",
-   "source": "test",
-   "severity": "behaviour",
-   "defect": "kpi_analysis fixture end dates before day 89 shifted window B back into window A",
-   "scenario": "Two-window test fixtures with fewer than 90 days of sparse orders in window B",
-   "cause": "windows(frame, date_column, days=90) anchors end_b on max(date), so sparse trailing dates shorten window B into window A",
-   "fix": "Anchored synthetic window-B fixtures on the exact final date 2026-06-30",
-   "test": "test_repeat_rate",
+   "id": "R2",
+   "source": "reviewer",
+   "severity": "privacy",
+   "defect": "Shown segment names were not counted against state.group_names or marked as holding cells",
+   "scenario": "by_segment outputs exposed category values while the Lead and analyst requests were logged as if holding no cell values",
+   "cause": "by_segment did not emit data['names'], _intelligence did not update state.group_names or add groups_not_shown, and run.py did not set client.request_cells",
+   "fix": "Emit data['names'] (excluding other (small groups)), enforce MAX_NAMES on state.group_names, tag by_segment in state.computed with groups_not_shown=0, and set client.request_cells for analyst only",
+   "test": "test_shown_segment_names_are_added_to_the_cases_group_names",
    "impact": ""
   },
   {
    "verdict": "confirmed",
-   "id": "HI-3",
-   "source": "self",
+   "id": "R3",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "A wrong column type or mixed timezone crashed the whole Home turn",
+   "scenario": "date_column='category' raised ValueError and mixed-timezone strings raised AttributeError on .dt.tz",
+   "cause": "_intelligence did not validate value numeric dtype or catch compute/run errors, and kpi_analysis._dates assumed datetime64 without utc fallback",
+   "fix": "Validate numeric non-bool value_column, wrap compute/run in try/except returning an error with real columns, and parse mixed timezones with utc=True fallback",
+   "test": "test_a_date_column_that_holds_no_dates_gives_an_error_not_a_crash",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R4",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "Wrong or missing column names produced empty evidence and consumed one of the two allowed calls",
+   "scenario": "Passing date_column='date' when the table has 'order_date' ran with frame=None and incremented intelligence_calls",
+   "cause": "_intelligence silently degraded to frame=None instead of refusing missing/unknown date_column or value_column",
+   "fix": "Return an error listing the table's real columns without incrementing state.intelligence_calls when a frame is present and date_column/value_column is invalid",
+   "test": "test_unknown_column_names_give_the_real_names_and_use_no_call",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R5",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "Orders without a customer id were dropped from revenue_chain totals",
+   "scenario": "30% guest orders in period A stopping in period B reported '+1.7%, no main driver' while total revenue fell sharply",
+   "cause": "revenue_chain filtered out null customer_id rows before computing total revenue",
+   "fix": "Compute total revenue over all rows with numeric value, report without_customer counts/revenue, and set main_driver='orders_without_customer' when guest revenue change dominates",
+   "test": "test_guest_orders_that_stop_are_named_as_the_driver",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R6",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "No minimum row floor per period allowed single-order percentages",
+   "scenario": "One order in period B or one stray 2099 date yielded '+3673%' average order value",
+   "cause": "run_all checked only total frame length >= 2*FLOOR, not valid rows inside each window",
+   "fix": "Count valid dated numeric rows in A and B in run_all and return only periods + too_few_rows when either is below FLOOR",
+   "test": "test_one_order_in_a_period_gives_too_few_rows_and_no_percentages",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R7",
+   "source": "reviewer",
    "severity": "gap",
-   "defect": "dclab_core.intelligence.digest returns Finding objects without role names while case_agent writes by='intel:<role>'",
-   "scenario": "Writing digested intelligence findings into CaseFile.findings inside case_agent._intelligence",
-   "cause": "digest ranks findings across all reports and returns list[Finding]",
-   "fix": "Mapped each digested (type, text) back to its originating role from result['reports'] before creating CaseFinding records under the 30-finding cap",
-   "test": "test_the_case_file_never_passes_thirty_findings",
+   "defect": "The compared calendar periods were never stated in evidence",
+   "scenario": "Lead could not cite exact window dates or day lengths from computed evidence",
+   "cause": "run_all started directly with revenue_chain without emitting window boundaries",
+   "fix": "Add periods(a, b) as E1 in run_all stating inclusive start/end dates and day counts for both windows",
+   "test": "test_the_first_evidence_states_both_periods_with_their_dates",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R8",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "A multi-day data gap read as a real business drop on revenue_chain",
+   "scenario": "20 consecutive missing days in window B reported main_driver='orders_per_buyer' without warning",
+   "cause": "coverage was computed after revenue_chain and never attached a caution to revenue_chain",
+   "fix": "Compute coverage before revenue_chain in run_all and set data['caution']='data_gap' plus caution text whenever longest_empty_run_b >= 7",
+   "test": "test_data_gap_cause",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R9",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "Role claims were checked only for digits and stored in the case file as confirmed facts",
+   "scenario": "'fell by twenty-two percent, entirely caused by price cuts' survived validation and entered CaseFile as kind='fact'",
+   "cause": "cited.unsaid checks digit tokens only, and _INTEL_KIND_MAP mapped 'fact' to 'fact'",
+   "fix": "Wrap cited.unsaid with cited.number_words and cited.COUNT_WORD in run._unsaid, map role 'fact' to 'assumption', and tell Lead that specialist findings are views",
+   "test": "test_a_number_written_in_words_that_no_evidence_holds_is_dropped",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R10",
+   "source": "reviewer",
+   "severity": "gap",
+   "defect": "No test proved that role thinking text was actually persisted whole or redacted when cells were present",
+   "scenario": "CaptureTests asserted only thinking_asked, not stored whole/thinking text or analyst cell redaction",
+   "cause": "Initial CaptureTests checked metadata keys without inspecting thinking text or whole flag across roles",
+   "fix": "Add tests proving framing keeps whole=True with exact thinking text and analyst with by_columns on a real table has whole=False, always passing transport= directly to Gateway",
+   "test": "test_a_role_that_sees_no_cells_keeps_its_exchange_whole_with_its_thinking",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R11",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "The gate could pick roles even when roles scored worse than today's Lead",
+   "scenario": "lead 20/28, tools 11/28, roles 16/28 yielded winner='roles' because roles beat tools alone",
+   "cause": "keep_roles_if compared roles only against tools, never against lead",
+   "fix": "In home_intelligence_gate_v2, require roles to beat both tools and lead by >= 3 correct cases with positive paired lower bounds over both",
+   "test": "test_roles_worse_than_the_lead_are_never_kept",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R12",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "A cut/partial run still produced a winner verdict and float rate subtraction could misfire at boundary",
+   "scenario": "2 scored cases returned winner='tools', and binary float 0.6 - 0.5 < 0.10",
+   "cause": "judge checked only n > 0 and subtracted floating-point rates",
+   "fix": "Require exactly cases_per_arm (28) scored cases for lead, tools, and roles (else winner='incomplete') and compare integer correct_count differences",
+   "test": "test_a_run_with_missing_cases_gets_no_verdict",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R13",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "The evaluation spending cap did not include reader spend or enforce per-client run_limit_eur",
+   "scenario": "A run with --cap-eur 0.5 could spend well over EUR 0.5 because reader spend was omitted from spent",
+   "cause": "run summed only played['euros'] and did not set run_limit_eur on clients or check owner_allows",
+   "fix": "Call harness_ablation.owner_allows(cap), set run_limit_eur on every client including reader (updated after play), and sum spent_eur across all clients",
+   "test": "test_the_readers_spend_counts_toward_the_cap",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R14",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "A failed model, role, or reader call was silently scored as a wrong answer ('other') and the run continued",
+   "scenario": "Provider refusal or role crash produced label='other' in scores.jsonl instead of stopping the run",
+   "cause": "reader.read swallowed all exceptions as 'other' and arms.play did not catch Lead failures or inspect failed specialist reports",
+   "fix": "Raise ReaderFailed on reader call errors, mark failed Lead/role plays in arms.play, write failed.jsonl without scoring, update run.json status='stopped', and exit with code 3",
+   "test": "test_a_reader_failure_stops_the_run_and_scores_nothing",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R15",
+   "source": "reviewer",
+   "severity": "gap",
+   "defect": "Evaluation runs lacked --resume, run.json provenance, seed-first ordering, fable block, and full invented-table exchange capture",
+   "scenario": "112 plays could not finish across EUR 0.5 sittings and model_exchanges were not marked invented or summarized",
+   "cause": "Initial T7 runner had no resume loop, run.json metadata, seed-first order, or run_gateway wrapper",
+   "fix": "Add run_gateway with mark_invented_tables, run.json with fingerprint/commit/thinking counts, --resume skipping scored pairs and checking fingerprint, seed-first ordering, and 'fable' in BLOCKED_TOKENS",
+   "test": "test_resume_skips_scored_plays_and_refuses_changed_code",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R16",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "Evaluation protocol could score a turn-1 plan as the final answer when Lead did not call case_ask",
+   "scenario": "Follow-up message was sent only if first['asking'] was True, leaving one-turn plans unscored for conclusions and omitting discount_pct from TABLE_VIEW",
+   "cause": "arms.play conditioned turn 2 on asking and TABLE_VIEW omitted discount_pct",
+   "fix": "Always play two turns on Lead arms, join both replies with a blank line, return turns/intelligence_calls/roles, and include discount_pct in TABLE_VIEW",
+   "test": "test_a_lead_arm_always_plays_two_turns_and_both_are_scored",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R17",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "Evaluation model arm and reader used product purposes and model arm was credited with unseen kpi_analysis numbers",
+   "scenario": "Reader logged under case_specialist, model arm logged under case_agent, and score() allowed kpi_analysis numbers for model arm",
+   "cause": "_cmd_run reused case_agent/case_specialist and score() appended kpi_analysis.run_all texts for every arm",
+   "fix": "Use exam_plain for model arm and exam_judge for reader, and restrict score() sources to [opening] for model and [opening] + played['computed'] for Lead arms",
+   "test": "test_the_model_arm_may_not_use_numbers_it_never_saw",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R18",
+   "source": "reviewer",
+   "severity": "gap",
+   "defect": "Gate pin did not cover the replica generator, KPI analysis, claim validator, home_intelligence code, or prompt, and allowed replacing pin after scores existed",
+   "scenario": "Editing orders_decline.py or kpi_analysis.py after pinning did not invalidate gate_v1.sha256",
+   "cause": "gate.CODE_FILES hashed only the 6 files inside agent_eval/home_intelligence",
+   "fix": "Include orders_decline.py, kpi_analysis.py, intelligence.py, cited.py, home_intelligence/*.py, and case_intelligence.md in gate.fingerprint() and refuse pin --replace once any *-home-intelligence-dev/scores.jsonl exists",
+   "test": "test_a_change_in_the_replica_or_the_analysis_changes_the_fingerprint",
    "impact": ""
   }
  ],
  "measurements": [
   {
-   "name": "dclab_core wheel build and contract checks (T1-T3)",
+   "name": "dclab_core 0.174.1 wheel build and contract checks (T1-T3 + F1-F3)",
    "gate": "core-wheel-check passes and all core contract tests pass",
    "fixed_before_run": true,
-   "result": "dclab_core 0.174.0 wheel passed; test_kpi_analysis, test_orders_decline, test_intelligence_contracts, test_core_contracts all pass",
+   "result": "dclab_core 0.174.1 wheel passed; 105/105 tests pass across kpi_analysis, orders_decline, home_intelligence, eval, core_contracts, and business_examples",
    "verdict": "pass",
    "cost_eur": 0.0,
    "limits": [
-    "synthetic data and unit checks only"
+    "synthetic data and offline unit checks only"
    ]
   },
   {
-   "name": "agent-eval, harness-eval, and PostgreSQL tests after T4 and T5",
-   "gate": "all scripted agent-eval, harness-eval, prompt/harness gate, and PG tests pass",
+   "name": "Home intelligence and comparison harness tests after F1-F9",
+   "gate": "all 64 unit, privacy, robustness, capture, safety, protocol, and pin tests pass offline",
    "fixed_before_run": true,
-   "result": "AEV-140 (0 errors), HRN-150 (17/17 pass), 178/178 tests on files, 131/131 tests on PostgreSQL",
+   "result": "test_home_intelligence (34/34) and test_home_intelligence_eval (30/30) pass; gate_v1.sha256 pinned to 530f8f74...",
    "verdict": "pass",
    "cost_eur": 0.0,
    "limits": [
-    "scripted transports only; no live model comparison yet"
+    "scripted transports only; no live model run executed"
    ]
   }
  ],
- "outcome": "T1 to T6 built and verified offline with scripted transports; flag DCLAB_HOME_INTELLIGENCE stays off by default until the live T7 comparison runs and passes.",
+ "outcome": "T1-T7 and all 18 review fixes F1-F9 built and verified offline with scripted transports; flag DCLAB_HOME_INTELLIGENCE stays off and no live run executed pending second review.",
  "lessons": [
-  "Check gateway._exchange_home workspace binding when testing failed-call capture so failed exchanges write into the temp test workspace just like successful ones.",
-  "Keep deterministic computation and claim validation inside dclab_core so host wiring stays thin and independently testable."
+  "In tests that clear DCLAB_NO_LIVE_MODELS, always pass transport= directly to Gateway(...) because default arguments bind at class definition time.",
+  "Reuse data_tools.plan_of and state.group_names for every tool that groups a user table so personal and identifier guardrails never diverge.",
+  "Pin every file that affects evaluation inputs or outputs (replica, analysis, validator, prompt, harness) and refuse re-pinning once scores exist."
  ],
  "risks": [
-  "Roles run sequentially in v1, which can add latency; live latency and accuracy remain unmeasured until T7 is run with owner approval.",
-  "The analyst role reads fixed KPI analyses in v1 rather than selecting custom queries."
+  "Roles run sequentially in v1, which may add latency during live comparison.",
+  "The analyst reads fixed KPI analyses in v1 rather than choosing custom queries."
  ],
  "commits": []
 }

@@ -38,7 +38,7 @@ which tests pass, and anything it was unsure about or could not do.
   - `DCLAB_NO_LIVE_MODELS=1 make harness-eval` -> `HRN-149.json` (17 of 17 pass)
   - `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python tests/run_parallel.py test_home_intelligence test_agent_harness test_prompt_gate test_harness_gate` -> 28 tests OK (`test_home_intelligence.py`: 8, `test_agent_harness.py`: 15, `test_prompt_gate.py`: 4, `test_harness_gate.py`: 1).
 - **Notes / uncertainties:**
-  - `framing` and `business` receive only the question, case summary, and table summary (never computed evidence texts), while `analyst` receives the computed evidence items; `validate()` is called with `unsaid=cited.unsaid` and `sources=[e.text for e in evidence] + [question] + list(said)`.
+  - `framing` and `business` receive only the question, case summary, and table summary (never computed evidence texts), while `analyst` receives the computed evidence items; `run.py` passes `said` (only the person's own words) to `validate()`, which checks each finding's numbers against `said` plus only the evidence items that finding cites.
 
 ## T5. Give the tool to the Lead (`case_agent.py`, `case_session.py`, `case_home.py`)
 
@@ -146,3 +146,11 @@ which tests pass, and anything it was unsure about or could not do.
   - `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python -m dclab_rnd.agent_eval.home_intelligence plan` -> `home_intelligence_gate_v2`, `gate_pinned: true`, 28 cases, 112 plays, €0.00
   - `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python tests/run_parallel.py test_home_intelligence_eval test_home_intelligence` -> 64 tests OK (`test_home_intelligence_eval.py`: 30, `test_home_intelligence.py`: 34).
 - **Notes / uncertainties:** None.
+
+## Final wrap-up after F1–F9
+
+- **Built:** Updated `research/llm-fine-tuning/experiments/dev_trajectories/records/home-intelligence-thin-slice.json` with all 18 reviewer findings (`R1`–`R18`), regenerated `research/llm-fine-tuning/experiments/sft/out_dev/*` via `DCLAB_NO_LIVE_MODELS=1 make sft-dev` (`7736 examples from 720 packages`, 0 refusals), corrected the T4 note above, and regenerated `docs/DATA_CATALOG.md` and `docs/data_catalog.json` via `DCLAB_NO_LIVE_MODELS=1 make catalog`.
+- **Verification:**
+  - `DCLAB_NO_LIVE_MODELS=1 make check-quick`: **6,247 / 6,248** tests across 475 files passed and **5 / 5** E2E flows passed (`upload`, `upload-team`, `no-data`, `synthetic`, `log-file`). The only failure was `test_data_catalog.py` / `dclab_rnd.data_catalog --check` (stale after `dclab_core` `0.174.1` and `sft/out_dev` updates).
+  - After `DCLAB_NO_LIVE_MODELS=1 make catalog`: `dclab_rnd.data_catalog --check` (`data catalog is fresh`) and `test_data_catalog`, `test_home_intelligence`, `test_home_intelligence_eval`, `test_prompt_audit`, `test_prompt_gate`, `test_harness_gate` -> **89 / 89 OK**.
+  - Zero `teamspace` changes across all commits, `gate_v1.sha256` pinned (`530f8f74...`), and zero `agent_runs/live_tests/*-home-intelligence-dev` folders created. Ready for second review.
