@@ -459,9 +459,8 @@ class CaptureTests(unittest.TestCase):
             )
         } | {"OPENAI_API_KEY": "k", "DCLAB_AGENT_HOME": str(home), "DCLAB_LOG_PROMPTS": "1", HS.FLAG: "1"}
         transport = T()
-        with mock.patch.object(gw, "_transport", lambda tier, purpose: transport), mock.patch.dict(os.environ, clean), \
-                mock.patch.object(experience, "current_log", lambda: None):
-            gateway = gw.Gateway(usage=FileUsage(home / "model_usage.jsonl"), transport=gw._transport)
+        with mock.patch.dict(os.environ, clean), mock.patch.object(experience, "current_log", lambda: None):
+            gateway = gw.Gateway(usage=FileUsage(home / "model_usage.jsonl"), transport=lambda tier, purpose: transport)
             s = _lead_state("order_value", seed=1, intelligence_client=gateway.client(HS.PURPOSE, draft_id="exam:test:intel-ok"))
             out = A._intelligence(
                 s,
@@ -525,9 +524,8 @@ class CaptureTests(unittest.TestCase):
             )
         } | {"OPENAI_API_KEY": "k", "DCLAB_AGENT_HOME": str(home), "DCLAB_LOG_PROMPTS": "1", HS.FLAG: "1"}
         transport = T()
-        with mock.patch.object(gw, "_transport", lambda tier, purpose: transport), mock.patch.dict(os.environ, clean), \
-                mock.patch.object(experience, "current_log", lambda: None):
-            gateway = gw.Gateway(usage=FileUsage(home / "model_usage.jsonl"), transport=gw._transport)
+        with mock.patch.dict(os.environ, clean), mock.patch.object(experience, "current_log", lambda: None):
+            gateway = gw.Gateway(usage=FileUsage(home / "model_usage.jsonl"), transport=lambda tier, purpose: transport)
             s = _lead_state("order_value", seed=1, intelligence_client=gateway.client(HS.PURPOSE, draft_id="exam:test:intel-fail"))
             out = A._intelligence(
                 s,
@@ -544,6 +542,140 @@ class CaptureTests(unittest.TestCase):
         self.assertTrue(all(d["purpose"] == "case_intelligence" for d in docs))
         self.assertTrue(all("thinking_asked" in d for d in docs))
         self.assertTrue(any(d.get("outcome") != "ok" for d in docs))
+
+    def test_a_role_that_sees_no_cells_keeps_its_exchange_whole_with_its_thinking(self):
+        import shutil
+        import tempfile
+
+        from dclab_rnd import experience
+        from dclab_rnd.agents import case_agent as A
+        from dclab_rnd.models import FileUsage
+        from dclab_rnd.models import gateway as gw
+
+        home = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, home, True)
+
+        class T:
+            thinking = {"type": "adaptive"}
+
+            def __init__(self):
+                self.replies = [
+                    (
+                        json.dumps({"findings": [{"type": "hypothesis", "text": "Average order value dropped.", "evidence": []}]}),
+                        [{"text": "framing thought: compare volume vs basket size"}],
+                    ),
+                    (
+                        json.dumps({"findings": [{"type": "unknown", "text": "Confirm pricing changes.", "evidence": []}]}),
+                        [{"text": "business thought: check net revenue definition"}],
+                    ),
+                    (
+                        json.dumps({"findings": [{"type": "fact", "text": "Average order value drove the drop.", "evidence": ["E2"]}]}),
+                        [{"text": "analyst thought: E2 points to order value"}],
+                    ),
+                ]
+
+            def complete(self, messages, tools=None, max_tokens=3000, **options):
+                body, thought = self.replies.pop(0)
+                return {
+                    "content": body,
+                    "tool_calls": [],
+                    "usage": {"input_tokens": 1, "output_tokens": 1},
+                    "thinking": thought,
+                    "assistant_message": {"role": "assistant", "content": body},
+                }
+
+        clean = {
+            k: ""
+            for k in (
+                "OPENAI_BASE_URL",
+                "OPENAI_MODEL",
+                "DCLAB_LLM_BASE_URL",
+                "DCLAB_LLM_PROVIDER",
+                "ANTHROPIC_API_KEY",
+                "DCLAB_NO_LIVE_MODELS",
+                "DCLAB_THINKING",
+            )
+        } | {"OPENAI_API_KEY": "k", "DCLAB_AGENT_HOME": str(home), "DCLAB_LOG_PROMPTS": "1", HS.FLAG: "1"}
+        transport = T()
+        with mock.patch.dict(os.environ, clean), mock.patch.object(experience, "current_log", lambda: None):
+            gateway = gw.Gateway(usage=FileUsage(home / "model_usage.jsonl"), transport=lambda tier, purpose: transport)
+            s = _lead_state("order_value", seed=1, intelligence_client=gateway.client(HS.PURPOSE, draft_id="exam:test:intel-whole"))
+            out = A._intelligence(
+                s,
+                "Why did sales drop?",
+                date_column="order_date",
+                value_column="order_value",
+                customer_column="customer_id",
+            )
+        self.assertNotIn("error", out)
+        docs = [json.loads(line) for p in sorted(home.rglob("model_exchanges/**/*.jsonl")) for line in p.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(docs), 3)
+        framing_doc = docs[0]
+        self.assertTrue(framing_doc["whole"])
+        self.assertEqual(framing_doc["thinking"], [{"text": "framing thought: compare volume vs basket size"}])
+
+    def test_the_analyst_exchange_with_segment_names_is_not_kept_whole_on_a_real_table(self):
+        import shutil
+        import tempfile
+
+        from dclab_rnd import experience
+        from dclab_rnd.agents import case_agent as A
+        from dclab_rnd.models import FileUsage
+        from dclab_rnd.models import gateway as gw
+
+        home = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, home, True)
+
+        class T:
+            thinking = {"type": "adaptive"}
+
+            def __init__(self):
+                self.replies = [
+                    json.dumps({"findings": [{"type": "hypothesis", "text": "Average order value dropped.", "evidence": []}]}),
+                    json.dumps({"findings": [{"type": "unknown", "text": "Confirm revenue definition.", "evidence": []}]}),
+                    json.dumps({"findings": [{"type": "fact", "text": "Average order value drove the drop.", "evidence": ["E2"]}]}),
+                ]
+
+            def complete(self, messages, tools=None, max_tokens=3000, **options):
+                body = self.replies.pop(0)
+                return {
+                    "content": body,
+                    "tool_calls": [],
+                    "usage": {"input_tokens": 1, "output_tokens": 1},
+                    "thinking": [{"text": "checking segment data"}],
+                    "assistant_message": {"role": "assistant", "content": body},
+                }
+
+        clean = {
+            k: ""
+            for k in (
+                "OPENAI_BASE_URL",
+                "OPENAI_MODEL",
+                "DCLAB_LLM_BASE_URL",
+                "DCLAB_LLM_PROVIDER",
+                "ANTHROPIC_API_KEY",
+                "DCLAB_NO_LIVE_MODELS",
+                "DCLAB_THINKING",
+            )
+        } | {"OPENAI_API_KEY": "k", "DCLAB_AGENT_HOME": str(home), "DCLAB_LOG_PROMPTS": "1", HS.FLAG: "1"}
+        transport = T()
+        with mock.patch.dict(os.environ, clean), mock.patch.object(experience, "current_log", lambda: None):
+            gateway = gw.Gateway(usage=FileUsage(home / "model_usage.jsonl"), transport=lambda tier, purpose: transport)
+            s = _lead_state("order_value", seed=1, intelligence_client=gateway.client(HS.PURPOSE, draft_id="exam:test:intel-cells"))
+            out = A._intelligence(
+                s,
+                "Why did sales drop?",
+                date_column="order_date",
+                value_column="order_value",
+                customer_column="customer_id",
+                by_columns=["category"],
+            )
+        self.assertNotIn("error", out)
+        docs = [json.loads(line) for p in sorted(home.rglob("model_exchanges/**/*.jsonl")) for line in p.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(docs), 3)
+        self.assertTrue(docs[0]["whole"])
+        self.assertTrue(docs[1]["whole"])
+        self.assertFalse(docs[2]["whole"])
 
 
 class PrivacyTests(unittest.TestCase):

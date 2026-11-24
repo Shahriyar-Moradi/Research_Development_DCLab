@@ -113,3 +113,9 @@ which tests pass, and anything it was unsure about or could not do.
 - **Built:** Replaced `cited.unsaid` with `_unsaid` in `dclab_rnd/home_intelligence/run.py` checking digits (`cited.unsaid`), magnitude words (`cited.number_words - spoken`), and spelled-out count quantities (`cited.COUNT_WORD`, skipping bare whole numbers `<= 10` without units). Updated `_INTEL_KIND_MAP["fact"] = "assumption"` and the `"next"` guidance text in `dclab_rnd/agents/case_agent.py:_intelligence`. Added `RoleViewTests` (2 tests) to `tests/test_home_intelligence.py` (TDD red -> green).
 - **Tests passed:** `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python tests/run_parallel.py test_home_intelligence test_case_agent` -> 147 tests OK (`test_home_intelligence.py`: 32, `test_case_agent.py`: 115).
 - **Notes / uncertainties:** `cited.number_words` only matches magnitude words (`half`, `twice`, `million`, etc.) while `cited.COUNT_WORD` matches spelled-out quantities like `"twenty-two percent"`; checking both ensures both forms are caught.
+
+## F5. Proof that the thinking is kept
+
+- **Built:** Added `test_a_role_that_sees_no_cells_keeps_its_exchange_whole_with_its_thinking` and `test_the_analyst_exchange_with_segment_names_is_not_kept_whole_on_a_real_table` to `CaptureTests` in `tests/test_home_intelligence.py`, and updated all `CaptureTests` methods to pass `transport=lambda tier, purpose: transport` directly to `Gateway(...)` (no reliance on patching `gw._transport`).
+- **Tests passed:** `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python tests/run_parallel.py test_home_intelligence test_thinking_everywhere` -> 52 tests OK (`test_home_intelligence.py`: 34, `test_thinking_everywhere.py`: 18).
+- **Notes / uncertainties:** Confirmed end-to-end that `framing` and `business` exchanges are kept `whole=True` with full `thinking` payload, while `analyst` with `by_columns=["category"]` on a non-invented table is kept with `whole=False`.
