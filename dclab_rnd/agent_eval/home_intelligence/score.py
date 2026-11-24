@@ -76,13 +76,15 @@ def summary(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     arms_out: dict[str, dict[str, Any]] = {}
     for arm_name, arm_rows in sorted(by_arm.items()):
         n = len(arm_rows)
-        correct_rate = sum(1 for r in arm_rows if r.get("correct")) / n if n else 0.0
+        correct_count = sum(1 for r in arm_rows if r.get("correct"))
+        correct_rate = correct_count / n if n else 0.0
         false_cause_rate = sum(1 for r in arm_rows if r.get("false_cause")) / n if n else 0.0
         invented_total = sum(int(r.get("invented") or 0) for r in arm_rows)
         mean_euros = sum(float(r.get("euros") or 0.0) for r in arm_rows) / n if n else 0.0
         mean_seconds = sum(float(r.get("seconds") or 0.0) for r in arm_rows) / n if n else 0.0
         arms_out[arm_name] = {
             "n": n,
+            "correct_count": int(correct_count),
             "correct_rate": round(correct_rate, 6),
             "false_cause_rate": round(false_cause_rate, 6),
             "invented_total": invented_total,
@@ -92,6 +94,7 @@ def summary(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
     paired = {
         "roles_minus_tools": paired_lower_bound(rows, "roles", "tools", seed=0),
+        "roles_minus_lead": paired_lower_bound(rows, "roles", "lead", seed=0),
         "tools_minus_lead": paired_lower_bound(rows, "tools", "lead", seed=0),
     }
     return {"arms": arms_out, "paired": paired}

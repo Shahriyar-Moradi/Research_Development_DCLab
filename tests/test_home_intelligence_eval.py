@@ -165,6 +165,45 @@ class HomeIntelligenceEvalTests(unittest.TestCase):
         verdict = gate.judge(summ)
         self.assertEqual(verdict["winner"], "lead")
 
+    def _rows_for_counts(self, counts: dict[str, int], total_cases: int = 28) -> list[dict]:
+        rows = []
+        for idx in range(1, total_cases + 1):
+            cid = f"HI-{idx:02d}"
+            for arm_name, n_ok in counts.items():
+                rows.append({
+                    "arm": arm_name,
+                    "case": cid,
+                    "cause": "order_value",
+                    "label": "order_value" if idx <= n_ok else "cannot_tell",
+                    "correct": idx <= n_ok,
+                    "false_cause": False,
+                    "invented": 0,
+                    "euros": 0.01,
+                    "seconds": 5.0,
+                })
+        return rows
+
+    def test_roles_worse_than_the_lead_are_never_kept(self):
+        rows = self._rows_for_counts({"lead": 20, "tools": 11, "roles": 16}, total_cases=28)
+        verdict = gate.judge(score.summary(rows))
+        self.assertNotEqual(verdict["winner"], "roles")
+        self.assertEqual(verdict["winner"], "lead")
+
+    def test_a_run_with_missing_cases_gets_no_verdict(self):
+        rows = self._rows_for_counts({"lead": 0, "tools": 2, "roles": 2}, total_cases=2)
+        verdict = gate.judge(score.summary(rows))
+        self.assertEqual(verdict["winner"], "incomplete")
+        self.assertTrue(verdict.get("why"))
+
+    def test_three_extra_correct_cases_pass_and_two_do_not(self):
+        # +3 extra correct cases for tools over lead passes
+        rows_pass = self._rows_for_counts({"lead": 14, "tools": 17, "roles": 17}, total_cases=28)
+        self.assertEqual(gate.judge(score.summary(rows_pass))["winner"], "tools")
+
+        # +2 extra correct cases for tools over lead does not pass
+        rows_fail = self._rows_for_counts({"lead": 14, "tools": 16, "roles": 16}, total_cases=28)
+        self.assertEqual(gate.judge(score.summary(rows_fail))["winner"], "lead")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -119,3 +119,9 @@ which tests pass, and anything it was unsure about or could not do.
 - **Built:** Added `test_a_role_that_sees_no_cells_keeps_its_exchange_whole_with_its_thinking` and `test_the_analyst_exchange_with_segment_names_is_not_kept_whole_on_a_real_table` to `CaptureTests` in `tests/test_home_intelligence.py`, and updated all `CaptureTests` methods to pass `transport=lambda tier, purpose: transport` directly to `Gateway(...)` (no reliance on patching `gw._transport`).
 - **Tests passed:** `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python tests/run_parallel.py test_home_intelligence test_thinking_everywhere` -> 52 tests OK (`test_home_intelligence.py`: 34, `test_thinking_everywhere.py`: 18).
 - **Notes / uncertainties:** Confirmed end-to-end that `framing` and `business` exchanges are kept `whole=True` with full `thinking` payload, while `analyst` with `by_columns=["category"]` on a non-invented table is kept with `whole=False`.
+
+## F6. The gate: roles must also beat today's Lead, and a cut run gets no verdict
+
+- **Built:** Updated `dclab_rnd/agent_eval/home_intelligence/gate.py` to `home_intelligence_gate_v2` (`cases_per_arm = 28`, integer `correct_count` comparisons, requiring `roles` to beat both `tools` and `lead` by `>= 3` cases with positive paired lower bounds, and returning `winner="incomplete"` whenever any of `lead`/`tools`/`roles` does not have exactly 28 scored cases). Updated `dclab_rnd/agent_eval/home_intelligence/score.py:summary` to emit `correct_count` per arm and `paired["roles_minus_lead"]`. Added 3 F6 tests to `tests/test_home_intelligence_eval.py` (TDD red -> green).
+- **Tests passed:** `test_roles_worse_than_the_lead_are_never_kept`, `test_a_run_with_missing_cases_gets_no_verdict`, `test_three_extra_correct_cases_pass_and_two_do_not`, `test_the_gate_keeps_the_simpler_way_on_a_tie` -> 4/4 OK.
+- **Notes / uncertainties:** Per `FIX_GUIDE.md`, `gate_v1.sha256` will be re-pinned once at the end of F9.

@@ -12,18 +12,21 @@ PIN = HERE / "gate_v1.sha256"
 CODE_FILES: tuple[str, ...] = ("cases.py", "arms.py", "reader.py", "score.py", "gate.py", "__init__.py")
 
 TERMS: dict[str, Any] = {
-    "name": "home_intelligence_gate_v1",
+    "name": "home_intelligence_gate_v2",
+    "cases_per_arm": 28,
     "keep_roles_if": {
-        "correct_roles_minus_tools_at_least": 0.10,
-        "paired_lower_bound_above": 0.0,
+        "extra_correct_cases_over_tools_at_least": 3,
+        "extra_correct_cases_over_lead_at_least": 3,
+        "paired_lower_bound_over_tools_above": 0.0,
+        "paired_lower_bound_over_lead_above": 0.0,
         "invented_in_roles": 0,
         "false_cause_roles_not_above_tools": True,
         "mean_seconds_roles_at_most": 240,
         "mean_euros_roles_at_most": 0.06,
     },
     "keep_tools_if": {
-        "correct_tools_minus_lead_at_least": 0.10,
-        "paired_lower_bound_above": 0.0,
+        "extra_correct_cases_over_lead_at_least": 3,
+        "paired_lower_bound_over_lead_above": 0.0,
         "invented_in_tools": 0,
     },
     "tie": "the simpler way wins: lead before tools before roles",
@@ -65,17 +68,35 @@ def judge(summary_doc: Mapping[str, Any]) -> dict[str, Any]:
     arm_map = summary_doc.get("arms") or {}
     paired = summary_doc.get("paired") or {}
 
-    lead = arm_map.get("lead") or {}
-    tools = arm_map.get("tools") or {}
-    roles = arm_map.get("roles") or {}
+    need = int(TERMS["cases_per_arm"])
+    missing_or_short = [
+        f"{a}={int((arm_map.get(a) or {}).get('n') or 0)}/{need}"
+        for a in ("lead", "tools", "roles")
+        if int((arm_map.get(a) or {}).get("n") or 0) != need
+    ]
+    if missing_or_short:
+        return {
+            "gate": TERMS["name"],
+            "winner": "incomplete",
+            "why": f"each of lead, tools and roles needs exactly {need} scored cases ({', '.join(missing_or_short)})",
+        }
+
+    lead = arm_map["lead"]
+    tools = arm_map["tools"]
+    roles = arm_map["roles"]
+
+    lead_c = int(lead["correct_count"])
+    tools_c = int(tools["correct_count"])
+    roles_c = int(roles["correct_count"])
 
     r_rules = TERMS["keep_roles_if"]
     t_rules = TERMS["keep_tools_if"]
 
     roles_checks = {
-        "has_roles_and_tools": bool(roles.get("n") and tools.get("n")),
-        "correct_gain": (float(roles.get("correct_rate", 0.0)) - float(tools.get("correct_rate", 0.0))) >= r_rules["correct_roles_minus_tools_at_least"],
-        "paired_lower_bound": float(paired.get("roles_minus_tools", 0.0)) > r_rules["paired_lower_bound_above"],
+        "extra_over_tools": (roles_c - tools_c) >= int(r_rules["extra_correct_cases_over_tools_at_least"]),
+        "extra_over_lead": (roles_c - lead_c) >= int(r_rules["extra_correct_cases_over_lead_at_least"]),
+        "paired_lower_bound_over_tools": float(paired.get("roles_minus_tools", 0.0)) > r_rules["paired_lower_bound_over_tools_above"],
+        "paired_lower_bound_over_lead": float(paired.get("roles_minus_lead", 0.0)) > r_rules["paired_lower_bound_over_lead_above"],
         "invented_zero": int(roles.get("invented_total", 1)) == r_rules["invented_in_roles"],
         "false_cause_not_above_tools": float(roles.get("false_cause_rate", 1.0)) <= float(tools.get("false_cause_rate", 0.0)),
         "mean_seconds": float(roles.get("mean_seconds", 1e9)) <= r_rules["mean_seconds_roles_at_most"],
@@ -83,9 +104,8 @@ def judge(summary_doc: Mapping[str, Any]) -> dict[str, Any]:
     }
 
     tools_checks = {
-        "has_tools_and_lead": bool(tools.get("n") and lead.get("n")),
-        "correct_gain": (float(tools.get("correct_rate", 0.0)) - float(lead.get("correct_rate", 0.0))) >= t_rules["correct_tools_minus_lead_at_least"],
-        "paired_lower_bound": float(paired.get("tools_minus_lead", 0.0)) > t_rules["paired_lower_bound_above"],
+        "extra_over_lead": (tools_c - lead_c) >= int(t_rules["extra_correct_cases_over_lead_at_least"]),
+        "paired_lower_bound_over_lead": float(paired.get("tools_minus_lead", 0.0)) > t_rules["paired_lower_bound_over_lead_above"],
         "invented_zero": int(tools.get("invented_total", 1)) == t_rules["invented_in_tools"],
     }
 
