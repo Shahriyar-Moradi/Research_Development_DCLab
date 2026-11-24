@@ -137,3 +137,12 @@ which tests pass, and anything it was unsure about or could not do.
 - **Built:** Updated `dclab_rnd/agent_eval/home_intelligence/arms.py` so every Lead arm always plays two turns (opening + `"Please go ahead with what you have and tell me the main cause."`), joins both replies with a blank line, and returns `"turns"`, `"intelligence_calls"`, and `"roles"` (`[{role, status}]`). Added `discount_pct` to `TABLE_VIEW` in `cases.py`. Updated `__init__.py` to use `exam_plain` for the `model` arm and `exam_judge` for the reader (keeping `case_agent`/`case_specialist`/`case_intelligence` for the Lead arms). Updated `score.py` so `invented` checks only `[opening]` for `model` and `[opening] + played["computed"]` for Lead arms (no longer adding `kpi_analysis.run_all` texts). Added `ProtocolAndPurposeTests` (4 tests) to `tests/test_home_intelligence_eval.py` (TDD red -> green).
 - **Tests passed:** `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python -m unittest tests.test_home_intelligence_eval.ProtocolAndPurposeTests tests.test_home_intelligence_eval.RunSafetyTests` -> 14/14 OK.
 - **Notes / uncertainties:** None.
+
+## F9. A pin that covers everything the result depends on
+
+- **Built:** Expanded `dclab_rnd/agent_eval/home_intelligence/gate.py` `CODE_FILES` / `fingerprint()` to cover the 6 harness files plus `dclab_core/replicas/orders_decline.py`, `dclab_core/kpi_analysis.py`, `dclab_core/intelligence.py`, `dclab_rnd/cited.py`, all `.py` files in `dclab_rnd/home_intelligence/`, and `dclab_rnd/prompts/case_intelligence.md`. Added scored-run guard in `pin(replace=True)` refusing replacement once any `agent_runs/live_tests/*-home-intelligence-dev/scores.jsonl` exists (advising a new `TERMS["name"]` version). Added `PinCoverageTests` (2 tests) to `tests/test_home_intelligence_eval.py` (TDD red -> green). Re-pinned `gate_v1.sha256` once to `530f8f7483dd3e52433189b6890e2fdae35c7db62b9a4432e3569dc00641015f`.
+- **Commands & tests passed:**
+  - `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python -m dclab_rnd.agent_eval.home_intelligence pin --replace` -> `530f8f74...`
+  - `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python -m dclab_rnd.agent_eval.home_intelligence plan` -> `home_intelligence_gate_v2`, `gate_pinned: true`, 28 cases, 112 plays, €0.00
+  - `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python tests/run_parallel.py test_home_intelligence_eval test_home_intelligence` -> 64 tests OK (`test_home_intelligence_eval.py`: 30, `test_home_intelligence.py`: 34).
+- **Notes / uncertainties:** None.

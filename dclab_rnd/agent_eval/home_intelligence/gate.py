@@ -8,8 +8,25 @@ from pathlib import Path
 from typing import Any, Mapping, Optional
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[3]
+LIVE_TESTS = ROOT / "agent_runs" / "live_tests"
 PIN = HERE / "gate_v1.sha256"
-CODE_FILES: tuple[str, ...] = ("cases.py", "arms.py", "reader.py", "score.py", "gate.py", "__init__.py")
+
+
+def _code_files() -> tuple[Path, ...]:
+    local = [HERE / name for name in ("cases.py", "arms.py", "reader.py", "score.py", "gate.py", "__init__.py")]
+    product = [
+        ROOT / "dclab_core" / "replicas" / "orders_decline.py",
+        ROOT / "dclab_core" / "kpi_analysis.py",
+        ROOT / "dclab_core" / "intelligence.py",
+        ROOT / "dclab_rnd" / "cited.py",
+        *sorted((ROOT / "dclab_rnd" / "home_intelligence").glob("*.py")),
+        ROOT / "dclab_rnd" / "prompts" / "case_intelligence.md",
+    ]
+    return tuple(local + product)
+
+
+CODE_FILES: tuple[str, ...] = tuple(p.relative_to(ROOT).as_posix() for p in _code_files())
 
 TERMS: dict[str, Any] = {
     "name": "home_intelligence_gate_v2",
@@ -40,15 +57,28 @@ def _digest(path: Path) -> Optional[str]:
 def fingerprint() -> str:
     payload = {
         "terms": TERMS,
-        "code_sha256": {name: _digest(HERE / name) for name in CODE_FILES},
+        "code_sha256": {p.relative_to(ROOT).as_posix(): _digest(p) for p in _code_files()},
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
 
 
-def pin(replace: bool = False, pin_path: Optional[Path] = None) -> tuple[bool, str]:
+def _has_scored_run(live_tests_dir: Path) -> bool:
+    if not live_tests_dir.exists():
+        return False
+    return any((folder / "scores.jsonl").exists() for folder in live_tests_dir.glob("*-home-intelligence-dev"))
+
+
+def pin(
+    replace: bool = False,
+    pin_path: Optional[Path] = None,
+    live_tests_dir: Optional[Path] = None,
+) -> tuple[bool, str]:
     target = Path(pin_path) if pin_path is not None else PIN
+    runs_root = Path(live_tests_dir) if live_tests_dir is not None else LIVE_TESTS
     if target.exists() and not replace:
         return False, "gate is already pinned (pass replace=True to update before any run)"
+    if replace and _has_scored_run(runs_root):
+        return False, "a home-intelligence-dev run already has scores.jsonl: change TERMS['name'] to a new version instead"
     fp = fingerprint()
     target.write_text(fp + "\n", encoding="utf-8")
     return True, fp

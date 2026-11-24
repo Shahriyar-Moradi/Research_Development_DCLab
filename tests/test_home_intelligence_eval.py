@@ -703,5 +703,38 @@ class ProtocolAndPurposeTests(unittest.TestCase):
         self.assertNotIn("case_specialist", purposes)
 
 
+class PinCoverageTests(unittest.TestCase):
+    def test_a_change_in_the_replica_or_the_analysis_changes_the_fingerprint(self):
+        base = gate.fingerprint()
+        orig_digest = gate._digest
+
+        for target_suffix in ("dclab_core/replicas/orders_decline.py", "dclab_core/kpi_analysis.py", "dclab_core/intelligence.py", "dclab_rnd/cited.py", "dclab_rnd/prompts/case_intelligence.md"):
+            with mock.patch.object(
+                gate,
+                "_digest",
+                lambda p, suf=target_suffix: "deadbeef" * 8 if str(p).replace("\\", "/").endswith(suf) else orig_digest(p),
+            ):
+                changed = gate.fingerprint()
+            self.assertNotEqual(changed, base, f"changing {target_suffix} must change gate.fingerprint()")
+
+    def test_the_pin_cannot_be_replaced_once_a_run_has_scores(self):
+        import shutil
+        import tempfile
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        pin_file = tmp / "gate_v1.sha256"
+        ok, _ = gate.pin(replace=False, pin_path=pin_file, live_tests_dir=tmp)
+        self.assertTrue(ok)
+
+        run_dir = tmp / "20261124T120000Z-home-intelligence-dev"
+        run_dir.mkdir()
+        (run_dir / "scores.jsonl").write_text('{"case": "HI-01", "arm": "lead"}\n', encoding="utf-8")
+
+        ok2, msg = gate.pin(replace=True, pin_path=pin_file, live_tests_dir=tmp)
+        self.assertFalse(ok2)
+        self.assertIn("TERMS", msg)
+
+
 if __name__ == "__main__":
     unittest.main()
