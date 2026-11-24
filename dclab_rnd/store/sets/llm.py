@@ -44,7 +44,7 @@ STAGES = {"home_agent": "understand_problem", "conversation_reader": "understand
           "exam_plain": "understand_problem", "e2e_plain_agent": "understand_problem", "case_agent": "understand_problem",
           # 2026-11-16: a solution designed for a person with no table, and its second reading
           "no_data_architect": "design_solution", "no_data_critic": "design_solution",
-          "case_specialist": "understand_data", "route_check": "understand_problem"}
+          "case_specialist": "understand_data", "case_intelligence": "understand_data", "route_check": "understand_problem"}
 BENCHMARKS = Path(__file__).resolve().parent / "benchmarks.txt"
 SEALED_GLOBS = ("dclab_rnd/agent_eval/**/*sealed*.json", "dclab_rnd/agent_eval/**/*sealed*.jsonl")
 MIN_SEALED = 40  # a sealed sentence this long or longer is looked for in every example

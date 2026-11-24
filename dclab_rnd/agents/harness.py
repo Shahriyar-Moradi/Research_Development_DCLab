@@ -90,6 +90,7 @@ MODEL_USES: dict[str, str] = {  # purpose -> why it is not an agent: one complet
     "decision_answer": "one decision answered from its state, beside the rule (22.5)",
     "decision_labeler": "one drawn decision labelled from its blind view, kept apart from a person's labels",
     "case_specialist": "37.7: a specialist the lead agent sends, one call with the case: its findings go into the case file",
+    "case_intelligence": "a role the lead agent's intelligence tool asks once: its findings are checked against computed evidence",
     "route_check": "2026-11-01: one short reading of which kind of help the person needs, checking the lead agent's start once",
     "no_data_architect": "2026-11-16: the whole solution for a person with no table to share, written in one pass and then checked by code (dclab_rnd.nodata)",
     "no_data_critic": "2026-11-16: one second reading of that solution: what is weak or risky, shown beside it and never applied",

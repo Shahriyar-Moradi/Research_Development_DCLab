@@ -29,3 +29,13 @@ which tests pass, and anything it was unsure about or could not do.
   - `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python tests/run_parallel.py test_intelligence_contracts test_core_contracts` -> 34 tests OK (`test_intelligence_contracts.py`: 7, `test_core_contracts.py`: 27)
   - `DCLAB_NO_LIVE_MODELS=1 make core-wheel-check` -> `status: passed` (`dclab_core-0.174.0-py3-none-any.whl`)
 - **Notes / uncertainties:** None.
+
+## T4. Three roles and the runner (`dclab_rnd/home_intelligence/`)
+
+- **Built:** `dclab_rnd/home_intelligence/` (`__init__.py`, `settings.py`, `roles.py`, `run.py`) and `dclab_rnd/prompts/case_intelligence.md`. Registered the `case_intelligence` purpose in `dclab_rnd/models/settings.py`, `dclab_rnd/agents/harness.py`, `dclab_rnd/store/coverage.py`, and `dclab_rnd/store/sets/llm.py`. Added `tests/test_home_intelligence.py` (8 tests, including the AST import check proving nothing in `dclab_rnd/home_intelligence` imports `teamspace`).
+- **Tests passed:**
+  - `DCLAB_NO_LIVE_MODELS=1 make agent-eval` -> `AEV-139_judgment_v1_scripted.json` (0 errors)
+  - `DCLAB_NO_LIVE_MODELS=1 make harness-eval` -> `HRN-149.json` (17 of 17 pass)
+  - `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python tests/run_parallel.py test_home_intelligence test_agent_harness test_prompt_gate test_harness_gate` -> 28 tests OK (`test_home_intelligence.py`: 8, `test_agent_harness.py`: 15, `test_prompt_gate.py`: 4, `test_harness_gate.py`: 1).
+- **Notes / uncertainties:**
+  - `framing` and `business` receive only the question, case summary, and table summary (never computed evidence texts), while `analyst` receives the computed evidence items; `validate()` is called with `unsaid=cited.unsaid` and `sources=[e.text for e in evidence] + [question] + list(said)`.

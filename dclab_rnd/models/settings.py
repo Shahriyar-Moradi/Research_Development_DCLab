@@ -169,6 +169,9 @@ PURPOSES: dict[str, Purpose] = {
                                                 "code computed that holds no group name (leakage findings in words, a step's counts); a group "
                                                 "name only when the lead agent's words or notes repeat one (then its request is marked "
                                                 "as holding cells and kept redacted); never a row", cell_values=40, keeps_text=True),
+    "case_intelligence": Purpose("standard", 180, "Home intelligence T4: an independent specialist role (framing, business, or analyst) "
+                                                  "called by the lead agent's intelligence tool over the case, column summary, and "
+                                                  "(for analyst only) computed KPI evidence; never a row", cell_values=40, keeps_text=True),
     "route_check": Purpose("standard", 60, "2026-11-01: the lead agent's second reading of the route (Haiku on Anthropic; the cheap tier's model on OpenRouter): the person's "
                                           "own messages and the shared table's column names; never the assistant's messages, a row or a "
                                           "cell value", cell_values=0, keeps_text=True),
