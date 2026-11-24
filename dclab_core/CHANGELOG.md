@@ -4,6 +4,18 @@ The library's version (`pyproject.toml` and `dclab_core.__version__`, kept equal
 installs changes. Each contract keeps its own version (`dclab_core.problem_brief.v1`, ...): a contract's shape changes
 only with its version, and its frozen schema is in `schemas/baseline/`. A host pins the library version it tested.
 
+## 0.174.0 (2026-11-24)
+
+- `kpi_analysis` (Home intelligence T1): deterministic pure-pandas KPI decline analyses (`windows`, `revenue_chain`,
+  `repeat_rate`, `cohort_retention`, `by_segment`, `flag_share`, `margin`, `coverage`, `year_ago`, `run_all`) turning
+  an orders table into ordered evidence items (`E1`, `E2`, ...).
+- `replicas.orders_decline` (Home intelligence T2): deterministic 24-month invented orders replica generator with 7
+  planted causes (`order_value`, `repeat_purchases`, `stockouts`, `margin`, `seasonal_only`, `no_change`, `data_gap`)
+  and separate pack/key saving.
+- `intelligence` (Home intelligence T3): frozen versioned contract `dclab_core.intelligence_result.v1`
+  (`Evidence`, `Finding`, `RoleReport`, `IntelligenceResult`) plus deterministic `parse`, `validate` (evidence-id
+  pruning, injected `unsaid` numeric grounding check, ungrounded-fact downgrade), and `digest`.
+
 ## 0.173.2 (2026-11-24)
 
 - `team_brain.claimed_actions` (B4.1, the first dev round of the team-arms comparison; each from a real sentence of that

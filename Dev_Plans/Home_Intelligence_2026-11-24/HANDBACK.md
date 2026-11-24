@@ -20,3 +20,12 @@ which tests pass, and anything it was unsure about or could not do.
 - **Notes / uncertainties:**
   - Because `order_value` is both a cause name and one of the required CSV/schema column names, `test_the_pack_folder_never_holds_the_cause` checks that `columns.json` is byte-for-byte identical across all 7 causes, never contains `"cause"` or `"planted"`, and that no non-column cause name appears in any file inside `pack_dir`.
   - Customers join in two stationary cohorts (months 1..6 and months 13..16 = 8–11 months before end), keeping both A/B and year-ago A_prev/B_prev free of acquisition-growth drift.
+
+## T3. Contracts and claim-checking rules (`dclab_core/intelligence.py`)
+
+- **Built:** `dclab_core/intelligence.py` (`FINDING_TYPES`, `MAX_FINDINGS`, `Evidence`, `Finding`, `RoleReport`, `IntelligenceResult` as `dclab_core.intelligence_result.v1`, `parse`, `validate`, `digest`), registered in `dclab_core/schemas.py` and `dclab_core/adapters/conformance.py`, bumped `dclab_core` to `0.174.0` (`pyproject.toml`, `__init__.py`, `CHANGELOG.md`), generated `dclab_core/schemas/intelligence_result.json` and `dclab_core/schemas/baseline/dclab_core.intelligence_result.v1.json`. Added `tests/test_intelligence_contracts.py` (written first in TDD red -> green order).
+- **Tests passed:**
+  - `DCLAB_NO_LIVE_MODELS=1 make core-schemas` -> OK
+  - `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python tests/run_parallel.py test_intelligence_contracts test_core_contracts` -> 34 tests OK (`test_intelligence_contracts.py`: 7, `test_core_contracts.py`: 27)
+  - `DCLAB_NO_LIVE_MODELS=1 make core-wheel-check` -> `status: passed` (`dclab_core-0.174.0-py3-none-any.whl`)
+- **Notes / uncertainties:** None.

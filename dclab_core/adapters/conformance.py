@@ -92,6 +92,7 @@ CONTRACT_ADAPTERS: dict[str, str] = {
     "query_result": LIBRARY + " (H6: the aggregates a plan returned, small groups suppressed and counted; stored with an answer, never as rows)",
     "recipe": LIBRARY + " (H9: a table prepared step by step on request; the main product has no such front door at the pinned commit)",
     "change_result": LIBRARY + " (H11: where a number changed between two periods, by segment; the main product has no such front door at the pinned commit)",
+    "intelligence_result": LIBRARY + " (Home intelligence T3: computed evidence and checked role findings for a Lead turn; the main product has no such front door at the pinned commit)",
     "dashboard": LIBRARY + " (H10: KPIs as query plans with their version, tiles and refresh runs; the main product has no such front door at the pinned commit)",
     "memory_brief": LIBRARY + " (35.1: what an agent reads at a session's start, built by memory.select; never stored as a row)",
     "exam": LIBRARY + " (a model type's frozen exam, 36.4: rows named by key and hash, never their content; the main product trains "

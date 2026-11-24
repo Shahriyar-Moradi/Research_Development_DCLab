@@ -1,0 +1,162 @@
+{
+  "$defs": {
+    "Evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 40,
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "title": "Name",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 2000,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "text"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "Finding": {
+      "additionalProperties": false,
+      "properties": {
+        "downgraded": {
+          "default": false,
+          "title": "Downgraded",
+          "type": "boolean"
+        },
+        "evidence": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "text": {
+          "maxLength": 600,
+          "title": "Text",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "fact",
+            "hypothesis",
+            "inference",
+            "unknown"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "text"
+      ],
+      "title": "Finding",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "RoleReport": {
+      "additionalProperties": false,
+      "properties": {
+        "error": {
+          "default": "",
+          "maxLength": 600,
+          "title": "Error",
+          "type": "string"
+        },
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/Finding"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "role": {
+          "maxLength": 80,
+          "title": "Role",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "failed",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "status"
+      ],
+      "title": "RoleReport",
+      "type": "object"
+    }
+  },
+  "$id": "https://dclab.dev/schemas/dclab_core.intelligence_result.v1.json",
+  "additionalProperties": false,
+  "properties": {
+    "dropped": {
+      "items": {
+        "additionalProperties": {
+          "$ref": "#/$defs/JsonValue"
+        },
+        "type": "object"
+      },
+      "title": "Dropped",
+      "type": "array"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/Evidence"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "mode": {
+      "enum": [
+        "tools",
+        "roles"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "question": {
+      "maxLength": 2000,
+      "title": "Question",
+      "type": "string"
+    },
+    "reports": {
+      "items": {
+        "$ref": "#/$defs/RoleReport"
+      },
+      "title": "Reports",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "dclab_core.intelligence_result.v1",
+      "default": "dclab_core.intelligence_result.v1",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "question",
+    "mode"
+  ],
+  "title": "IntelligenceResult",
+  "type": "object"
+}

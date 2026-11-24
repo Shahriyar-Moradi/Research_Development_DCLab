@@ -28,6 +28,7 @@ import dclab_core.leak_evidence  # noqa: F401  (2026-11-19: evidence on name-sus
 import dclab_core.team_work  # noqa: F401  (W1 of 2026-11-20: team tasks, actions, reports, decisions)
 import dclab_core.target_contract  # noqa: F401  (T1 of 2026-11-23: a confirmed target and what a label column records)
 import dclab_core.team_brain  # noqa: F401  (B1 of 2026-11-23: a team role's brain, set by one audited switch)
+import dclab_core.intelligence  # noqa: F401  (Home intelligence T3: evidence and checked role reports)
 from dclab_core.contracts import CONTRACTS
 
 SCHEMA_DIR = Path(__file__).resolve().parent / "schemas"
