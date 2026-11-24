@@ -303,9 +303,9 @@ class IntelligenceToolTests(unittest.TestCase):
             )
         self.assertNotIn("error", out)
         self.assertTrue(out["evidence"])
-        e1_text = out["evidence"][0]["text"]
-        nums = re.findall(r"\d+(?:\.\d+)?%", e1_text)
-        self.assertTrue(nums, f"expected a percentage in E1 text: {e1_text}")
+        rc = next(e for e in out["evidence"] if e["name"] == "revenue_chain")
+        nums = re.findall(r"\d+(?:\.\d+)?%", rc["text"])
+        self.assertTrue(nums, f"expected a percentage in revenue_chain text: {rc['text']}")
         dropped: list[str] = []
         sentence = f"Revenue moved by {nums[0]} in the recent window."
         kept = A.checked(sentence, s, dropped)
@@ -386,7 +386,8 @@ class IntelligenceToolTests(unittest.TestCase):
 
         s = _lead_state("order_value", seed=1)
         ev = KA.run_all(s.frame, **COLS)
-        pct = re.findall(r"\d+(?:\.\d+)?%", ev[0]["text"])[0]
+        rc = next(e for e in ev if e["name"] == "revenue_chain")
+        pct = re.findall(r"\d+(?:\.\d+)?%", rc["text"])[0]
         lead = LeadScript(
             ("", [("intelligence", {"question": "Why did sales drop?", "date_column": "order_date", "value_column": "order_value",
                                     "customer_column": "customer_id", "by_columns": ["category"], "flag_columns": ["out_of_stock"],

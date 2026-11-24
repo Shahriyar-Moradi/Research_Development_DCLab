@@ -76,6 +76,8 @@ class OrdersDeclineTests(unittest.TestCase):
         rep = OD.generate("data_gap", seed=1)
         ev = _run(rep)
         self.assertGreaterEqual(ev["coverage"]["data"]["longest_empty_run_b"], 20)
+        self.assertEqual(ev["revenue_chain"]["data"].get("caution"), "data_gap")
+        self.assertIn("Caution:", ev["revenue_chain"]["text"])
 
     def test_the_same_seed_gives_the_same_table(self):
         r1 = OD.generate("order_value", seed=7)

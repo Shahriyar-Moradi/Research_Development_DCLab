@@ -81,6 +81,32 @@ def windows(frame: pd.DataFrame, date_column: str, days: int = 90) -> tuple[Wind
     return a, b
 
 
+def periods(a: Window, b: Window) -> dict[str, Any]:
+    """State the two compared calendar windows with their inclusive start/end dates and day counts."""
+    days_a = int((pd.Timestamp(a.end) - pd.Timestamp(a.start)).days) + 1
+    days_b = int((pd.Timestamp(b.end) - pd.Timestamp(b.start)).days) + 1
+    data = {
+        "a_start": a.start,
+        "a_end": a.end,
+        "days_a": days_a,
+        "b_start": b.start,
+        "b_end": b.end,
+        "days_b": days_b,
+    }
+    text = (
+        f"Compared periods: earlier {a.start} to {a.end} ({days_a} days), "
+        f"later {b.start} to {b.end} ({days_b} days)."
+    )
+    return {"name": "periods", "text": text, "data": data}
+
+
+def _has_customer(series: pd.Series) -> pd.Series:
+    non_null = series.notna()
+    if pd.api.types.is_string_dtype(series) or series.dtype == object:
+        return non_null & (series.astype(str).str.strip() != "")
+    return non_null
+
+
 def revenue_chain(
     frame: pd.DataFrame,
     *,
@@ -94,48 +120,69 @@ def revenue_chain(
     for col in (date_column, value_column, customer_column):
         if col not in frame.columns:
             raise ValueError(f"no column {col!r}")
-    ra = _slice(frame, date_column, a)
-    rb = _slice(frame, date_column, b)
-    ra = ra[ra[value_column].notna() & ra[customer_column].notna()]
-    rb = rb[rb[value_column].notna() & rb[customer_column].notna()]
+    ra_raw = _slice(frame, date_column, a)
+    rb_raw = _slice(frame, date_column, b)
+    va_num = pd.to_numeric(ra_raw[value_column], errors="coerce")
+    vb_num = pd.to_numeric(rb_raw[value_column], errors="coerce")
+    ra_all = ra_raw[va_num.notna()].copy()
+    rb_all = rb_raw[vb_num.notna()].copy()
+    ra_all["_val"] = va_num[ra_all.index].astype(float)
+    rb_all["_val"] = vb_num[rb_all.index].astype(float)
+
+    cust_mask_a = _has_customer(ra_all[customer_column])
+    cust_mask_b = _has_customer(rb_all[customer_column])
+    ra_cust, ra_guest = ra_all[cust_mask_a], ra_all[~cust_mask_a]
+    rb_cust, rb_guest = rb_all[cust_mask_b], rb_all[~cust_mask_b]
+
+    total_rev_a = float(ra_all["_val"].sum())
+    total_rev_b = float(rb_all["_val"].sum())
+    guest_rows_a, guest_rows_b = int(len(ra_guest)), int(len(rb_guest))
+    guest_rows_total = guest_rows_a + guest_rows_b
+    guest_rev_a = float(ra_guest["_val"].sum())
+    guest_rev_b = float(rb_guest["_val"].sum())
 
     def stats(df: pd.DataFrame) -> tuple[float, int, int, float, float]:
-        rev = float(pd.to_numeric(df[value_column], errors="coerce").fillna(0.0).sum())
+        rev = float(df["_val"].sum())
         orders = int(len(df))
         buyers = int(df[customer_column].nunique())
         opb = float(orders / buyers) if buyers > 0 else 0.0
         aov = float(rev / orders) if orders > 0 else 0.0
         return rev, orders, buyers, opb, aov
 
-    rev_a, orders_a, buyers_a, opb_a, aov_a = stats(ra)
-    rev_b, orders_b, buyers_b, opb_b, aov_b = stats(rb)
+    cust_rev_a, orders_a, buyers_a, opb_a, aov_a = stats(ra_cust)
+    cust_rev_b, orders_b, buyers_b, opb_b, aov_b = stats(rb_cust)
 
-    rev_pct = _pct(rev_a, rev_b)
+    rev_pct = _pct(total_rev_a, total_rev_b)
     buyers_pct = _pct(float(buyers_a), float(buyers_b))
     opb_pct = _pct(opb_a, opb_b)
     aov_pct = _pct(aov_a, aov_b)
 
-    log_rev = _log_ratio(rev_a, rev_b)
+    log_rev = _log_ratio(cust_rev_a, cust_rev_b)
     log_buyers = _log_ratio(float(buyers_a), float(buyers_b))
     log_opb = _log_ratio(opb_a, opb_b)
     log_aov = _log_ratio(aov_a, aov_b)
 
     driver = "none"
-    if rev_pct is not None and abs(rev_pct) >= 3.0 and log_rev != 0.0:
-        sign = 1.0 if log_rev > 0 else -1.0
-        candidates = [
-            ("buyers", log_buyers),
-            ("orders_per_buyer", log_opb),
-            ("order_value", log_aov),
-        ]
-        same_sign = [(k, v) for k, v in candidates if v * sign > 0]
-        if same_sign:
-            driver = max(same_sign, key=lambda kv: abs(kv[1]))[0]
+    if rev_pct is not None and abs(rev_pct) >= 3.0:
+        if abs(guest_rev_b - guest_rev_a) > abs(cust_rev_b - cust_rev_a):
+            driver = "orders_without_customer"
+        elif log_rev != 0.0:
+            sign = 1.0 if log_rev > 0 else -1.0
+            candidates = [
+                ("buyers", log_buyers),
+                ("orders_per_buyer", log_opb),
+                ("order_value", log_aov),
+            ]
+            same_sign = [(k, v) for k, v in candidates if v * sign > 0]
+            if same_sign:
+                driver = max(same_sign, key=lambda kv: abs(kv[1]))[0]
 
+    rev_pct_rounded = None if rev_pct is None else round(rev_pct, 1)
     data = {
-        "revenue_a": float(round(rev_a, 2)),
-        "revenue_b": float(round(rev_b, 2)),
-        "revenue_pct": None if rev_pct is None else round(rev_pct, 1),
+        "revenue_a": float(round(total_rev_a, 2)),
+        "revenue_b": float(round(total_rev_b, 2)),
+        "revenue_pct": rev_pct_rounded,
+        "revenue_change_pct": rev_pct_rounded,
         "orders_a": orders_a,
         "orders_b": orders_b,
         "buyers_a": buyers_a,
@@ -147,6 +194,13 @@ def revenue_chain(
         "order_value_a": round(aov_a, 2),
         "order_value_b": round(aov_b, 2),
         "order_value_pct": None if aov_pct is None else round(aov_pct, 1),
+        "without_customer": {
+            "rows_a": guest_rows_a,
+            "rows_b": guest_rows_b,
+            "rows_total": guest_rows_total,
+            "revenue_a": float(round(guest_rev_a, 2)),
+            "revenue_b": float(round(guest_rev_b, 2)),
+        },
         "log_revenue": round(log_rev, 8),
         "log_buyers": round(log_buyers, 8),
         "log_orders_per_buyer": round(log_opb, 8),
@@ -155,10 +209,12 @@ def revenue_chain(
     }
     driver_label = driver.replace("_", " ")
     text = (
-        f"Revenue changed {_fmt_pct(rev_pct)} (from {_fmt_money(rev_a)} to {_fmt_money(rev_b)}). "
+        f"Revenue changed {_fmt_pct(rev_pct)} (from {_fmt_money(total_rev_a)} to {_fmt_money(total_rev_b)}). "
         f"Buyers changed {_fmt_pct(buyers_pct)}, orders per buyer {_fmt_pct(opb_pct)}, "
         f"and average order value {_fmt_pct(aov_pct)}; main driver: {driver_label}."
     )
+    if guest_rows_total > 0:
+        text += f" {guest_rows_total} orders have no customer id; buyers and orders per buyer use the rest."
     return {"name": "revenue_chain", "text": text, "data": data}
 
 
@@ -536,12 +592,39 @@ def run_all(
         return []
 
     a, b = windows(frame, date_column, days=days)
+    per = periods(a, b)
+
+    ra_valid = _slice(frame, date_column, a)
+    rb_valid = _slice(frame, date_column, b)
+    rows_a = int(pd.to_numeric(ra_valid[value_column], errors="coerce").notna().sum())
+    rows_b = int(pd.to_numeric(rb_valid[value_column], errors="coerce").notna().sum())
+    if rows_a < FLOOR or rows_b < FLOOR:
+        too_few = {
+            "name": "too_few_rows",
+            "text": f"Too few orders to compare: {rows_a} in the earlier period and {rows_b} in the later one.",
+            "data": {"rows_a": rows_a, "rows_b": rows_b, "floor": FLOOR},
+        }
+        return [
+            {"id": "E1", "name": per["name"], "text": per["text"], "data": per["data"]},
+            {"id": "E2", "name": too_few["name"], "text": too_few["text"], "data": too_few["data"]},
+        ]
+
     cols = set(frame.columns)
-    raw: list[dict[str, Any]] = []
+    cov = coverage(frame, date_column=date_column, a=a, b=b)
+    gap_run = int(cov["data"].get("longest_empty_run_b") or 0)
+    raw: list[dict[str, Any]] = [per]
 
     if customer_column and customer_column in cols:
-        raw.append(revenue_chain(frame, date_column=date_column, value_column=value_column,
-                                 customer_column=customer_column, a=a, b=b))
+        rc = revenue_chain(frame, date_column=date_column, value_column=value_column,
+                           customer_column=customer_column, a=a, b=b)
+        if gap_run >= 7:
+            rc["data"]["caution"] = "data_gap"
+            rc["data"]["longest_empty_run_b"] = gap_run
+            rc["text"] += (
+                f" Caution: the later period has {gap_run} days in a row with no orders, "
+                "so this may be missing data, not a real drop."
+            )
+        raw.append(rc)
         raw.append(repeat_rate(frame, date_column=date_column, customer_column=customer_column, a=a, b=b))
         raw.append(cohort_retention(frame, date_column=date_column, customer_column=customer_column, a=a, b=b))
 
@@ -559,7 +642,7 @@ def run_all(
     if cost_column and cost_column in cols:
         raw.append(margin(frame, date_column=date_column, value_column=value_column, cost_column=cost_column, a=a, b=b))
 
-    raw.append(coverage(frame, date_column=date_column, a=a, b=b))
+    raw.append(cov)
     raw.append(year_ago(frame, date_column=date_column, value_column=value_column, a=a, b=b))
 
     return [

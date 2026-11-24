@@ -192,6 +192,7 @@ class KpiAnalysisTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in items], [f"E{i}" for i in range(1, len(items) + 1)])
         names = [e["name"] for e in items]
         self.assertEqual(names, [
+            "periods",
             "revenue_chain",
             "repeat_rate",
             "cohort_retention",
@@ -202,10 +203,10 @@ class KpiAnalysisTests(unittest.TestCase):
             "year_ago",
         ])
 
-        # Without optional columns, only coverage and year_ago run
+        # Without optional columns, periods, coverage, and year_ago run
         minimal = K.run_all(frame[["order_date", "order_value"]], date_column="order_date", value_column="order_value")
-        self.assertEqual([e["id"] for e in minimal], ["E1", "E2"])
-        self.assertEqual([e["name"] for e in minimal], ["coverage", "year_ago"])
+        self.assertEqual([e["id"] for e in minimal], ["E1", "E2", "E3"])
+        self.assertEqual([e["name"] for e in minimal], ["periods", "coverage", "year_ago"])
 
         # Tiny frame under 2 * FLOOR returns []
         tiny = frame.head(2 * FLOOR - 1)
@@ -251,6 +252,110 @@ class KpiAnalysisTests(unittest.TestCase):
                         matched,
                         f"Number {raw!r} in text {item['text']!r} not found in data {item['data']!r}",
                     )
+
+    def test_the_first_evidence_states_both_periods_with_their_dates(self):
+        frame = _two_window_frame()
+        items = K.run_all(
+            frame,
+            date_column="order_date",
+            value_column="order_value",
+            customer_column="customer_id",
+            days=90,
+        )
+        first = items[0]
+        self.assertEqual(first["id"], "E1")
+        self.assertEqual(first["name"], "periods")
+        self.assertIn("2026-01-02", first["text"])
+        self.assertIn("2026-04-01", first["text"])
+        self.assertIn("2026-04-02", first["text"])
+        self.assertIn("2026-06-30", first["text"])
+
+    def test_one_order_in_a_period_gives_too_few_rows_and_no_percentages(self):
+        rows = [
+            {"order_id": f"A{i}", "customer_id": f"C{i}", "order_date": "2026-02-01", "order_value": 100.0}
+            for i in range(20)
+        ]
+        rows.append({"order_id": "B1", "customer_id": "C0", "order_date": "2026-06-30", "order_value": 3773.0})
+        frame = pd.DataFrame(rows)
+        items = K.run_all(
+            frame,
+            date_column="order_date",
+            value_column="order_value",
+            customer_column="customer_id",
+            days=90,
+        )
+        self.assertEqual([e["name"] for e in items], ["periods", "too_few_rows"])
+        self.assertNotIn("%", items[1]["text"])
+        self.assertEqual(items[1]["data"]["rows_b"], 1)
+
+    def test_a_stray_future_date_gives_too_few_rows(self):
+        frame = _two_window_frame()
+        stray = pd.DataFrame([{
+            "order_id": "Z1",
+            "customer_id": "C0",
+            "order_date": "2099-01-15",
+            "order_value": 100.0,
+            "cost": 50.0,
+            "category": "alpha",
+            "out_of_stock": False,
+        }])
+        combined = pd.concat([frame, stray], ignore_index=True)
+        items = K.run_all(
+            combined,
+            date_column="order_date",
+            value_column="order_value",
+            customer_column="customer_id",
+            days=90,
+        )
+        self.assertEqual([e["name"] for e in items], ["periods", "too_few_rows"])
+        self.assertEqual(items[1]["data"]["rows_a"], 0)
+        self.assertEqual(items[1]["data"]["rows_b"], 1)
+
+    def test_guest_orders_that_stop_are_named_as_the_driver(self):
+        frame = _two_window_frame(buyers_a=20, buyers_b=20, orders_per_buyer_a=2, orders_per_buyer_b=2, value_a=100.0, value_b=100.0)
+        # Add 20 guest orders in window A (~33% of A rows / revenue) and 0 guest orders in window B
+        guest_rows = [
+            {
+                "order_id": f"G{i}",
+                "customer_id": None,
+                "order_date": (pd.Timestamp("2026-01-10") + pd.Timedelta(days=i * 3)).strftime("%Y-%m-%d"),
+                "order_value": 100.0,
+                "cost": 50.0,
+                "category": "alpha",
+                "out_of_stock": False,
+            }
+            for i in range(20)
+        ]
+        full = pd.concat([frame, pd.DataFrame(guest_rows)], ignore_index=True)
+        a, b = K.windows(full, "order_date", days=90)
+        res = K.revenue_chain(full, date_column="order_date", value_column="order_value", customer_column="customer_id", a=a, b=b)
+        self.assertEqual(res["data"]["main_driver"], "orders_without_customer")
+        self.assertEqual(res["data"]["without_customer"]["rows_a"], 20)
+        self.assertEqual(res["data"]["without_customer"]["rows_b"], 0)
+        self.assertIn("no customer id", res["text"])
+
+    def test_total_revenue_counts_orders_without_a_customer(self):
+        frame = _two_window_frame(buyers_a=10, buyers_b=10, orders_per_buyer_a=2, orders_per_buyer_b=2, value_a=100.0, value_b=100.0)
+        # Customer revenue is 2000 in A and 2000 in B. Add 1000 guest revenue in A -> total A=3000, B=2000 (-33.3%).
+        guest_rows = [
+            {
+                "order_id": f"G{i}",
+                "customer_id": None,
+                "order_date": "2026-02-01",
+                "order_value": 100.0,
+                "cost": 50.0,
+                "category": "alpha",
+                "out_of_stock": False,
+            }
+            for i in range(10)
+        ]
+        full = pd.concat([frame, pd.DataFrame(guest_rows)], ignore_index=True)
+        a, b = K.windows(full, "order_date", days=90)
+        res = K.revenue_chain(full, date_column="order_date", value_column="order_value", customer_column="customer_id", a=a, b=b)
+        self.assertAlmostEqual(res["data"]["revenue_a"], 3000.0, places=2)
+        self.assertAlmostEqual(res["data"]["revenue_b"], 2000.0, places=2)
+        self.assertAlmostEqual(res["data"]["revenue_change_pct"], -33.3, places=1)
+        self.assertIn("-33.3%", res["text"])
 
 
 if __name__ == "__main__":
