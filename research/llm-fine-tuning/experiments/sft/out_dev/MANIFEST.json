@@ -597,6 +597,7 @@
     "home-calmer-layout",
     "home-chips-routing",
     "home-chosen-wording",
+    "home-intelligence-thin-slice",
     "home-live-build-fixes",
     "home-live-tools-and-collection",
     "home-orchestrator",
@@ -729,14 +730,14 @@
     "username-login",
     "watch-b4"
   ],
-  "total": 7713,
-  "train": 6169,
+  "total": 7720,
+  "train": 6176,
   "val": 1544,
   "by_task": {
-    "fix_finding": 4795,
-    "judge_measurement": 1027,
-    "plan_package": 719,
-    "retrospective": 708,
+    "fix_finding": 4798,
+    "judge_measurement": 1029,
+    "plan_package": 720,
+    "retrospective": 709,
     "review_change": 464
   },
   "val_packages": [

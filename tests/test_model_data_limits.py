@@ -795,12 +795,40 @@ class DataLimitTests(unittest.TestCase):
         self.assertEqual(self.assertWithinLimit("team_helper"), set())
         self.assertEqual(self.assertWithinLimit("team_agent"), set())
 
+    def test_case_intelligence_sees_aggregates_and_top_segments_within_limit(self):
+        from dclab_core import case as C
+        from dclab_rnd.agents import case_agent as A
+        from dclab_rnd.home_intelligence import settings as HS
+
+        t = marked_table(rows=240)
+        t["order_date"] = pd.date_range("2025-07-01", periods=len(t), freq="D").strftime("%Y-%m-%d")
+        t["order_value"] = 100.0
+        view = [{"name": c, "kind": "category", "noticed": []} for c in t.columns]
+        replies = [
+            {"content": json.dumps({"findings": [{"type": "hypothesis", "text": "Demand shifted.", "evidence": []}]}),
+             "tool_calls": [], "usage": {"input_tokens": 0, "output_tokens": 0}, "assistant_message": {"role": "assistant", "content": "{}"}},
+            {"content": json.dumps({"findings": [{"type": "unknown", "text": "Confirm pricing.", "evidence": []}]}),
+             "tool_calls": [], "usage": {"input_tokens": 0, "output_tokens": 0}, "assistant_message": {"role": "assistant", "content": "{}"}},
+            {"content": json.dumps({"findings": [{"type": "fact", "text": "Revenue is stable.", "evidence": ["E1"]}]}),
+             "tool_calls": [], "usage": {"input_tokens": 0, "output_tokens": 0}, "assistant_message": {"role": "assistant", "content": "{}"}},
+        ]
+        s = A.CaseState(
+            case=C.hear(C.new("dl-intel"), "My sales dropped in the last three months."),
+            table=A.table_of("orders.csv", view, len(t)),
+            frame=t,
+            intelligence_client=gateway({"case_intelligence": replies}).client("case_intelligence"),
+        )
+        with mock.patch.dict(os.environ, {HS.FLAG: "1"}):
+            out = A._intelligence(s, "Why did sales drop?", date_column="order_date", value_column="order_value", by_columns=["segment"])
+        self.assertNotIn("error", out)
+        self.assertLessEqual(len(self.assertWithinLimit("case_intelligence")), 40)
+
     def test_every_purpose_has_a_limit_and_a_test(self):
         tested = {"home_agent", "home_intent", "home_query", "home_business", "parse_pattern", "synthetic_schema", "evidence_answer", "stage_notes", "project_answer", "lesson_proposal", "intern",
                   "leakage_review", "notebook_review", "problem_analyst", "conversation_reader", "data_investigator", "brief_checker", "feature_engineer", "solution_planner", "critic", "reporter",
                   "decision_answer", "decision_labeler", "routing_labeler", "home_understand", "decomposer", "map_reviewer", "data_need", "solution_router", "ai_first", "solver_answer",
                   "understanding_critic", "solution_challenger", "debate_judge", "metric_question", "workspace_chat", "store_curator", "reasoning_teacher", "notebook_cell",
-                  "home_orchestrator", "reflector", "memory_embedding", "case_agent", "case_specialist", "route_check", "task_decomposer", "task_planner",
+                  "home_orchestrator", "reflector", "memory_embedding", "case_agent", "case_specialist", "case_intelligence", "route_check", "task_decomposer", "task_planner",
                   "no_data_architect", "no_data_critic", "team_helper", "team_agent"}
         no_user_data = {"campaign", "campaign_review", "embedding",  # research tools and evidence search: the repository's records and a typed question, never a workspace's data
                         "journey_writer", "journey_checker",  # S8 B1 (below)

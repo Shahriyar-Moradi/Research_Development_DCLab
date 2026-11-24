@@ -1846,3 +1846,22 @@ Limits of the report check, said plainly: claims and numbers are read by word pa
 caught ("Sales rang the 30 accounts", "The leakage audit is complete"), nor a number glued to a word ("top20", "Q3": read
 as an identifier). The check lowers the risk; it does not remove it. The arms' comparison (B4) must score invented numbers
 and claimed actions against the action log itself, as hard zeros.
+
+
+## Intelligence (kpi_analysis, intelligence)
+
+Added in `dclab-core` 0.174.0 (2026-11-24):
+
+- **`dclab_core.kpi_analysis`** computes deterministic business-KPI decompositions over a table (no model calls, no
+  `dclab_rnd` imports, pure pandas/numpy plus `dclab_core.change`): `windows`, `revenue_chain`
+  (Revenue = Buyers × Orders/Buyer × Order Value), `repeat_rate`, `cohort_retention`, `by_segment` (with the
+  anonymity floor `FLOOR` and top-5 cap), `flag_share`, `margin`, `coverage`, `year_ago`, and `run_all`. Every
+  function returns `{"name", "text", "data"}` where `text` is a short plain-English summary whose numbers are the
+  computed figures.
+- **`dclab_core.intelligence`** holds the versioned contract `IntelligenceResult` (`dclab_core.intelligence_result.v1`)
+  together with `Evidence`, `Finding`, `RoleReport`, `parse`, `validate`, and `digest`. `validate(findings, evidence,
+  said, unsaid=...)` enforces that every evidence id exists, every number in a finding's text comes from the person's
+  words or cited evidence texts, and any `fact` without valid evidence is downgraded to a `hypothesis`.
+- **Host responsibility:** `dclab_core` has no text-citation dependency of its own, so the host passes its own
+  `unsaid(text, sources) -> list[str]` function to `validate` (in this repository, `dclab_rnd.cited.unsaid`), and
+  appends only the computed `Evidence` items — never a role's free text — to what the Lead is allowed to cite.

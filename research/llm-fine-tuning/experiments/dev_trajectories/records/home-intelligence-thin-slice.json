@@ -1,0 +1,102 @@
+{
+ "package": "home-intelligence-thin-slice",
+ "title": "Home Intelligence thin slice (T1-T6): deterministic KPI analysis, checked specialist views, and gated Lead tool",
+ "date": "2026-11-24",
+ "request": "Build the first measurable thin slice of Home Intelligence behind DCLAB_HOME_INTELLIGENCE (off by default): deterministic KPI analysis and claim validation in dclab_core, three isolated specialist roles in dclab_rnd/home_intelligence, wired into the Lead agent as case_intelligence with full thinking capture and zero teamspace coupling.",
+ "spec": "Dev_Plans/Home_Intelligence_2026-11-24/BUILD_GUIDE.md (tasks T1 to T6)",
+ "plan": [
+  "T1: deterministic KPI decomposition functions in dclab_core/kpi_analysis.py using dclab_core.change",
+  "T2: synthetic 24-month orders_decline replica with 7 planted causes and pack/key separation",
+  "T3: versioned IntelligenceResult contract, parse/validate/digest rules, and dclab_core 0.174.0 schema + wheel check",
+  "T4: three isolated roles (framing, business, analyst) and runner in dclab_rnd/home_intelligence with purpose registration and prompt/harness gate refresh",
+  "T5: wire case_intelligence tool into case_agent, case_session snapshot/restore, and case_home, hidden by offered() when flag is off",
+  "T6: document DCLAB_HOME_INTELLIGENCE and CORE_INTEGRATION.md, prove gateway exchange + thinking capture, record dev trajectory"
+ ],
+ "decisions": [
+  {
+   "decision": "Keep all KPI decomposition and claim-validation logic in dclab_core and inject cited.unsaid from the host",
+   "why": "Preserves the dclab_core wheel boundary (zero dclab_rnd imports) while reusing the studio's exact number-checking rules."
+  },
+  {
+   "decision": "Show computed evidence only to the analyst role, and append only Evidence items (never role prose) to state.computed",
+   "why": "Keeps framing and business independent of numbers and prevents any unverified number written by a role from entering what the Lead may cite."
+  },
+  {
+   "decision": "Gate the tool with DCLAB_HOME_INTELLIGENCE (off / tools / 1) via case_agent.offered()",
+   "why": "Ensures the Lead sees today's exact tool list when off and lets the T7 comparison isolate whether computed facts alone (tools) or the three roles (1) earn their keep."
+  }
+ ],
+ "change": "dclab_core (kpi_analysis, replicas/orders_decline, intelligence, schemas, conformance, 0.174.0), dclab_rnd/home_intelligence (settings, roles, run), prompt case_intelligence, purpose registration (models/settings, agents/harness, store/coverage, store/sets/llm), case_agent/case_session/case_home wiring, .env.example, docs/guides/CORE_INTEGRATION.md, tests",
+ "findings": [
+  {
+   "verdict": "confirmed",
+   "id": "HI-1",
+   "source": "test",
+   "severity": "behaviour",
+   "defect": "orders_decline pack-leak test flagged the required CSV column name order_value as a leaked cause string",
+   "scenario": "Generating all 7 causes and asserting no cause name appears anywhere in the pack folder",
+   "cause": "order_value is simultaneously one of the 7 cause keys and a required column name in orders.csv and columns.json",
+   "fix": "Verified columns.json is byte-for-byte identical across all 7 causes, contains neither 'cause' nor 'planted', and no non-column cause name appears in any pack file",
+   "test": "test_the_pack_folder_never_holds_the_cause",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "HI-2",
+   "source": "test",
+   "severity": "behaviour",
+   "defect": "kpi_analysis fixture end dates before day 89 shifted window B back into window A",
+   "scenario": "Two-window test fixtures with fewer than 90 days of sparse orders in window B",
+   "cause": "windows(frame, date_column, days=90) anchors end_b on max(date), so sparse trailing dates shorten window B into window A",
+   "fix": "Anchored synthetic window-B fixtures on the exact final date 2026-06-30",
+   "test": "test_repeat_rate",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "HI-3",
+   "source": "self",
+   "severity": "gap",
+   "defect": "dclab_core.intelligence.digest returns Finding objects without role names while case_agent writes by='intel:<role>'",
+   "scenario": "Writing digested intelligence findings into CaseFile.findings inside case_agent._intelligence",
+   "cause": "digest ranks findings across all reports and returns list[Finding]",
+   "fix": "Mapped each digested (type, text) back to its originating role from result['reports'] before creating CaseFinding records under the 30-finding cap",
+   "test": "test_the_case_file_never_passes_thirty_findings",
+   "impact": ""
+  }
+ ],
+ "measurements": [
+  {
+   "name": "dclab_core wheel build and contract checks (T1-T3)",
+   "gate": "core-wheel-check passes and all core contract tests pass",
+   "fixed_before_run": true,
+   "result": "dclab_core 0.174.0 wheel passed; test_kpi_analysis, test_orders_decline, test_intelligence_contracts, test_core_contracts all pass",
+   "verdict": "pass",
+   "cost_eur": 0.0,
+   "limits": [
+    "synthetic data and unit checks only"
+   ]
+  },
+  {
+   "name": "agent-eval, harness-eval, and PostgreSQL tests after T4 and T5",
+   "gate": "all scripted agent-eval, harness-eval, prompt/harness gate, and PG tests pass",
+   "fixed_before_run": true,
+   "result": "AEV-140 (0 errors), HRN-150 (17/17 pass), 178/178 tests on files, 131/131 tests on PostgreSQL",
+   "verdict": "pass",
+   "cost_eur": 0.0,
+   "limits": [
+    "scripted transports only; no live model comparison yet"
+   ]
+  }
+ ],
+ "outcome": "T1 to T6 built and verified offline with scripted transports; flag DCLAB_HOME_INTELLIGENCE stays off by default until the live T7 comparison runs and passes.",
+ "lessons": [
+  "Check gateway._exchange_home workspace binding when testing failed-call capture so failed exchanges write into the temp test workspace just like successful ones.",
+  "Keep deterministic computation and claim validation inside dclab_core so host wiring stays thin and independently testable."
+ ],
+ "risks": [
+  "Roles run sequentially in v1, which can add latency; live latency and accuracy remain unmeasured until T7 is run with owner approval.",
+  "The analyst role reads fixed KPI analyses in v1 rather than selecting custom queries."
+ ],
+ "commits": []
+}

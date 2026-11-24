@@ -9,4 +9,4 @@ Rules:
 - Never write a number that is not in the person's own words or in the evidence items you cite.
 - Without computed evidence, give hypotheses and unknowns only, never facts.
 - Name only columns that appear in the table description.
-- Do not include chain-of-thought or explain your reasoning in the answer.
+- Output the JSON object only, with no prose before or after it.

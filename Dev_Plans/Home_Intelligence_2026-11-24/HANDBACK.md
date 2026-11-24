@@ -51,3 +51,27 @@ which tests pass, and anything it was unsure about or could not do.
 - **Notes / uncertainties:**
   - `dclab_core.intelligence.digest()` returns `list[Finding]` without role labels, so `_intelligence` maps each digested `(type, text)` back to its originating role in `result["reports"]` to build `by="intel:<role>"`.
   - Also included `_spent(state.intelligence_client)` in `turn()`'s before/after spend calculation so role calls count toward `state.spent_eur`.
+
+## T6. Settings, capture proof, records
+
+- **Built:** Documented `DCLAB_HOME_INTELLIGENCE` in `.env.example`, added `"Intelligence (kpi_analysis, intelligence)"` to `docs/guides/CORE_INTEGRATION.md`, added `CaptureTests` (`test_every_role_call_is_kept_as_an_exchange_with_its_purpose`, `test_a_failed_role_call_is_kept_too`) to `tests/test_home_intelligence.py`, created `research/llm-fine-tuning/experiments/dev_trajectories/records/home-intelligence-thin-slice.json`, and ran `DCLAB_NO_LIVE_MODELS=1 make sft-dev` (`7720 examples from 720 packages`).
+- **Fixes from `make check-quick` (4 failures caused by T2–T4 changes, all fixed and re-verified):**
+  1. `test_prompt_audit.py`: `dclab_rnd/prompts/case_intelligence.md` line 12 (`Do not include chain-of-thought or explain your reasoning`) matched `ASKS_REASONING`; replaced with `Output the JSON object only, with no prose before or after it.` and refreshed `make agent-eval` (`AEV-141_judgment_v1_scripted.json`) and `make harness-eval` (`HRN-151.json`, 17 of 17 pass).
+  2. `test_model_data_limits.py`: added `test_case_intelligence_sees_aggregates_and_top_segments_within_limit` and registered `"case_intelligence"` in `tested`.
+  3. `test_business_examples.py`: regenerated `evidence/business_examples/` via `DCLAB_NO_LIVE_MODELS=1 make business-examples` to include the new `orders_decline` replica.
+  4. `test_data_catalog.py` & `rd-gates` (`dclab_rnd.data_catalog --check`): regenerated `docs/DATA_CATALOG.md` and `docs/data_catalog.json` via `DCLAB_NO_LIVE_MODELS=1 make catalog` to include `dclab_core.intelligence_result.v1`.
+- **Other `make check-quick` failures (6 unrelated / parallel-load timeouts, left untouched per guide):**
+  1. `test_teamspace_delivery.py::PgDeliveryTests.test_a_tasks_rows_are_delivered_oldest_first` (`'delivered' != 'pending'`, teamspace)
+  2. `test_teamspace_store.py::PgTeamWorkTests.test_concurrent_writers_lose_nothing_and_one_budget_is_spent_once` (`subprocess.TimeoutExpired` after 180s under 10-way parallel load, teamspace)
+  3. `test_team_helper.py::FileTeamHelperTests.test_a_helper_turn_gets_the_seats_seconds_on_top_of_the_delivery_limit_and_the_rules_keep_theirs` (teamspace)
+  4. `test_team_helper.py::PgTeamHelperTests.test_a_helper_turn_gets_the_seats_seconds_on_top_of_the_delivery_limit_and_the_rules_keep_theirs` (teamspace)
+  5. `test_draft_flow.py::ApiTests.test_build_it_in_the_chat_builds_the_project_and_the_agent_carries_out_the_plan` (`wait()` timed out under 10-way parallel load)
+  6. `test_service_export.py::AlertHistoryTests.test_concurrent_processes_converge_to_one_alert_row` (`subprocess.TimeoutExpired` after 20s under 10-way parallel load)
+  - Note: all 5 end-to-end flows (`upload`, `upload-team`, `no-data`, `synthetic`, `log-file`) in `make check-quick` passed.
+- **Tests passed after fixes:**
+  - `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python tests/run_parallel.py test_prompt_audit test_model_data_limits test_business_examples test_data_catalog` -> 82 tests OK
+  - `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python -m dclab_rnd.data_catalog --check` -> `data catalog is fresh`
+  - `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python tests/run_parallel.py test_home_intelligence test_config test_thinking_everywhere test_prompt_gate test_harness_gate test_prompt_audit` -> 54 tests OK (`test_home_intelligence.py`: 18, `test_config.py`: 10, `test_thinking_everywhere.py`: 18, `test_prompt_gate.py`: 4, `test_harness_gate.py`: 1, `test_prompt_audit.py`: 3).
+- **Notes / uncertainties:**
+  - `CaptureTests` binds `Gateway(usage=FileUsage(home / "model_usage.jsonl"), ...)` so `_exchange_home` resolves to the temp workspace for both successful and failed role calls.
+  - `.env.example` had a pre-existing unrelated unstaged hunk around line 266; only the `DCLAB_HOME_INTELLIGENCE` hunk was staged and committed for T6.
