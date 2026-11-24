@@ -718,6 +718,7 @@ def _intelligence(
     from ..home_intelligence import run as HI
     from ..home_intelligence import settings as HS
     from . import context as ctx_
+    from . import data_tools
 
     mode = HS.mode()
     if mode == "off":
@@ -727,7 +728,22 @@ def _intelligence(
     if mode == "roles" and state.intelligence_client is None:
         return {"error": "no specialist can be asked in this session"}
 
+    given_by = [str(c) for c in (by_columns or []) if c]
+    given_flags = [str(c) for c in (flag_columns or []) if c]
+    given_cols = [c for c in (date_column, value_column, customer_column, cost_column) if c] + given_by + given_flags
+    personal_used = sorted({c for c in given_cols if c in state.personal})
+    if personal_used:
+        return {"error": f"{', '.join(personal_used)} holds personal data: DCLab does not answer with it. Use another column."}
+    if len(given_by) > 3:
+        return {"error": "group by at most 3 columns"}
+
     real_cols = set(state.frame.columns) if state.frame is not None else set()
+    if state.frame is not None:
+        for col in given_by:
+            _, _, err = data_tools.plan_of(state.frame, group_by=[col], personal=state.personal)
+            if err.get("error"):
+                return err
+
     has_table = bool(
         state.frame is not None
         and date_column
@@ -741,13 +757,28 @@ def _intelligence(
             "date_column": date_column,
             "value_column": value_column,
             "customer_column": customer_column if customer_column in real_cols else None,
-            "by_columns": [c for c in (by_columns or []) if c in real_cols],
-            "flag_columns": [c for c in (flag_columns or []) if c in real_cols],
+            "by_columns": [c for c in given_by if c in real_cols],
+            "flag_columns": [c for c in given_flags if c in real_cols],
             "cost_column": cost_column if cost_column in real_cols else None,
         }
     else:
         frame = None
         columns = {}
+
+    raw = HI.compute(frame, columns)
+    names = {
+        str(n)
+        for e in raw
+        if str(e.get("name", "")).startswith("by_segment")
+        for n in ((e.get("data") or {}).get("names") or [])
+    }
+    note: Optional[str] = None
+    if names and len(state.group_names | names) > data_tools.MAX_NAMES:
+        raw = [e for e in raw if not str(e.get("name", "")).startswith("by_segment")]
+        raw = [{**e, "id": f"E{i}"} for i, e in enumerate(raw, start=1)]
+        note = "segment results were left out: the case has already been shown its limit of group names"
+    else:
+        state.group_names |= names
 
     case_text = ctx_.case_text(state.case)
     table_text = ctx_.table_text(state.table)
@@ -760,11 +791,15 @@ def _intelligence(
         case_text=case_text,
         table_text=table_text,
         said=list(state.case.words),
+        raw_evidence=raw,
     )
     state.intelligence_calls += 1
     state.intelligence = result
     for e in result["evidence"]:
-        state.computed.append(json.dumps(e, default=str))
+        if str(e.get("name", "")).startswith("by_segment"):
+            state.computed.append(json.dumps({**e, "groups_not_shown": 0}, default=str))
+        else:
+            state.computed.append(json.dumps(e, default=str))
 
     room = 30 - len(state.case.findings)
     if room > 0:
@@ -787,12 +822,15 @@ def _intelligence(
             ]
             state.case = C.apply(state.case, "findings", new_findings, by="intelligence", why=question[:200])
 
-    return {
+    out: dict[str, Any] = {
         "evidence": [{"id": e["id"], "name": e["name"], "text": e["text"]} for e in result["evidence"]],
         "reports": result["reports"],
         "dropped": len(result["dropped"]),
         "next": "write to the person from the evidence and the findings; say what is confirmed and what is only a hypothesis",
     }
+    if note:
+        out["note"] = note
+    return out
 
 
 MAX_NOTES = 8  # facts one note call may hold

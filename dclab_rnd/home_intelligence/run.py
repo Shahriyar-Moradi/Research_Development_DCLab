@@ -12,7 +12,7 @@ from .. import cited
 from . import roles as R
 
 
-def _compute_evidence(frame: Any, columns: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+def compute(frame: Any, columns: Mapping[str, Any] | None) -> list[dict[str, Any]]:
     if frame is None or not isinstance(columns, Mapping):
         return []
     date_col = columns.get("date_column")
@@ -35,6 +35,9 @@ def _compute_evidence(frame: Any, columns: Mapping[str, Any] | None) -> list[dic
     return K.run_all(frame, **kwargs)
 
 
+_compute_evidence = compute
+
+
 def run(
     question: str,
     *,
@@ -45,22 +48,28 @@ def run(
     case_text: str,
     table_text: str,
     said: Sequence[str],
+    raw_evidence: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Compute evidence and (in ``roles`` mode) run framing, business, and analyst with claim validation."""
-    raw_evidence = _compute_evidence(frame, columns)
+    raw = list(raw_evidence) if raw_evidence is not None else compute(frame, columns)
     evidence_models = [
         I.Evidence(id=str(e["id"]), name=str(e["name"]), text=str(e["text"]))
-        for e in raw_evidence
+        for e in raw
     ]
 
     reports: list[I.RoleReport] = []
     dropped_all: list[dict[str, Any]] = []
+    has_names = any(str(e.get("name", "")).startswith("by_segment") for e in raw)
 
     if mode == "roles":
         for role in R.ROLE_ORDER:
             if role == "analyst" and not evidence_models:
                 reports.append(I.RoleReport(role=role, status="skipped", findings=[], error="no evidence computed"))
                 continue
+            try:
+                client.request_cells = bool(role == "analyst" and has_names)
+            except AttributeError:
+                pass
             out = R.ask(client, role, question, case_text, table_text, evidence_models)
             if "error" in out:
                 reports.append(I.RoleReport(role=role, status="failed", findings=[], error=str(out["error"])[:600]))

@@ -545,5 +545,145 @@ class CaptureTests(unittest.TestCase):
         self.assertTrue(any(d.get("outcome") != "ok" for d in docs))
 
 
+class PrivacyTests(unittest.TestCase):
+    def test_a_personal_column_is_refused_and_the_call_is_not_counted(self):
+        from dclab_rnd.agents import case_agent as A
+
+        s = _lead_state("order_value", seed=1)
+        s.frame = s.frame.copy()
+        s.frame["email"] = [f"u{i}@mail.example" for i in range(len(s.frame))]
+        s.personal = {"email"}
+        with mock.patch.dict(os.environ, {HS.FLAG: "tools"}):
+            out = A._intelligence(
+                s,
+                "Why did sales drop?",
+                date_column="order_date",
+                value_column="order_value",
+                by_columns=["email"],
+            )
+        self.assertIn("error", out)
+        self.assertIn("email", out["error"])
+        self.assertIn("personal data", out["error"])
+        self.assertEqual(s.intelligence_calls, 0)
+        self.assertEqual(s.computed, [])
+
+    def test_an_identifier_column_is_refused_as_a_group(self):
+        from dclab_rnd.agents import case_agent as A
+
+        s = _lead_state("order_value", seed=1)
+        with mock.patch.dict(os.environ, {HS.FLAG: "tools"}):
+            out = A._intelligence(
+                s,
+                "Why did sales drop?",
+                date_column="order_date",
+                value_column="order_value",
+                by_columns=["customer_id"],
+            )
+        self.assertIn("error", out)
+        self.assertEqual(s.intelligence_calls, 0)
+
+    def test_more_than_three_group_columns_are_refused(self):
+        from dclab_rnd.agents import case_agent as A
+
+        s = _lead_state("order_value", seed=1)
+        with mock.patch.dict(os.environ, {HS.FLAG: "tools"}):
+            out = A._intelligence(
+                s,
+                "Why did sales drop?",
+                date_column="order_date",
+                value_column="order_value",
+                by_columns=["category", "discount_pct", "out_of_stock", "cost"],
+            )
+        self.assertIn("error", out)
+        self.assertIn("3", out["error"])
+        self.assertEqual(s.intelligence_calls, 0)
+
+    def test_shown_segment_names_are_added_to_the_cases_group_names(self):
+        from dclab_rnd.agents import case_agent as A
+
+        s = _lead_state("order_value", seed=1)
+        with mock.patch.dict(os.environ, {HS.FLAG: "tools"}):
+            out = A._intelligence(
+                s,
+                "Why did sales drop?",
+                date_column="order_date",
+                value_column="order_value",
+                customer_column="customer_id",
+                by_columns=["category"],
+            )
+        self.assertNotIn("error", out)
+        self.assertTrue(s.group_names, "expected shown category names to be added to state.group_names")
+        self.assertTrue(s.group_names <= set(OD.CATEGORIES))
+
+    def test_past_the_name_limit_segment_results_are_left_out(self):
+        from dclab_rnd.agents import case_agent as A
+
+        s = _lead_state("order_value", seed=1)
+        s.group_names = {f"existing_{i}" for i in range(39)}
+        with mock.patch.dict(os.environ, {HS.FLAG: "tools"}):
+            out = A._intelligence(
+                s,
+                "Why did sales drop?",
+                date_column="order_date",
+                value_column="order_value",
+                customer_column="customer_id",
+                by_columns=["category"],
+            )
+        self.assertNotIn("error", out)
+        self.assertIn("note", out)
+        self.assertIn("limit", out["note"])
+        self.assertFalse(any(e["name"].startswith("by_segment") for e in out["evidence"]))
+        self.assertEqual(len(s.group_names), 39)
+
+    def test_the_analyst_request_is_marked_as_holding_cells_and_the_others_are_not(self):
+        from dclab_rnd.agents import case_agent as A
+
+        class RecordingClient:
+            def __init__(self):
+                self.request_cells = None
+                self.recorded: list[bool] = []
+                self.replies = [
+                    json.dumps({"findings": [{"type": "hypothesis", "text": "Average order value dropped.", "evidence": []}]}),
+                    json.dumps({"findings": [{"type": "unknown", "text": "Confirm revenue definition.", "evidence": []}]}),
+                    json.dumps({"findings": [{"type": "fact", "text": "Average order value drove the drop.", "evidence": ["E1"]}]}),
+                ]
+
+            def complete(self, messages, tools=None, *args, **kwargs):
+                self.recorded.append(bool(self.request_cells))
+                return {"content": self.replies.pop(0), "tool_calls": [], "usage": {"input_tokens": 1, "output_tokens": 1}}
+
+        client = RecordingClient()
+        s = _lead_state("order_value", seed=1, intelligence_client=client)
+        with mock.patch.dict(os.environ, {HS.FLAG: "1"}):
+            out = A._intelligence(
+                s,
+                "Why did sales drop?",
+                date_column="order_date",
+                value_column="order_value",
+                customer_column="customer_id",
+                by_columns=["category"],
+            )
+        self.assertNotIn("error", out)
+        self.assertEqual(client.recorded, [False, False, True])
+
+    def test_a_specialist_is_not_shown_the_segment_evidence(self):
+        from dclab_rnd.agents import case_agent as A
+
+        s = _lead_state("order_value", seed=1)
+        with mock.patch.dict(os.environ, {HS.FLAG: "tools"}):
+            out = A._intelligence(
+                s,
+                "Why did sales drop?",
+                date_column="order_date",
+                value_column="order_value",
+                customer_column="customer_id",
+                by_columns=["category"],
+            )
+        self.assertNotIn("error", out)
+        self.assertTrue(any("by_segment" in c for c in s.computed))
+        plain = [c for c in s.computed if '"groups_not_shown"' not in c]
+        self.assertFalse(any("by_segment" in c for c in plain))
+
+
 if __name__ == "__main__":
     unittest.main()

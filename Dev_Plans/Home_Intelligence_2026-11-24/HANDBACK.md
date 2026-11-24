@@ -87,3 +87,9 @@ which tests pass, and anything it was unsure about or could not do.
   - The `run` subcommand was **never executed** (only unit-tested for its `--yes`, `--cap-eur <= 0.5`, and blocked-model refusal guards).
   - `gate.fingerprint()` hashes both `TERMS` and the SHA-256 digests of `cases.py`, `arms.py`, `reader.py`, `score.py`, `gate.py`, and `__init__.py`.
   - In `run`, the `reader` call currently uses purpose `case_specialist` with `--reader-model` (or `--model`). If a dedicated eval purpose is preferred before the live dev run, update `_cmd_run` and re-pin `gate_v1.sha256` before starting the live run.
+
+## F1. Privacy: column arguments and shown names
+
+- **Built:** Added `data["names"]` (excluding `change.OTHER`) in `dclab_core/kpi_analysis.py:by_segment`; renamed `_compute_evidence` to `compute` (keeping `_compute_evidence` alias), added `raw_evidence` parameter and per-role `client.request_cells = bool(role == "analyst" and has_names)` in `dclab_rnd/home_intelligence/run.py`; added personal-column refusal, `<= 3` `by_columns` guard, `data_tools.plan_of` identifier refusal, `MAX_NAMES` enforcement (`state.group_names`), and `"groups_not_shown": 0` marker on `by_segment` entries in `state.computed` inside `dclab_rnd/agents/case_agent.py:_intelligence`. Added `PrivacyTests` (7 tests) to `tests/test_home_intelligence.py` (TDD red -> green).
+- **Tests passed:** `DCLAB_NO_LIVE_MODELS=1 .venv/bin/python tests/run_parallel.py test_home_intelligence test_kpi_analysis test_case_agent test_model_data_limits` -> 197 tests OK (`test_home_intelligence.py`: 25, `test_kpi_analysis.py`: 9, `test_case_agent.py`: 115, `test_model_data_limits.py`: 48).
+- **Notes / uncertainties:** Tool JSON schema was not changed (enforced `<= 3` in handler), so no prompt/harness gate refresh was needed.

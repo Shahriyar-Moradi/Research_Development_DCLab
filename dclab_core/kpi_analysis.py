@@ -304,6 +304,7 @@ def by_segment(
         "total_b": round(float(res.total_b), 2),
         "change": round(float(res.change), 2),
         "top": top,
+        "names": [s["segment"] for s in top if s["segment"] != change.OTHER],
     }
     if top:
         parts = [f"{s['segment']} {int(round(s['change'])):+d} ({_fmt_money(s['value_a'])} to {_fmt_money(s['value_b'])})" for s in top]
