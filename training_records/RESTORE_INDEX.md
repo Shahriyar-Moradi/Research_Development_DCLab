@@ -8,13 +8,24 @@ Every item was copied, checked file by file against the Mac copy, indexed on bot
 was removed. A restore test on 2026-11-20 (snapshot `20261112T162722Z`) brought back 136 of 136 files with matching
 SHA-256.
 
-## 1. Training snapshots (`make archive`), 50 of them
+## 1. Training snapshots (`make archive`), 54 of them, and one incomplete one
 
 - Detailed list, one row per snapshot with its file and its check: `training_records/snapshots/SNAPSHOT_LOCATIONS.md`
   (Mac) and `/Volumes/ADATA PRO/dclab_training_records/SNAPSHOT_LOCATIONS.md` (drive).
-- On the Mac still: the newest, `20261122T100106Z` (the next snapshot links its unchanged files to it; it also has a
-  verified tar on the drive), and `20261119T115941Z` (an incomplete snapshot from an archive stopped when the disk was
-  full; its content is in the next snapshots).
+- On the Mac still: only the newest, `20261123T235058Z` (the next snapshot links its unchanged files to it; it also has
+  a verified tar on the drive, `training_snapshot_20261123.tar`).
+- 2026-11-24: 4 more copied with `scripts/offload_snapshots.py --keep-hours 0 --remove` (`20261122T214946Z`,
+  `20261122T215704Z`, `20261122T215912Z`, and the newest `20261123T235058Z` copied only), and `20261122T100106Z` checked
+  again: every file checked, 0 missing, 0 different; 4 removed from the Mac. A first run was cut off by a session end
+  during the last check; the second run re-checked every tar from the start.
+- 2026-11-24: the incomplete snapshot `20261119T115941Z` (an archive stopped on 2026-11-19 when the disk was full; it has
+  no `MANIFEST.json`, so the script skips it) was moved by hand:
+  `training_snapshot_20261119T115941Z_incomplete.tar` (2.84 GB), every one of its 24,927 files compared with the Mac
+  copy by SHA-256 (0 missing, 0 different; the check is in the `.verify.json` beside the tar), then removed from the
+  Mac. Its content is also in the later snapshots. Bring it back:
+
+      tar -xf "/Volumes/ADATA PRO/dclab_training_records/training_snapshot_20261119T115941Z_incomplete.tar" -C training_records/snapshots
+
 - 2026-11-22: 8 more moved with `scripts/offload_snapshots.py --keep-hours 0 --remove` (`20261119T180610Z`,
   `20261121T070440Z`, `20261121T132438Z`, `20261121T135516Z`, `20261121T165647Z`, `20261122T004727Z`,
   `20261122T055222Z`, and `20261122T100106Z` copied only): every file checked, 0 missing, 0 different; 7 removed from the
