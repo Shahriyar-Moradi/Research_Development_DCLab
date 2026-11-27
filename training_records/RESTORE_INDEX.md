@@ -53,6 +53,7 @@ SHA-256.
 | Backup of `agent_runs` and `research` (2026-11-03) | 3.9 GB | `tar -xf "/Volumes/ADATA PRO/dclab_offload/agent_runs_research_backup_20261103.tar" -C .` |
 | Old database backup (2026-10-16) | 0.1 GB | `tar -xf "/Volumes/ADATA PRO/dclab_offload/old_db_backup_20261016.tar" -C .` |
 | Raw development transcripts (to 2026-11-04) | 1.8 GB | `tar -xf "/Volumes/ADATA PRO/dclab_offload/dev_trajectories_raw_20261104.tar" -C .` |
+| Live-test records, 171 folders dated 2026-10-21 to 2026-11-19 (moved 2026-11-28; 18,057 files checked, 0 missing, 0 different; also inside snapshot `20261123T235058Z`) | 1.2 GB | `tar -xf "/Volumes/ADATA PRO/dclab_offload/live_tests_20261021-20261119.tar" -C .` |
 
 Details and checks: `dclab_offload/OFFLOAD_INDEX.md` on the drive, `agent_runs/OFFLOAD_INDEX.md` on the Mac; each tar's
 `<name>.verify.json` beside it.
