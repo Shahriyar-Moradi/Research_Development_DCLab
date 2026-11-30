@@ -12,8 +12,12 @@ SHA-256.
 
 - Detailed list, one row per snapshot with its file and its check: `training_records/snapshots/SNAPSHOT_LOCATIONS.md`
   (Mac) and `/Volumes/ADATA PRO/dclab_training_records/SNAPSHOT_LOCATIONS.md` (drive).
-- On the Mac still: only the newest, `20261123T235058Z` (the next snapshot links its unchanged files to it; it also has
-  a verified tar on the drive, `training_snapshot_20261123.tar`).
+- On the Mac: none (2026-11-30). The newest, `20261123T235058Z`, was checked again against its tar
+  `training_snapshot_20261123.tar` (30,073 files, 0 missing, 0 different, tar SHA-256 unchanged) and removed from the Mac
+  at the owner's request. The next `make archive` copies every file (about 3.8 GB) because no earlier snapshot is left
+  to link to. Bring it back:
+
+      tar -xf "/Volumes/ADATA PRO/dclab_training_records/training_snapshot_20261123.tar" -C training_records/snapshots
 - 2026-11-24: 4 more copied with `scripts/offload_snapshots.py --keep-hours 0 --remove` (`20261122T214946Z`,
   `20261122T215704Z`, `20261122T215912Z`, and the newest `20261123T235058Z` copied only), and `20261122T100106Z` checked
   again: every file checked, 0 missing, 0 different; 4 removed from the Mac. A first run was cut off by a session end
