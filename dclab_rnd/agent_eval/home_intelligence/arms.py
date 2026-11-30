@@ -32,6 +32,29 @@ def _total_spent(clients: Mapping[str, Any]) -> float:
     return total
 
 
+class _Watched:
+    """The intelligence client as the roles see it: every request goes to the real client, and an error is kept before it
+    is raised again (G3: roles.ask turns a raised error into a failed report, and a second tool call could replace that
+    report, hiding the failure). Attribute reads and writes (request_cells, run_limit_eur) reach the real client."""
+
+    def __init__(self, real: Any) -> None:
+        object.__setattr__(self, "_real", real)
+        object.__setattr__(self, "errors", [])
+
+    def complete(self, *args: Any, **kwargs: Any) -> Any:
+        try:
+            return self._real.complete(*args, **kwargs)
+        except Exception as exc:  # noqa: BLE001 — kept, then raised again unchanged
+            self.errors.append(str(exc)[:200])
+            raise
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(object.__getattribute__(self, "_real"), name)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        setattr(object.__getattribute__(self, "_real"), name, value)
+
+
 def play(arm: str, case: Mapping[str, Any], clients: Mapping[str, Any]) -> dict[str, Any]:
     """Run one arm on one case. Restores DCLAB_HOME_INTELLIGENCE on exit."""
     if arm not in ARMS:
@@ -89,6 +112,7 @@ def play(arm: str, case: Mapping[str, Any], clients: Mapping[str, Any]) -> dict[
     computed: list[str] = []
     intelligence_calls = 0
     role_statuses: list[dict[str, Any]] = []
+    watched = _Watched(clients["intelligence"]) if clients.get("intelligence") is not None else None
     try:
         frame = case["frame"]
         table = A.table_of("orders.csv", case["table_view"], len(frame))
@@ -98,7 +122,7 @@ def play(arm: str, case: Mapping[str, Any], clients: Mapping[str, Any]) -> dict[
             frame=frame,
             specialist_client=clients.get("specialist"),
             route_client=clients.get("route"),
-            intelligence_client=clients.get("intelligence"),
+            intelligence_client=watched,
         )
         opening = f"{case['opening']}\n\n(I shared a table: orders.csv)"
         try:
@@ -126,6 +150,8 @@ def play(arm: str, case: Mapping[str, Any], clients: Mapping[str, Any]) -> dict[
             ]
             if bad_roles:
                 failed_reason = f"role failed ({'; '.join(bad_roles)})"[:200]
+        if failed_reason is None and watched is not None and watched.errors:  # G3: a failure on any call, also an earlier one
+            failed_reason = f"a role call failed: {watched.errors[0]}"[:200]
     finally:
         if prev_flag is None:
             os.environ.pop(HS.FLAG, None)

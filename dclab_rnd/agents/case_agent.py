@@ -747,6 +747,9 @@ def _intelligence(
         val_series = state.frame[value_column]
         if not pd.api.types.is_numeric_dtype(val_series) or pd.api.types.is_bool_dtype(val_series):
             return {"error": f"{value_column} is not a number column", "columns": real_list}
+        date_series = state.frame[date_column]  # G5: a number read as dates gives 1969; refused before the call is counted
+        if pd.api.types.is_numeric_dtype(date_series) or pd.api.types.is_bool_dtype(date_series):
+            return {"error": f"{date_column} is not a date column", "columns": real_list}
         for col in given_by:
             _, _, err = data_tools.plan_of(state.frame, group_by=[col], personal=state.personal)
             if err.get("error"):
@@ -792,6 +795,8 @@ def _intelligence(
             table_text=table_text,
             said=list(state.case.words),
             raw_evidence=raw,
+            names_seen=bool(state.group_names),  # G2: names shown on an earlier call reach every role through the case
+            names=tuple(state.group_names | names),
         )
     except Exception as error:  # noqa: BLE001 — bad columns or analysis errors must never crash a Home turn
         return {"error": f"the analysis could not run: {str(error)[:200]}", "columns": real_list}

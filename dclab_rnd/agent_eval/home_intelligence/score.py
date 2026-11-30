@@ -62,6 +62,12 @@ def summary(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
     arms_out: dict[str, dict[str, Any]] = {}
     for arm_name, arm_rows in sorted(by_arm.items()):
+        # G6: an arm counts distinct cases: a case scored twice (a resume, a duplicate line) counts once, by its last row
+        by_case: dict[str, Mapping[str, Any]] = {}
+        for r in arm_rows:
+            by_case[str(r.get("case"))] = r
+        rows_seen = len(arm_rows)
+        arm_rows = list(by_case.values())
         n = len(arm_rows)
         correct_count = sum(1 for r in arm_rows if r.get("correct"))
         correct_rate = correct_count / n if n else 0.0
@@ -71,6 +77,8 @@ def summary(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         mean_seconds = sum(float(r.get("seconds") or 0.0) for r in arm_rows) / n if n else 0.0
         arms_out[arm_name] = {
             "n": n,
+            "rows": rows_seen,
+            "case_ids": sorted(by_case),
             "correct_count": int(correct_count),
             "correct_rate": round(correct_rate, 6),
             "false_cause_rate": round(false_cause_rate, 6),

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Mapping, Optional
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[3]
+ROOT = HERE.parents[2]  # G1: the repository (HERE is dclab_rnd/agent_eval/home_intelligence); parents[3] was the folder above it
 LIVE_TESTS = ROOT / "agent_runs" / "live_tests"
 PIN = HERE / "gate_v1.sha256"
 
@@ -18,6 +18,7 @@ def _code_files() -> tuple[Path, ...]:
     product = [
         ROOT / "dclab_core" / "replicas" / "orders_decline.py",
         ROOT / "dclab_core" / "kpi_analysis.py",
+        ROOT / "dclab_core" / "change.py",  # by_segment calls it
         ROOT / "dclab_core" / "intelligence.py",
         ROOT / "dclab_rnd" / "cited.py",
         *sorted((ROOT / "dclab_rnd" / "home_intelligence").glob("*.py")),
@@ -50,8 +51,11 @@ TERMS: dict[str, Any] = {
 }
 
 
-def _digest(path: Path) -> Optional[str]:
-    return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
+def _digest(path: Path) -> str:
+    """The file's SHA-256. A missing file is an error, never None: a pin over files that do not exist pins nothing (G1)."""
+    if not path.is_file():
+        raise FileNotFoundError(f"the gate covers {path}, which does not exist")
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def fingerprint() -> str:
@@ -77,7 +81,7 @@ def pin(
     runs_root = Path(live_tests_dir) if live_tests_dir is not None else LIVE_TESTS
     if target.exists() and not replace:
         return False, "gate is already pinned (pass replace=True to update before any run)"
-    if replace and _has_scored_run(runs_root):
+    if _has_scored_run(runs_root):  # G1: also without replace, when the pin file is missing after a scored run
         return False, "a home-intelligence-dev run already has scores.jsonl: change TERMS['name'] to a new version instead"
     fp = fingerprint()
     target.write_text(fp + "\n", encoding="utf-8")
@@ -102,14 +106,17 @@ def judge(summary_doc: Mapping[str, Any]) -> dict[str, Any]:
     missing_or_short = [
         f"{a}={int((arm_map.get(a) or {}).get('n') or 0)}/{need}"
         for a in ("lead", "tools", "roles")
-        if int((arm_map.get(a) or {}).get("n") or 0) != need
+        if int((arm_map.get(a) or {}).get("n") or 0) != need or int((arm_map.get(a) or {}).get("rows") or 0) != need
     ]
     if missing_or_short:
         return {
             "gate": TERMS["name"],
             "winner": "incomplete",
-            "why": f"each of lead, tools and roles needs exactly {need} scored cases ({', '.join(missing_or_short)})",
+            "why": f"each of lead, tools and roles needs exactly {need} distinct scored cases, each once ({', '.join(missing_or_short)})",
         }
+    ids = {a: tuple((arm_map.get(a) or {}).get("case_ids") or ()) for a in ("lead", "tools", "roles")}
+    if len(set(ids.values())) != 1:  # G6: the arms must be compared on the same cases
+        return {"gate": TERMS["name"], "winner": "incomplete", "why": "lead, tools and roles were not scored on the same case ids"}
 
     lead = arm_map["lead"]
     tools = arm_map["tools"]

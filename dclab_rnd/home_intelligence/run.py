@@ -63,6 +63,8 @@ def run(
     table_text: str,
     said: Sequence[str],
     raw_evidence: list[dict[str, Any]] | None = None,
+    names_seen: bool = False,
+    names: Sequence[str] = (),
 ) -> dict[str, Any]:
     """Compute evidence and (in ``roles`` mode) run framing, business, and analyst with claim validation."""
     raw = list(raw_evidence) if raw_evidence is not None else compute(frame, columns)
@@ -80,8 +82,13 @@ def run(
             if role == "analyst" and not evidence_models:
                 reports.append(I.RoleReport(role=role, status="skipped", findings=[], error="no evidence computed"))
                 continue
+            # G2: a request that holds group names is marked as holding cells, so its record is redacted; names seen on an
+            # earlier call reach every role through the case's words, not only the analyst through the evidence
+            text = " ".join([str(question), str(case_text or ""), str(table_text or "")])
+            low = text.lower()
+            named = names_seen or any(n and str(n).lower() in low for n in (names or ()))  # "sports" and "Sports" alike
             try:
-                client.request_cells = bool(role == "analyst" and has_names)
+                client.request_cells = bool(named) if role != "analyst" else bool(named or has_names)
             except AttributeError:
                 pass
             out = R.ask(client, role, question, case_text, table_text, evidence_models)

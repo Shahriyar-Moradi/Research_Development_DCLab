@@ -100,6 +100,73 @@ def _sum_spent(clients: Sequence[Any]) -> float:
     return total
 
 
+class PlayBudget:
+    """One budget for every client of a play (G4: each client had the whole remainder, so a play of five clients could
+    spend five times it). Before any client's request, that client may spend only what the play has left: its
+    ``run_limit_eur`` becomes what it spent plus the remainder across all of them. With nothing left the gateway refuses
+    the request, and the play stops as a failed play (never scored)."""
+
+    def __init__(self, cap_left: float, clients: Sequence[Any]) -> None:
+        self.cap_left = float(cap_left)
+        self.clients: list[Any] = []
+        for c in clients:
+            if c is not None and all(c is not k for k in self.clients):
+                self.clients.append(c)
+        for c in self.clients:
+            self._guard(c)
+
+    def left(self) -> float:
+        return max(0.0, self.cap_left - _sum_spent(self.clients))
+
+    def before(self, client: Any) -> None:
+        try:
+            client.run_limit_eur = _client_spent(client) + self.left()
+        except AttributeError:
+            pass
+
+    def _guard(self, client: Any) -> None:
+        real = client.complete
+        budget = self
+
+        def complete(*args: Any, **kwargs: Any) -> Any:
+            if budget.left() <= 0.0:  # nothing left: refused here too (a limit of 0 on a client that spent nothing is no limit)
+                raise RuntimeError(f"the play has used its budget of EUR {budget.cap_left:.2f}")
+            budget.before(client)
+            out = real(*args, **kwargs)
+            if isinstance(out, dict) and out.get("retry_refused"):
+                # the gateway's larger retry of an empty reply was refused by this budget and it returned the empty first
+                # answer: a play built on it is damaged, so it fails (third review: it was scored)
+                raise RuntimeError(f"BudgetExceeded: {out['retry_refused']}")
+            return out
+
+        try:
+            client.complete = complete
+        except AttributeError:
+            pass
+        self.before(client)
+
+
+# The code every arm but "model" plays through, outside the gate's pin (third review: a resume could join plays of two
+# different lead agents while other sessions edit them). Kept in run.json; a resume with any of them changed is refused.
+LEAD_CODE: tuple[str, ...] = (
+    "dclab_rnd/agents/case_agent.py",
+    "dclab_rnd/agents/specialists.py",
+    "dclab_rnd/agents/runtime.py",
+    "dclab_rnd/agents/context.py",
+    "dclab_rnd/agents/data_tools.py",
+    "dclab_rnd/agents/person_json.py",
+    "dclab_rnd/prompts/case_agent.md",
+    "dclab_rnd/prompts/case_agent_think_first.md",
+    "dclab_rnd/prompts/case_specialist.md",
+)
+
+
+def lead_code() -> dict[str, str]:
+    import hashlib
+
+    return {rel: hashlib.sha256((ROOT / rel).read_bytes()).hexdigest() for rel in LEAD_CODE}
+
+
 def _write_run_json(out_dir: Path, doc: dict[str, Any]) -> None:
     (out_dir / "run.json").write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -213,6 +280,16 @@ def run_eval(
         if run_doc.get("gate_fingerprint") != cur_fp:
             print("refused: gate fingerprint changed since this run started; cannot resume", file=sys.stderr)
             return 2
+        mismatch = [f"{k}: {run_doc.get(k)!r} then, {v!r} now" for k, v in
+                    (("model", model), ("reader_model", reader_mid), ("arms", list(arm_names))) if run_doc.get(k) != v]
+        if mismatch:  # G4: a resumed run continues the same comparison, never another model's or other arms'
+            print("refused: --resume must use the run's own settings (" + "; ".join(mismatch) + ")", file=sys.stderr)
+            return 2
+        changed = sorted(k for k, v in lead_code().items() if (run_doc.get("lead_code") or {}).get(k) != v)
+        if changed:
+            print("refused: the lead's code changed since this run started (" + ", ".join(changed) + "); start a new run",
+                  file=sys.stderr)
+            return 2
         run_doc["status"] = "running"
         run_doc["resumed_at"] = datetime.now(timezone.utc).isoformat()
     else:
@@ -225,6 +302,7 @@ def run_eval(
             "arms": list(arm_names),
             "gate": gate.TERMS["name"],
             "gate_fingerprint": cur_fp,
+            "lead_code": lead_code(),
             "git_commit": _git_commit(),
             "started_at": datetime.now(timezone.utc).isoformat(),
             "cap_eur": float(cap_eur),
@@ -247,6 +325,10 @@ def run_eval(
     case_list = list(dev_cases) if dev_cases is not None else cases.dev_cases()
     spent = 0.0
     stopped_by_cap = False
+    earlier_total = float(run_doc.get("spent_eur_total", run_doc.get("spent_eur", 0.0)) or 0.0) if resume is not None else 0.0
+
+    def totals() -> dict[str, float]:  # G4: this session's spend (what the cap holds) and the whole run's, every session
+        return {"spent_eur": round(spent, 6), "spent_eur_total": round(earlier_total + spent, 6)}
 
     for case in case_list:
         for arm_name in arm_names:
@@ -269,15 +351,13 @@ def run_eval(
                 }
             reader_client = gw.client("exam_judge", model=reader_mid, draft_id=f"hi:{case['id']}:{arm_name}:read")
             all_clients = [*clients.values(), reader_client]
-            for c in all_clients:
-                if c is not None:
-                    try:
-                        c.run_limit_eur = left
-                    except AttributeError:
-                        pass
+            PlayBudget(left, all_clients)  # G4: one remainder shared by the play's clients and its reader
 
             before_all = _sum_spent(all_clients)
-            played = arms.play(arm_name, case, clients)
+            try:
+                played = arms.play(arm_name, case, clients)
+            except Exception as exc:  # noqa: BLE001 — third review: an error out of a play stops the run with its spend kept
+                played = {"failed": f"the play raised {type(exc).__name__}: {str(exc)[:160]}"}
             if played.get("failed"):
                 play_euros = max(0.0, _sum_spent(all_clients) - before_all)
                 spent += play_euros
@@ -288,7 +368,7 @@ def run_eval(
                 run_doc.update({
                     "status": "stopped",
                     "stop_reason": reason,
-                    "spent_eur": round(spent, 6),
+                    **totals(),
                     "thinking_kept": kept,
                     "answered_exchanges": answered,
                 })
@@ -297,12 +377,6 @@ def run_eval(
                 print(f"stopped on {case['id']} ({arm_name}): {reason}. Resume with: --resume {run_path}", file=sys.stderr)
                 return 3
 
-            mid_euros = max(0.0, _sum_spent(all_clients) - before_all)
-            if reader_client is not None:
-                try:
-                    reader_client.run_limit_eur = max(0.0, float(cap_eur) - (spent + mid_euros))
-                except AttributeError:
-                    pass
             try:
                 label = reader.read(reader_client, played["answer"])
             except reader.ReaderFailed as exc:
@@ -315,7 +389,7 @@ def run_eval(
                 run_doc.update({
                     "status": "stopped",
                     "stop_reason": reason,
-                    "spent_eur": round(spent, 6),
+                    **totals(),
                     "thinking_kept": kept,
                     "answered_exchanges": answered,
                 })
@@ -332,6 +406,8 @@ def run_eval(
             with scores_path.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(row, ensure_ascii=False) + "\n")
             done.add((str(case["id"]), arm_name))
+            run_doc.update(totals())  # third review: a session that crashes later keeps the spend of every play it scored
+            _write_run_json(run_path, run_doc)
         if stopped_by_cap:
             break
 
@@ -339,7 +415,7 @@ def run_eval(
     run_doc.update({
         "status": "stopped" if stopped_by_cap else "completed",
         "stop_reason": "cap_reached" if stopped_by_cap else "",
-        "spent_eur": round(spent, 6),
+        **totals(),
         "thinking_kept": kept,
         "answered_exchanges": answered,
     })
@@ -405,6 +481,9 @@ def main(argv: Optional[list[str]] = None) -> int:
 
 
 __all__ = [
+    "LEAD_CODE",
+    "lead_code",
+    "PlayBudget",
     "BLOCKED_TOKENS",
     "DEFAULT_MODEL",
     "MAX_CAP_EUR",

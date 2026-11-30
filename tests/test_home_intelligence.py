@@ -799,6 +799,56 @@ class PrivacyTests(unittest.TestCase):
         self.assertNotIn("error", out)
         self.assertEqual(client.recorded, [False, False, True])
 
+    def _recording(self):
+        class RecordingClient:
+            def __init__(self):
+                self.request_cells = None
+                self.recorded: list[bool] = []
+
+            def complete(self, messages, tools=None, *args, **kwargs):
+                self.recorded.append(bool(self.request_cells))
+                body = json.dumps({"findings": [{"type": "unknown", "text": "Confirm the revenue definition.", "evidence": []}]})
+                return {"content": body, "tool_calls": [], "usage": {"input_tokens": 1, "output_tokens": 1}}
+
+        return RecordingClient()
+
+    def test_after_segment_names_were_shown_every_role_request_is_marked(self):
+        """G2: after a first call showed group names, the case file holds them, so every role request of the second call
+        holds cells (it was marked only for the analyst)."""
+        from dclab_rnd.agents import case_agent as A
+
+        client = self._recording()
+        s = _lead_state("order_value", seed=1, intelligence_client=client)
+        kw = dict(date_column="order_date", value_column="order_value", customer_column="customer_id")
+        with mock.patch.dict(os.environ, {HS.FLAG: "1"}):
+            first = A._intelligence(s, "Why did sales drop?", by_columns=["category"], **kw)
+            self.assertNotIn("error", first)
+            self.assertTrue(s.group_names)
+            client.recorded.clear()
+            second = A._intelligence(s, "Which category fell the most?", **kw)
+        self.assertNotIn("error", second)
+        self.assertEqual(client.recorded, [True, True, True])
+
+    def test_a_group_name_in_other_capitals_marks_the_request(self):
+        """Third review, low note: "sports" in the question and "Sports" as the name matched only in the same capitals."""
+        from dclab_rnd.home_intelligence import run as HI
+
+        client = self._recording()
+        HI.run("Why did SPORTS fall?", mode="roles", frame=None, columns=None, client=client, case_text="", table_text="",
+               said=[], raw_evidence=[{"id": "E1", "name": "periods", "text": "Two periods."}], names=("sports",))
+        self.assertEqual(client.recorded, [True, True, True])
+
+    def test_a_case_with_no_group_names_keeps_role_requests_unmarked(self):
+        from dclab_rnd.agents import case_agent as A
+
+        client = self._recording()
+        s = _lead_state("order_value", seed=1, intelligence_client=client)
+        with mock.patch.dict(os.environ, {HS.FLAG: "1"}):
+            out = A._intelligence(s, "Why did sales drop?", date_column="order_date", value_column="order_value",
+                                  customer_column="customer_id")
+        self.assertNotIn("error", out)
+        self.assertEqual(client.recorded, [False, False, False])
+
     def test_a_specialist_is_not_shown_the_segment_evidence(self):
         from dclab_rnd.agents import case_agent as A
 
@@ -864,6 +914,17 @@ class RobustnessTests(unittest.TestCase):
         self.assertIn("error", out)
         self.assertIn("not a number column", out["error"])
         self.assertIn("columns", out)
+        self.assertEqual(s.intelligence_calls, 0)
+
+    def test_a_number_column_is_refused_as_the_date(self):
+        """G5: date_column="cost" was read as dates in 1969 and used one of the case's two calls."""
+        from dclab_rnd.agents import case_agent as A
+
+        s = _lead_state("order_value", seed=1)
+        with mock.patch.dict(os.environ, {HS.FLAG: "tools"}):
+            out = A._intelligence(s, "Why did sales drop?", date_column="cost", value_column="order_value")
+        self.assertEqual(out["error"], "cost is not a date column")
+        self.assertIn("order_date", out["columns"])
         self.assertEqual(s.intelligence_calls, 0)
 
     def test_dates_with_mixed_time_zones_do_not_crash(self):

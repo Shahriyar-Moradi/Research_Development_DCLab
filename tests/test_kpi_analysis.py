@@ -358,5 +358,20 @@ class KpiAnalysisTests(unittest.TestCase):
         self.assertIn("-33.3%", res["text"])
 
 
+
+class DataGapTextTests(unittest.TestCase):
+    def test_a_data_gap_text_leads_with_the_caution_and_names_no_driver(self):
+        """G5: the text said "main driver: orders per buyer. Caution: ... missing data", a cause first and the gap after."""
+        from dclab_core.replicas import orders_decline as OD
+
+        rep = OD.generate("data_gap", seed=1)
+        out = K.run_all(rep.orders, date_column="order_date", value_column="order_value", customer_column="customer_id")
+        [rc] = [e for e in out if e["name"] == "revenue_chain"]
+        self.assertEqual(rc["data"]["caution"], "data_gap")
+        self.assertTrue(rc["text"].startswith("Caution: the later period has "), rc["text"])
+        self.assertNotIn("main driver", rc["text"])
+        self.assertIn("Revenue changed", rc["text"])
+        self.assertIn(rc["data"]["main_driver"], ("none", "buyers", "orders_per_buyer", "order_value", "orders_without_customer"))
+
 if __name__ == "__main__":
     unittest.main()

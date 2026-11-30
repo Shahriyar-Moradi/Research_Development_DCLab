@@ -368,6 +368,43 @@ class RunSafetyTests(unittest.TestCase):
         run_doc = json.loads((out_dir / "run.json").read_text(encoding="utf-8"))
         self.assertEqual(run_doc["status"], "stopped")
 
+    def test_a_refused_retry_of_an_empty_reply_fails_the_play_and_is_never_scored(self):
+        """Third review, finding 1: the thinking used the whole limit, the gateway's larger retry was refused by the play's
+        budget, and the empty first answer was scored as a wrong answer."""
+        import shutil
+        import tempfile
+        from dclab_rnd import experience
+
+        class EmptyCut:
+            thinking = {"type": "adaptive"}
+
+            def complete(self, messages, tools=None, max_tokens=1800, **options):
+                sys_msg = str((messages[0] or {}).get("content") or "")
+                if "Classify the main cause" in sys_msg:
+                    body = json.dumps({"main_cause": "none"})
+                    return {"content": body, "tool_calls": [], "finish_reason": "stop", "thinking": [{"text": "read"}],
+                            "usage": {"input_tokens": 50, "output_tokens": 20}, "assistant_message": {"role": "assistant", "content": body}}
+                return {"content": "", "tool_calls": [], "finish_reason": "length", "thinking": [{"text": "long"}],
+                        "usage": {"input_tokens": 50, "output_tokens": max_tokens or 1800},
+                        "assistant_message": {"role": "assistant", "content": ""}}
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        out_dir = tmp / "run_empty"
+        out_dir.mkdir()
+        with mock.patch.dict(os.environ, self._clean_env(tmp)), \
+                mock.patch.object(gate, "pinned", lambda *a, **k: None), \
+                mock.patch("dclab_rnd.agent_eval.harness_ablation.owner_allows", lambda cap: None), \
+                mock.patch.object(experience, "current_log", lambda: None):
+            gw = self._make_gateway(out_dir, EmptyCut())
+            code = HI_EVAL.run_eval(arm_names=("model",), model="qwen/qwen3.8-flash", cap_eur=0.003, yes=True, gateway=gw,
+                                    out_dir=out_dir, dev_cases=cases.dev_cases()[:1])
+        self.assertEqual(code, 3)
+        scores = out_dir / "scores.jsonl"
+        self.assertFalse(scores.exists() and scores.read_text(encoding="utf-8").strip())
+        [failed] = [json.loads(x) for x in (out_dir / "failed.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+        self.assertIn("BudgetExceeded", failed["reason"])
+
     def test_a_reader_failure_stops_the_run_and_scores_nothing(self):
         import shutil
         import tempfile
@@ -735,6 +772,238 @@ class PinCoverageTests(unittest.TestCase):
         self.assertFalse(ok2)
         self.assertIn("TERMS", msg)
 
+
+
+class GateRootTests(unittest.TestCase):
+    """G1: the pin must see the real files (no mocked digest, the real ROOT)."""
+
+    def test_root_is_the_repository(self):
+        self.assertTrue((gate.ROOT / "dclab_core" / "kpi_analysis.py").exists())
+        self.assertTrue((gate.ROOT / "dclab_rnd").is_dir())
+
+    def test_every_code_file_exists_and_has_a_digest(self):
+        for rel in gate.CODE_FILES:
+            path = gate.ROOT / rel
+            self.assertTrue(path.is_file(), rel)
+            self.assertEqual(len(gate._digest(path)), 64)
+        self.assertIn("dclab_core/change.py", gate.CODE_FILES)
+        with self.assertRaises(FileNotFoundError):
+            gate._digest(gate.ROOT / "no_such_file.py")
+
+    def test_the_home_intelligence_package_files_are_all_covered(self):
+        package = sorted(p.relative_to(gate.ROOT).as_posix() for p in (gate.ROOT / "dclab_rnd" / "home_intelligence").glob("*.py"))
+        self.assertTrue(package)
+        for rel in package:
+            self.assertIn(rel, gate.CODE_FILES)
+
+    def test_no_key_holds_the_repository_folder_name(self):
+        name = gate.ROOT.name
+        for rel in gate.CODE_FILES:
+            self.assertFalse(rel.startswith(name + "/"), rel)
+            self.assertFalse(Path(rel).is_absolute(), rel)
+
+    def test_the_scored_run_guard_looks_inside_the_repository(self):
+        self.assertEqual(gate.LIVE_TESTS, gate.ROOT / "agent_runs" / "live_tests")
+        self.assertTrue(str(gate.LIVE_TESTS).startswith(str(gate.ROOT)))
+
+    def test_a_missing_pin_cannot_be_written_again_after_a_scored_run(self):
+        import shutil
+        import tempfile
+
+        import inspect
+
+        self.assertIsNone(inspect.signature(gate.pin).parameters["live_tests_dir"].default)  # the default is gate.LIVE_TESTS
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        run_dir = tmp / "20261130T120000Z-home-intelligence-dev"
+        run_dir.mkdir()
+        (run_dir / "scores.jsonl").write_text('{"case": "HI-01", "arm": "lead"}\n', encoding="utf-8")
+        ok, msg = gate.pin(replace=False, pin_path=tmp / "missing.sha256", live_tests_dir=tmp)
+        self.assertFalse(ok)
+        self.assertIn("TERMS", msg)
+
+
+class DistinctCaseTests(unittest.TestCase):
+    """G6: an arm counts distinct cases, and every arm the same ones."""
+
+    def _rows(self, arm, ids, correct=True):
+        return [{"arm": arm, "case": i, "correct": correct, "false_cause": False, "invented": 0, "euros": 0.0, "seconds": 1.0}
+                for i in ids]
+
+    def test_the_same_case_scored_twice_counts_once(self):
+        ids = [f"HI-{i:02d}" for i in range(14)]
+        rows = self._rows("roles", ids + ids)
+        arm = score.summary(rows)["arms"]["roles"]
+        self.assertEqual((arm["n"], arm["rows"], arm["correct_count"]), (14, 28, 14))
+        full = [f"HI-{i:02d}" for i in range(28)]
+        rows = self._rows("lead", full, False) + self._rows("tools", full, False) + self._rows("roles", ids + ids)
+        self.assertEqual(gate.judge(score.summary(rows))["winner"], "incomplete")
+
+    def test_arms_with_different_case_ids_get_no_verdict(self):
+        a = [f"HI-{i:02d}" for i in range(28)]
+        b = [f"HI-{i:02d}" for i in range(1, 29)]
+        rows = self._rows("lead", a, False) + self._rows("tools", a, False) + self._rows("roles", b)
+        verdict = gate.judge(score.summary(rows))
+        self.assertEqual(verdict["winner"], "incomplete")
+        self.assertIn("same case ids", verdict["why"])
+
+
+class _Priced:
+    def __init__(self, cost, text="Average order value dropped."):
+        self.cost, self.text, self.spent_eur, self.run_limit_eur, self.calls = cost, text, 0.0, None, 0
+
+    def complete(self, messages, tools=None, *args, **kwargs):
+        if self.run_limit_eur is not None and self.spent_eur + self.cost > self.run_limit_eur + 1e-9:
+            raise RuntimeError("this run has used its budget")  # the gateway's own refusal
+        self.calls += 1
+        self.spent_eur += self.cost
+        return {"content": self.text, "tool_calls": [], "assistant_message": {"role": "assistant", "content": self.text},
+                "usage": {"input_tokens": 1, "output_tokens": 1}}
+
+
+class PlayBudgetTests(unittest.TestCase):
+    """G3 and G4."""
+
+    def test_a_play_cannot_spend_past_what_is_left_across_its_clients(self):
+        clients = [_Priced(0.15) for _ in range(5)]
+        HI_EVAL.PlayBudget(0.50, clients)
+        refused = 0
+        for _ in range(3):
+            for c in clients:
+                try:
+                    c.complete([])
+                except RuntimeError:
+                    refused += 1
+        total = sum(c.spent_eur for c in clients)
+        self.assertLessEqual(total, 0.50 + 0.15)
+        self.assertGreater(refused, 0)
+
+    def test_a_role_failure_on_the_first_call_fails_the_play_even_if_the_second_call_succeeds(self):
+        c = cases.dev_cases()[0]
+
+        class FailsFirst:
+            def __init__(self):
+                self.n = 0
+
+            def complete(self, messages, tools=None, *args, **kwargs):
+                self.n += 1
+                if self.n == 2:  # the business role of the first tool call
+                    raise RuntimeError("provider error on the first call")
+                body = json.dumps({"findings": [{"type": "hypothesis", "text": "Order value fell.", "evidence": []}]})
+                return {"content": body, "tool_calls": [], "usage": {"input_tokens": 1, "output_tokens": 1}}
+
+        call = ("intelligence", {"question": "Why did sales drop?", "date_column": "order_date", "value_column": "order_value",
+                                 "customer_column": "customer_id"})
+        lead = ScriptLead(("", [call]), ("", [("intelligence", {**call[1], "question": "And the repeat buyers?"})]),
+                          ("Average order value fell.", []), ("Average order value is the main cause.", []))
+        played = arms.play("roles", c, {"lead": lead, "intelligence": FailsFirst()})
+        self.assertIn("a role call failed: provider error on the first call", played.get("failed", ""))
+
+    def _run(self, home_dir, **kw):
+        class FakeGw:
+            def __init__(self):
+                self.home = home_dir
+
+            def client(self, purpose, model=None, draft_id=None):
+                if draft_id and draft_id.endswith(":read"):
+                    return _Priced(0.02, json.dumps({"main_cause": "order_value"}))
+                return _Priced(0.01)
+
+        from dclab_rnd import experience
+
+        with mock.patch.object(gate, "pinned", lambda *a, **k: None), \
+                mock.patch("dclab_rnd.agent_eval.harness_ablation.owner_allows", lambda cap: None), \
+                mock.patch.object(experience, "current_log", lambda: None):
+            return HI_EVAL.run_eval(yes=True, gateway=FakeGw(), **kw)
+
+    def test_resume_keeps_the_total_spend_of_every_session(self):
+        import shutil
+        import tempfile
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        out = tmp / "run"
+        out.mkdir()
+        dev = cases.dev_cases()[:4]
+        # cap 0.05: play 1 costs 0.03; play 2 runs out before its reader, so it fails (never scored) and the run stops
+        self.assertEqual(self._run(out, arm_names=("model",), model="qwen/qwen3.8-flash", cap_eur=0.05, out_dir=out, dev_cases=dev), 3)
+        first = json.loads((out / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual(first["status"], "stopped")
+        self.assertAlmostEqual(first["spent_eur_total"], 0.04, places=6)  # the failed play's model call is spent too
+        self.assertEqual(self._run(out, arm_names=("model",), model="qwen/qwen3.8-flash", cap_eur=0.5, resume=out, dev_cases=dev), 0)
+        second = json.loads((out / "run.json").read_text(encoding="utf-8"))
+        self.assertAlmostEqual(second["spent_eur"], 0.03 * 3, places=6)  # this session: the three plays left
+        self.assertAlmostEqual(second["spent_eur_total"], 0.04 + 0.09, places=6)  # every session
+
+    def test_resume_with_another_model_is_refused(self):
+        import shutil
+        import tempfile
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        out = tmp / "run"
+        out.mkdir()
+        dev = cases.dev_cases()[:2]
+        self._run(out, arm_names=("model",), model="qwen/qwen3.8-flash", cap_eur=0.03, out_dir=out, dev_cases=dev)
+        code = self._run(out, arm_names=("model",), model="qwen/qwen3.8-plus", cap_eur=0.5, resume=out, dev_cases=dev)
+        self.assertEqual(code, 2)
+
+    def test_resume_after_the_leads_code_changed_is_refused(self):
+        """Third review, finding 2: the lead's code is outside the pin; a resume joined plays of two different lead agents."""
+        import shutil
+        import tempfile
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        out = tmp / "run"
+        out.mkdir()
+        dev = cases.dev_cases()[:2]
+        self._run(out, arm_names=("model",), model="qwen/qwen3.8-flash", cap_eur=0.03, out_dir=out, dev_cases=dev)
+        doc = json.loads((out / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(doc["lead_code"]), set(HI_EVAL.LEAD_CODE))
+        changed = {**HI_EVAL.lead_code(), "dclab_rnd/agents/case_agent.py": "0" * 64}
+        with mock.patch.object(HI_EVAL, "lead_code", lambda: changed):
+            code = self._run(out, arm_names=("model",), model="qwen/qwen3.8-flash", cap_eur=0.5, resume=out, dev_cases=dev)
+        self.assertEqual(code, 2)
+
+    def test_a_play_that_raises_stops_the_run_and_keeps_the_spend_of_every_play(self):
+        """Third review, finding 3: an error out of a play left run.json "running" with the old total."""
+        import shutil
+        import tempfile
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        out = tmp / "run"
+        out.mkdir()
+        dev = cases.dev_cases()[:3]
+        real, n = arms.play, {"plays": 0}
+
+        def play(*a, **k):
+            n["plays"] += 1
+            if n["plays"] == 3:
+                raise ValueError("a bug in a play")
+            return real(*a, **k)
+
+        with mock.patch.object(arms, "play", play):
+            code = self._run(out, arm_names=("model",), model="qwen/qwen3.8-flash", cap_eur=0.5, out_dir=out, dev_cases=dev)
+        self.assertEqual(code, 3)
+        doc = json.loads((out / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual(doc["status"], "stopped")
+        self.assertIn("ValueError", doc["stop_reason"])
+        self.assertAlmostEqual(doc["spent_eur_total"], 0.06, places=6)  # two plays of 0.03
+
+    def test_resume_with_other_arms_is_refused(self):
+        import shutil
+        import tempfile
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        out = tmp / "run"
+        out.mkdir()
+        dev = cases.dev_cases()[:2]
+        self._run(out, arm_names=("model",), model="qwen/qwen3.8-flash", cap_eur=0.03, out_dir=out, dev_cases=dev)
+        code = self._run(out, arm_names=("model", "lead"), model="qwen/qwen3.8-flash", cap_eur=0.5, resume=out, dev_cases=dev)
+        self.assertEqual(code, 2)
 
 if __name__ == "__main__":
     unittest.main()

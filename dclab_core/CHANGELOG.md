@@ -4,6 +4,12 @@ The library's version (`pyproject.toml` and `dclab_core.__version__`, kept equal
 installs changes. Each contract keeps its own version (`dclab_core.problem_brief.v1`, ...): a contract's shape changes
 only with its version, and its frozen schema is in `schemas/baseline/`. A host pins the library version it tested.
 
+## 0.174.2 (2026-11-30)
+
+- `kpi_analysis` (Home intelligence G5): when `revenue_chain` has `caution="data_gap"`, its text leads with the caution
+  and names no driver (a gap in the data is not a cause); `data["main_driver"]` is still computed, for a reader that
+  wants it. No contract's shape changed.
+
 ## 0.174.1 (2026-11-24)
 
 - `kpi_analysis` (Home intelligence F1–F3): added `periods` (`E1`) stating both compared windows; added `too_few_rows`

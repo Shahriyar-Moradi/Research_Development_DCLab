@@ -154,3 +154,20 @@ which tests pass, and anything it was unsure about or could not do.
   - `DCLAB_NO_LIVE_MODELS=1 make check-quick`: **6,247 / 6,248** tests across 475 files passed and **5 / 5** E2E flows passed (`upload`, `upload-team`, `no-data`, `synthetic`, `log-file`). The only failure was `test_data_catalog.py` / `dclab_rnd.data_catalog --check` (stale after `dclab_core` `0.174.1` and `sft/out_dev` updates).
   - After `DCLAB_NO_LIVE_MODELS=1 make catalog`: `dclab_rnd.data_catalog --check` (`data catalog is fresh`) and `test_data_catalog`, `test_home_intelligence`, `test_home_intelligence_eval`, `test_prompt_audit`, `test_prompt_gate`, `test_harness_gate` -> **89 / 89 OK**.
   - Zero `teamspace` changes across all commits, `gate_v1.sha256` pinned (`530f8f74...`), and zero `agent_runs/live_tests/*-home-intelligence-dev` folders created. Ready for second review.
+
+## G1-G6 and the third review (2026-11-30, built by Claude at the owner's request)
+
+- **G1:** `gate.ROOT = HERE.parents[2]` (the repository), keys relative to it, `_digest` raises on a missing file,
+  `dclab_core/change.py` covered, `LIVE_TESTS` inside the repository, `pin()` refused after a scored run also without
+  `--replace`. Six `GateRootTests` on the real ROOT, no mocked digest.
+- **G2:** `run(names_seen, names)`: every role request is marked as holding cells when group names were seen before or
+  appear (in any capitals) in the question, case or table text; the analyst also when the evidence holds names.
+- **G3:** `arms._Watched` keeps every role-call error; any error fails the play.
+- **G4:** `PlayBudget`: one remainder across a play's clients and its reader; `spent_eur_total` over every session;
+  resume refused when model, reader model or arms differ.
+- **G5:** a numeric or true/false `date_column` is refused before the call is counted; the data-gap text leads with the
+  caution and names no driver (dclab-core 0.174.2).
+- **G6:** an arm counts distinct case ids; `judge` is incomplete unless lead, tools and roles hold the same 28 ids once.
+- **Third review (3 findings, all fixed):** a refused retry of an empty reply was scored (PlayBudget now raises on
+  `retry_refused`); a resume could join plays of two lead agents (run.json keeps the lead's code digests, `LEAD_CODE`);
+  a crashed session lost its spend (an error out of a play is a failed play; totals written after every play).

@@ -8,6 +8,7 @@ from ``data`` (money rounded to whole units, shares and percent changes rounded 
 from __future__ import annotations
 
 import math
+import re
 from typing import Any, Optional, Sequence
 
 import numpy as np
@@ -216,6 +217,14 @@ def revenue_chain(
     if guest_rows_total > 0:
         text += f" {guest_rows_total} orders have no customer id; buyers and orders per buyer use the rest."
     return {"name": "revenue_chain", "text": text, "data": data}
+
+
+_DRIVER = re.compile(r"; main driver: [^.]*\.")
+
+
+def _without_driver(text: str) -> str:
+    """The revenue chain's words without its "main driver" clause (G5: a data gap is not a cause, so none is named)."""
+    return _DRIVER.sub(".", text)
 
 
 def repeat_rate(
@@ -620,10 +629,11 @@ def run_all(
         if gap_run >= 7:
             rc["data"]["caution"] = "data_gap"
             rc["data"]["longest_empty_run_b"] = gap_run
-            rc["text"] += (
-                f" Caution: the later period has {gap_run} days in a row with no orders, "
-                "so this may be missing data, not a real drop."
-            )
+            # G5: the caution first, and no driver named (a gap is not a cause); data["main_driver"] stays for a reader
+            rc["text"] = (
+                f"Caution: the later period has {gap_run} days in a row with no orders, so the change may be missing "
+                f"data, not a real drop. {_without_driver(rc['text'])}"
+            ).strip()
         raw.append(rc)
         raw.append(repeat_rate(frame, date_column=date_column, customer_column=customer_column, a=a, b=b))
         raw.append(cohort_retention(frame, date_column=date_column, customer_column=customer_column, a=a, b=b))

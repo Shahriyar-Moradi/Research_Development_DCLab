@@ -242,6 +242,116 @@
    "fix": "Include orders_decline.py, kpi_analysis.py, intelligence.py, cited.py, home_intelligence/*.py, and case_intelligence.md in gate.fingerprint() and refuse pin --replace once any *-home-intelligence-dev/scores.jsonl exists",
    "test": "test_a_change_in_the_replica_or_the_analysis_changes_the_fingerprint",
    "impact": ""
+  },
+  {
+   "id": "G-B",
+   "source": "reviewer",
+   "severity": "latent",
+   "defect": "The gate's pin covered no product file",
+   "scenario": "gate.py ROOT = HERE.parents[3] was the folder above the repository: every product file hashed to None, the scored-run guard looked outside the repository, and keys held the repository's folder name",
+   "cause": "ROOT one level too high; _digest returned None for a missing file; the tests mocked _digest",
+   "fix": "ROOT = HERE.parents[2]; keys relative to it; _digest raises on a missing file; change.py covered; pin refused after a scored run also without --replace",
+   "test": "tests/test_home_intelligence_eval.py GateRootTests (six tests on the real ROOT, no mock)"
+  },
+  {
+   "id": "G-A",
+   "source": "reviewer",
+   "severity": "privacy",
+   "defect": "Role requests holding group names were kept whole",
+   "scenario": "after a call with by_columns=category, the case file says 'Sports fell the most'; on the next call all three role requests contained it but were marked request_cells=False",
+   "cause": "only the analyst was marked, and only when this call's evidence held names",
+   "fix": "run(names_seen, names): every role request is marked when names were seen before or appear in the question, case or table text (any capitals)",
+   "test": "tests/test_home_intelligence.py test_after_segment_names_were_shown_every_role_request_is_marked, test_a_group_name_in_other_capitals_marks_the_request"
+  },
+  {
+   "id": "G-D",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "A failed role was hidden by a second tool call",
+   "scenario": "the business role fails on call 1, call 2 succeeds: the play was scored as if nothing failed",
+   "cause": "arms.play read only the last call's reports",
+   "fix": "_Watched keeps every role-call error; any error fails the play",
+   "test": "tests/test_home_intelligence_eval.py test_a_role_failure_on_the_first_call_fails_the_play_even_if_the_second_call_succeeds"
+  },
+  {
+   "id": "G-F",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "The cap held per client, not per play",
+   "scenario": "roles arm, EUR 0.15 a call, cap 0.50: one play spent EUR 1.20",
+   "cause": "each client got the whole remainder",
+   "fix": "PlayBudget: one remainder across a play's clients and its reader; nothing left refuses the request",
+   "test": "tests/test_home_intelligence_eval.py test_a_play_cannot_spend_past_what_is_left_across_its_clients"
+  },
+  {
+   "id": "G-C",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "Resume could mix models and lost the spend",
+   "scenario": "--resume with another --model was accepted; spend recorded EUR 0.25 when 0.38 was spent",
+   "cause": "run.json kept only the session's spend and no check of the settings",
+   "fix": "spent_eur_total over every session; resume refused when model, reader model or arms differ",
+   "test": "tests/test_home_intelligence_eval.py test_resume_keeps_the_total_spend_of_every_session, test_resume_with_another_model_is_refused, test_resume_with_other_arms_is_refused"
+  },
+  {
+   "id": "G-E",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "A number column passed as the date",
+   "scenario": "date_column=cost gave dates in 1969 and used one of the case's calls",
+   "cause": "only the value column's type was checked",
+   "fix": "a numeric or true/false date column is refused before the call is counted",
+   "test": "tests/test_home_intelligence.py test_a_number_column_is_refused_as_the_date"
+  },
+  {
+   "id": "G-G",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "The gate counted rows, not cases",
+   "scenario": "14 cases each scored twice counted as 28: winner roles",
+   "cause": "summary counted rows",
+   "fix": "an arm counts distinct case ids; judge is incomplete unless lead, tools and roles hold the same 28 ids once",
+   "test": "tests/test_home_intelligence_eval.py test_the_same_case_scored_twice_counts_once, test_arms_with_different_case_ids_get_no_verdict"
+  },
+  {
+   "id": "G-8",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "The data-gap text named a driver first",
+   "scenario": "'main driver: orders per buyer. Caution: ... missing data'",
+   "cause": "the caution was appended after the driver",
+   "fix": "the caution leads and no driver is named; data['main_driver'] stays (dclab-core 0.174.2)",
+   "test": "tests/test_kpi_analysis.py test_a_data_gap_text_leads_with_the_caution_and_names_no_driver"
+  },
+  {
+   "id": "T1",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "A refused retry of an empty reply was scored",
+   "scenario": "model arm near the end of a session: the thinking used the whole limit, the gateway's 4x retry was refused by the budget, and the empty first answer was scored as wrong",
+   "cause": "the gateway returns the first answer with retry_refused instead of raising",
+   "fix": "PlayBudget raises on retry_refused, so the play fails and is never scored",
+   "test": "tests/test_home_intelligence_eval.py test_a_refused_retry_of_an_empty_reply_fails_the_play_and_is_never_scored"
+  },
+  {
+   "id": "T2",
+   "source": "reviewer",
+   "severity": "latent",
+   "defect": "A resume could join plays of two lead agents",
+   "scenario": "the lead's code (case_agent.py and its prompts) is outside the pin while other sessions edit it",
+   "cause": "the pin covers the harness and analyses, not the lead",
+   "fix": "run.json keeps the lead's code digests; a resume with any changed is refused",
+   "test": "tests/test_home_intelligence_eval.py test_resume_after_the_leads_code_changed_is_refused"
+  },
+  {
+   "id": "T3",
+   "source": "reviewer",
+   "severity": "gap",
+   "defect": "A crashed session lost its spend from the run's total",
+   "scenario": "an error out of a play left run.json running with the old total",
+   "cause": "the totals were written only at a stop",
+   "fix": "an error in a play is a failed play with its spend; the totals are written after every scored play",
+   "test": "tests/test_home_intelligence_eval.py test_a_play_that_raises_stops_the_run_and_keeps_the_spend_of_every_play"
   }
  ],
  "measurements": [
@@ -266,13 +376,26 @@
    "limits": [
     "scripted transports only; no live model run executed"
    ]
+  },
+  {
+   "name": "Home intelligence tests after G1-G6 and the third review's fixes",
+   "gate": "every unit, privacy, capture, safety and pin test passes offline, on files and PostgreSQL",
+   "fixed_before_run": true,
+   "result": "test_home_intelligence, test_home_intelligence_eval, test_kpi_analysis, test_orders_decline, test_case_agent, test_core_contracts pass; gate pinned again",
+   "verdict": "pass",
+   "cost_eur": 0.0,
+   "limits": [
+    "scripted transports only before the live run"
+   ]
   }
  ],
  "outcome": "T1-T7 and all 18 review fixes F1-F9 built and verified offline with scripted transports; flag DCLAB_HOME_INTELLIGENCE stays off and no live run executed pending second review.",
  "lessons": [
   "In tests that clear DCLAB_NO_LIVE_MODELS, always pass transport= directly to Gateway(...) because default arguments bind at class definition time.",
   "Reuse data_tools.plan_of and state.group_names for every tool that groups a user table so personal and identifier guardrails never diverge.",
-  "Pin every file that affects evaluation inputs or outputs (replica, analysis, validator, prompt, harness) and refuse re-pinning once scores exist."
+  "Pin every file that affects evaluation inputs or outputs (replica, analysis, validator, prompt, harness) and refuse re-pinning once scores exist.",
+  "A test that mocks the thing it guards (the digest) proves nothing: G1 passed its tests while pinning no file.",
+  "A gateway that swallows a refusal to stay friendly hides damage from a scorer: read what a refusal returns, not only whether it raises."
  ],
  "risks": [
   "Roles run sequentially in v1, which may add latency during live comparison.",
