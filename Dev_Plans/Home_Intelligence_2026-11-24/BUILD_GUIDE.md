@@ -4,6 +4,8 @@ Plan of 2026-11-24. It improves the owner's two documents
 (`DCLab_01_Home_Multi_Agent_Architecture_EN.md`, `DCLab_02_All_Agent_Data_and_Fine_Tuning_EN.md`) and turns them into
 small tasks that a smaller AI model can build one at a time.
 
+The [Home specialist collaboration plan](HOME_SPECIALIST_COLLABORATION.md) continues this work with Lead-owned assignments, shared case state, checked code execution, and training from verified handoffs.
+
 **Who does what (the owner's decisions, 2026-11-24):**
 - After approval, Claude (this session) only saves this guide and the reviewed documents in the repository and pushes
   them (task T0).
