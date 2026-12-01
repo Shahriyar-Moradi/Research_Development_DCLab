@@ -5,7 +5,8 @@ scripts, and a run record (``runs.py``) names the recipe and its hash. Changing 
 (``round1b``), never an edit.
 
 Machines: ``this_mac`` (Apple M1, 8 GB: the classifiers, every check and the evaluation through the gateway) and
-``m1_max`` (Apple M1 Max, 64 GB, the owner's: MLX LoRA for the language models, PyTorch MPS for GLiNER2). The bases are
+``m1_max`` (Apple M1 Max, 64 GB, the owner's: MLX LoRA for the language models; GLiNER2 on its CPU, since gliner2 2.1.0
+has no Apple GPU path). The bases are
 open weights under Apache-2.0 (their model cards, read 2026-12-01; ``setup_m1max.sh`` reads each LICENSE file again and
 records the exact revision it downloaded in ``bases.lock.json``: a later setup that resolves another revision stops).
 
@@ -84,7 +85,7 @@ RECIPES: tuple[Recipe, ...] = (
         evaluate=[{"step": "dev beside today's router", "how": "accuracy and macro recall per routing point on the export's dev files"},
                   {"step": "the frozen exam", "how": "m7_routing has no frozen exam yet: its sealed partition is read once by the gate"},
                   {"step": "the route test", "how": "make journeys SPLIT=dev with the tuned router in shadow"}],
-        expected={"hours": "1 to 3", "memory_gb": 12, "disk_gb": 2},
+        expected={"hours": "2 to 6 (gliner2 2.1.0 trains on the CPU: it has no Apple GPU path)", "memory_gb": 16, "disk_gb": 2},
         gate="routing",
         settings={"use_lora": True, "lora_r": 16, "num_epochs": 3, "batch_size": 8, "encoder_lr": 1e-5, "task_lr": 5e-4, "seed": 42},
         limits=("most routing labels are silver (a model's) or written requests: a high dev score can be agreement with Claude",)),

@@ -166,12 +166,12 @@ class Cleaner:
                         "groups": set(), "texts": set()}
         self.exam_keys, self.exam_contents = exam["keys"], exam["contents"]
         self.exam_groups, self.exam_texts = exam["groups"], exam["texts"]
-        self.keys: set[str] = set()
+        self.keys: dict[str, str] = {}  # a sealed row's key -> the set folder that sealed it
         self.held: dict[str, dict[str, set[str]]] = {s: {"contents": set(), "groups": set(), "texts": set()} for s in ("sealed", "dev")}
         for path in paths:
             for name in ("sealed.jsonl", "sealed.pending.jsonl"):
                 for row in _rows(path / name):
-                    self.keys.add(exams.row_key(row))
+                    self.keys.setdefault(exams.row_key(row), str(path))
                     self._hold("sealed", row)
             for row in _rows(path / "dev.jsonl"):
                 self._hold("dev", row)
@@ -184,16 +184,20 @@ class Cleaner:
         if t:
             held["texts"].add(t)
 
-    def blocked(self, row: dict[str, Any]) -> Optional[str]:
+    def blocked(self, row: dict[str, Any], here: Optional[Path] = None) -> Optional[str]:
+        """The same raw row in train or dev and in a frozen exam, or in this set's own sealed split: the set's split is
+        broken, so it is blocked. (In another set's sealed split: ``drop`` takes it out and names it.)"""
         key = exams.row_key(row)
         if key in self.exam_keys:
             return f"the same raw row as a frozen exam's ({self.exam_keys[key]})"
-        if key in self.keys:
+        if key in self.keys and (here is None or self.keys[key] == str(here)):
             return "the same raw row as a sealed row"
         return None
 
     def drop(self, row: dict[str, Any], split: str) -> Optional[str]:
         content, group, t = exams.content_hash(row), group_key(row), text_key(row)
+        if exams.row_key(row) in self.keys:  # another set of the type sealed the same raw row: a store split conflict, said in the report
+            return "the same raw row as another set's sealed row (a store split conflict)"
         if content in self.exam_contents:
             return "identical to a frozen exam's row"
         if t and t in self.exam_texts:
@@ -227,7 +231,7 @@ def check_set(model_type: str, folder: str, version: str, path: Path, guard: Any
     for split in ("train", "dev"):
         for row in _rows(path / f"{split}.jsonl", limit):
             doc["rows"][split] += 1
-            why = cleaner.blocked(row)
+            why = cleaner.blocked(row, path)
             if why:
                 doc["blocked_rows"] += 1
                 if len(doc["examples_of_problems"]) < 5:

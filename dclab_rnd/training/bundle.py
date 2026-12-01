@@ -141,7 +141,7 @@ rows = sum(1 for _ in open(data / "train.jsonl", encoding="utf-8"))
 # mlx-lm counts iters in micro-batches (an optimizer step every grad_accumulation of them): one epoch is rows / batch_size iters
 iters = int(s.get("iters") or math.ceil(rows * float(s.get("epochs", 1)) / int(s["batch_size"])))
 if smoke:
-    iters, s["max_seq_length"] = 20, min(int(s["max_seq_length"]), 1024)
+    iters, s["max_seq_length"] = 20, min(int(s["max_seq_length"]), 2048)
 stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 out = here / "runs" / (recipe_name + ("__no_providers" if no_providers else "")) / stamp
 out.mkdir(parents=True, exist_ok=False)
@@ -151,6 +151,35 @@ config = {"model": lock.get(base_repo, {}).get("path", base_repo), "train": True
           "grad_checkpoint": True, "seed": int(s.get("seed", 0)), "steps_per_report": 10, "steps_per_eval": max(50, iters // 20),
           "val_batches": 25, "save_every": max(100, iters // 10), "grad_accumulation_steps": int(s.get("grad_accumulation", 1)),
           "lora_parameters": {"rank": int(s["lora_rank"]), "scale": 20.0, "dropout": 0.0}}
+# every example must fit max_seq_length in the base's own tokens: mlx-lm cuts a longer one, and with mask_prompt a cut
+# before the answer leaves nothing to learn (loss 0/0 = nan, which then spoils the weights; seen in the 2026-12-01 dry run)
+from transformers import AutoTokenizer
+tok = AutoTokenizer.from_pretrained(config["model"])
+fitted = out / "data"
+fitted.mkdir()
+fit = {}
+for name in ("train", "valid"):
+    kept = too_long = unreadable = 0
+    with open(data / f"{name}.jsonl", encoding="utf-8") as src, open(fitted / f"{name}.jsonl", "w", encoding="utf-8") as dst:
+        for line in src:
+            ex = json.loads(line)
+            try:
+                text = tok.apply_chat_template(ex["messages"], tools=ex.get("tools") or None, tokenize=False)
+                n = len(tok(text, add_special_tokens=False)["input_ids"])
+            except Exception:
+                unreadable += 1
+                continue
+            if n > config["max_seq_length"]:
+                too_long += 1
+                continue
+            dst.write(line)
+            kept += 1
+    fit[name] = {"kept": kept, "too_long": too_long, "unreadable": unreadable}
+if not fit["train"]["kept"] or not fit["valid"]["kept"]:
+    sys.exit(f"nothing fits {config['max_seq_length']} tokens: {fit}")
+config["data"] = str(fitted)
+if not s.get("iters") and not smoke:
+    config["iters"] = iters = int(math.ceil(fit["train"]["kept"] * float(s.get("epochs", 1)) / int(s["batch_size"])))
 import yaml
 (out / "config.yaml").write_text(yaml.safe_dump(config, sort_keys=True))
 manifest = json.loads((data / "MANIFEST.json").read_text())
@@ -160,7 +189,7 @@ record = {"round": "round1", "recipe": recipe_name, "recipe_hash": recipe["hash"
           "data_manifest_sha256": __import__("hashlib").sha256((data / "MANIFEST.json").read_bytes()).hexdigest(),
           "train_rows": rows, "config": config, "machine": {"platform": platform.platform(), "memory_bytes": int(subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True, text=True).stdout or 0),
           "chip": subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip()},
-          "started": stamp, "manifest_examples": manifest.get("examples")}
+          "started": stamp, "manifest_examples": manifest.get("examples"), "fitted_to_context": fit}
 (out / "run.json").write_text(json.dumps(record, indent=1) + "\n")
 t0 = time.monotonic()
 with open(out / "train.log", "w", encoding="utf-8") as log:
@@ -170,10 +199,14 @@ text = re.sub(r"\x1b\[[0-9;]*m", "", (out / "train.log").read_text(encoding="utf
 record["wall_seconds"] = round(time.monotonic() - t0, 1)
 record["exit_code"] = code
 # mlx-lm 0.32 prints a table ("  10    1.393 ▼ ..." and "  20    val 3.032 ..."); older versions "Iter 10: Train loss 1.393"
-record["train_loss"] = [[int(i), float(v)] for i, v in re.findall(r"(?m)^\s*(\d+)\s+([0-9.]+)\s+[▲▼=]", text)] or \
-    [[int(i), float(v)] for i, v in re.findall(r"Iter (\d+): Train loss ([0-9.]+)", text)]
-record["val_loss"] = [[int(i), float(v)] for i, v in re.findall(r"(?m)^\s*(\d+)\s+val\s+([0-9.]+)", text)] or \
-    [[int(i), float(v)] for i, v in re.findall(r"Iter (\d+): Val loss ([0-9.]+)", text)]
+NUM = r"([0-9.]+|nan|inf)"
+record["train_loss"] = [[int(i), float(v)] for i, v in re.findall(r"(?m)^\s*(\d+)\s+" + NUM + r"\s+[▲▼=]", text)] or \
+    [[int(i), float(v)] for i, v in re.findall(r"Iter (\d+): Train loss " + NUM, text)]
+record["val_loss"] = [[int(i), float(v)] for i, v in re.findall(r"(?m)^\s*(\d+)\s+val\s+" + NUM, text)] or \
+    [[int(i), float(v)] for i, v in re.findall(r"Iter (\d+): Val loss " + NUM, text)]
+if any(v != v or v in (float("inf"),) for _, v in record["train_loss"] + record["val_loss"]):
+    record["failed"] = "a loss was nan or inf: the adapter is not used"
+    code = code or 3
 record["peak_memory_gb"] = round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1e9, 2)  # bytes on macOS
 (out / "run.json").write_text(json.dumps(record, indent=1) + "\n")
 print(json.dumps({k: record[k] for k in ("recipe", "providers", "exit_code", "wall_seconds", "peak_memory_gb")}), str(out))
@@ -224,7 +257,7 @@ out = here / "runs" / ("routing_gliner" + ("" if providers else "__no_providers"
 out.mkdir(parents=True, exist_ok=False)
 s = dict(recipe["settings"])
 if smoke:
-    s.update(num_epochs=1, max_train_samples=100, max_eval_samples=50)
+    s.update(num_epochs=1, max_train_samples=100, max_eval_samples=50, batch_size=2)  # an 8 GB machine was killed at batch 8 (2026-12-01)
 lock = json.loads((here / "bases.lock.json").read_text()) if (here / "bases.lock.json").exists() else {}
 base = lock.get(recipe["base"]["repo"], {}).get("path", recipe["base"]["repo"])
 record = {"round": "round1", "recipe": "routing_gliner", "recipe_hash": recipe["hash"], "base": recipe["base"]["repo"],
@@ -278,7 +311,7 @@ students sit the fresh sealed sets (each candidate its own seed block, generated
 2. A smoke run of each (minutes): `bash scripts/train_mlx.sh decision_llm --smoke`, then `workflow_llm --smoke`,
    `solver_llm --smoke`, and `bash scripts/train_routing_gliner.sh --smoke`.
 3. The real runs, in this order (each also with `--no-providers`, except decision_llm, whose rows code made):
-   - `bash scripts/train_routing_gliner.sh` (1 to 3 hours)
+   - `bash scripts/train_routing_gliner.sh` (2 to 6 hours: gliner2 2.1.0 trains on the CPU, it has no Apple GPU path)
    - `bash scripts/train_mlx.sh decision_llm` (4 to 8 hours)
    - `bash scripts/train_mlx.sh workflow_llm` (8 to 14 hours)
    - `bash scripts/train_mlx.sh solver_llm` (2 to 4 hours)

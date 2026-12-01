@@ -81,7 +81,7 @@ def kept_rows(layout: Layout, model_type: str, folder: str, path: Path, guard: A
     cleaner = cleaner or check.Cleaner(path, guard)
     for split in ("train", "dev"):
         for row in check._rows(path / f"{split}.jsonl"):
-            why = cleaner.blocked(row) or cleaner.drop(row, split)
+            why = cleaner.blocked(row, path) or cleaner.drop(row, split)
             if why:
                 counts[f"{split}: {why}"] += 1
                 continue
@@ -113,13 +113,61 @@ def _finish(out: Path, doc: dict[str, Any]) -> dict[str, Any]:
     return doc
 
 
-def per_turn(line: dict[str, Any]) -> list[dict[str, Any]]:
-    """One example per assistant turn: the conversation up to and including that turn. ``mlx_lm.lora --mask-prompt``
-    computes the loss on an example's last message only, so this is how every assistant turn is learned (not only the
-    final one), each with the turns before it as its context."""
+# Each example must fit the recipe's context (3 characters a token, a safe side for code and JSON) and a long trajectory
+# gives a few of its turns, not hundreds (2026-12-01: 20 m5 trajectories split at every turn gave 2,833 examples up to
+# 845 KB each, far past a 16K-token window; the whole m5 export would have been about 10 GB).
+LIMITS = {"m4_workflow_llm": {"chars": 8192 * 3, "turns": None}, "m5_solver_llm": {"chars": 16384 * 3, "turns": 8}}
+
+
+def _size(x: Any) -> int:
+    return len(json.dumps(x, ensure_ascii=False, default=str))
+
+
+def per_turn(line: dict[str, Any], chars: Optional[int] = None, turns: Optional[int] = None, counts: Optional[Counter] = None) -> list[dict[str, Any]]:
+    """One example per assistant turn: the problem (the system message and the first user message) and as many of the
+    turns just before it as fit ``chars``, ending at that turn. ``mlx_lm.lora --mask-prompt`` computes the loss on an
+    example's last message only, so this is how every assistant turn is learned, each with its nearest context. With
+    ``turns``, at most that many turns of one row, spread evenly and always the last. A turn that does not fit with its
+    problem is left out and counted; the store keeps every row whole (this is the training file only)."""
+    counts = counts if counts is not None else Counter()
     messages = line.get("messages") or []
     cuts = [i for i, m in enumerate(messages) if isinstance(m, dict) and m.get("role") == "assistant"]
-    return [{**line, "messages": messages[: i + 1]} for i in cuts] or [line]
+    if not cuts:
+        counts["rows with no assistant turn to learn"] += 1
+        return []
+    if turns is not None and len(cuts) > turns:
+        step = (len(cuts) - 1) / (turns - 1) if turns > 1 else 0
+        picked = sorted({cuts[round(k * step)] for k in range(turns)} | {cuts[-1]})
+        counts["turns left out of long rows (at most %d a row)" % turns] += len(cuts) - len(picked)
+        cuts = picked
+    first_user = next((i for i, m in enumerate(messages) if isinstance(m, dict) and m.get("role") == "user"), None)
+    anchors = [i for i in (0 if messages and messages[0].get("role") == "system" else None, first_user) if i is not None]
+    out = []
+    for cut in cuts:
+        keep = [i for i in anchors if i < cut]
+        if chars is None:
+            body = list(range(cut + 1))
+        else:
+            budget = chars - _size(line.get("tools") or []) - sum(_size(messages[i]) for i in keep) - _size(messages[cut])
+            if budget < 0:
+                counts["turns too long for the context even alone"] += 1
+                continue
+            body = [cut]
+            for i in range(cut - 1, -1, -1):
+                if i in keep:
+                    continue
+                cost = _size(messages[i])
+                if cost > budget:
+                    counts["examples whose earliest turns were left out to fit the context"] += 1
+                    break
+                budget -= cost
+                body.insert(0, i)
+            body = sorted(set(keep) | set(body))
+        if len(body) < 2 or body[-1] != cut:  # mask_prompt needs a prompt before the turn it learns
+            counts["assistant turns with nothing before them"] += 1
+            continue
+        out.append({**line, "messages": [messages[i] for i in body]})
+    return out
 
 
 def export_llm(model_type: str, out: Path, layout: Optional[Layout] = None, *, providers: bool = True,
@@ -138,6 +186,7 @@ def export_llm(model_type: str, out: Path, layout: Optional[Layout] = None, *, p
     kept: dict[str, Counter] = defaultdict(Counter)
     by_source: Counter = Counter()
     examples: Counter = Counter()
+    windows: Counter = Counter()
     longest = 0
     try:
         for folder, version, path in _sets(layout, model_type, verdicts):
@@ -148,7 +197,8 @@ def export_llm(model_type: str, out: Path, layout: Optional[Layout] = None, *, p
                 if line is None:
                     dropped[f"{split}: {why}"] += 1
                     continue
-                for n, example in enumerate(per_turn(line) if turns else [line]):
+                limits = LIMITS.get(model_type, {})
+                for n, example in enumerate(per_turn(line, limits.get("chars"), limits.get("turns"), windows) if turns else [line]):
                     text = json.dumps(example, ensure_ascii=False, default=str)
                     longest = max(longest, len(text))
                     handles[split].write(text + "\n")
@@ -161,7 +211,7 @@ def export_llm(model_type: str, out: Path, layout: Optional[Layout] = None, *, p
         for h in [*handles.values(), *metas.values()]:
             h.close()
     return _finish(out, {"model_type": model_type, "kind": "llm", "providers": providers, "per_turn": turns, "limit": limit,
-                         "examples": dict(examples), "sets": {k: dict(v) for k, v in sorted(kept.items())},
+                         "examples": dict(examples), "windows": dict(windows), "limits": LIMITS.get(model_type), "sets": {k: dict(v) for k, v in sorted(kept.items())},
                          "by_source": dict(by_source), "dropped": dict(dropped), "longest_line_chars": longest,
                          "shape": "tools + messages, reasoning_content on assistant turns with recorded thinking (store.export_chat)",
                          "weight_applied": "a train row of weight w < 1 is kept with probability w, seeded by its id (sampled())",

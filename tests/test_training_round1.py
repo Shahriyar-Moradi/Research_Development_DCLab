@@ -73,6 +73,28 @@ class ExportTests(Base):
         self.assertTrue((self.root / "out" / "valid.jsonl").is_file())  # the name mlx_lm.lora reads
         self.assertIn("train.jsonl", doc["files"])
 
+    def test_a_long_trajectory_gives_a_few_turns_each_fitting_the_context(self):
+        from collections import Counter
+
+        msgs = [{"role": "system", "content": "s"}, {"role": "user", "content": "the problem"}]
+        for i in range(40):
+            msgs += [{"role": "assistant", "content": f"step {i}"}, {"role": "tool", "content": "x" * 300}]
+        counts = Counter()
+        out = E.per_turn({"messages": msgs, "tools": []}, chars=1200, turns=5, counts=counts)
+        self.assertEqual(len(out), 5)
+        self.assertEqual(out[-1]["messages"][-1]["content"], "step 39")  # the last turn is always one of them
+        self.assertTrue(all(len(json.dumps(x)) <= 1400 for x in out))
+        self.assertTrue(all(x["messages"][:2] == msgs[:2] for x in out))  # every example keeps the problem
+        self.assertEqual(counts["turns left out of long rows (at most 5 a row)"], 35)
+
+    def test_an_example_always_has_a_prompt_before_the_turn_it_learns(self):
+        from collections import Counter
+
+        counts = Counter()
+        self.assertEqual(E.per_turn({"messages": [{"role": "assistant", "content": "alone"}]}, counts=counts), [])
+        self.assertEqual(E.per_turn({"messages": [{"role": "user", "content": "no answer"}]}, counts=counts), [])
+        self.assertEqual(counts, Counter({"assistant turns with nothing before them": 1, "rows with no assistant turn to learn": 1}))
+
     def test_the_ablation_leaves_the_providers_rows_out_and_counts_them(self):
         self._chat_set()
         with mock.patch("dclab_rnd.store.provider_outputs.may_train", return_value=True):

@@ -156,6 +156,15 @@ class CheckTests(unittest.TestCase):
         by = {s["set"]: s for s in self._run()["sets"]}
         self.assertEqual(by["understand_problem"]["dropped"], {"train: the same words as a sealed row": 1})
 
+    def test_the_same_raw_row_sealed_by_another_set_is_dropped_and_named_not_blocking(self):
+        write(self.layout.sets("m3_ml_decisions", "other", "v1"), {"sealed": [decision(5, group="table:s")]})
+        rows = [decision(i, "yes" if i % 2 else "no", group=f"table:{i}") for i in range(60, 120)] + [decision(5, group="table:t")]
+        write(self.layout.sets("m3_ml_decisions", "data.more_rows", "v1"), {"train": rows})
+        report = self._run()
+        by = {s["set"]: s for s in report["sets"]}
+        self.assertTrue(report["passed"])
+        self.assertEqual(by["data.more_rows"]["dropped"], {"train: the same raw row as another set's sealed row (a store split conflict)": 1})
+
     def test_a_row_with_a_frozen_exams_words_is_dropped_wherever_it_sits(self):
         exam = {"keys": {}, "contents": {}, "groups": set(), "texts": {check.text_key(chat(1, "the exam's own question words"))}}
         cleaner = check.Cleaner([], None, exam)
