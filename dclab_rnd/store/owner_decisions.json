@@ -7,8 +7,24 @@
     "replaces": "the rule of 2026-10-21: a provider model's outputs (Claude, GPT) are evaluation only, not for training, until the provider's terms are checked",
     "kept": "silver weight (0.5), in folders of their own (m5_solver_llm/trajectories/silver_frontier, m5_solver_llm/dclab_code_preferences), each example's provenance naming its source, so one change takes them out again",
     "check_before_use": "the provider's terms on training other models with its outputs, before a fine-tune uses these sets",
-    "rights_reviewed": false,
-    "on_hold": {"decided": "2026-11-18", "by": "owner", "said": "i want all of my training data ... not to use until i get right to, but now i want make all my data prepare and have them all", "means": "every provider output is kept and prepared in its sets; every training export refuses it until rights_reviewed is true"}
+    "rights_reviewed": true,
+    "on_hold": {
+      "decided": "2026-11-18",
+      "by": "owner",
+      "said": "i want all of my training data ... not to use until i get right to, but now i want make all my data prepare and have them all",
+      "means": "every provider output is kept and prepared in its sets; every training export refuses it until rights_reviewed is true",
+      "lifted": "2026-11-30 by the owner's rights review (rights_review above)"
+    },
+    "weight": 0.5,
+    "rights_review": {
+      "decided": "2026-11-30",
+      "by": "owner",
+      "said": "Rights are reviewed",
+      "asked": "Claude's outputs are still held from training (rights_reviewed is false). Keep the hold for tomorrow's training? (answer: Rights are reviewed)",
+      "means": "every provider output kept in the sets (Claude's labels, answers and thinking, and the written people and requests) may enter training runs and exports again, at silver weight 0.5, apart and tagged by source",
+      "warned": "Anthropic's commercial terms restrict using outputs to develop models that compete with its services; the session is not a lawyer and could not judge whether DCLab's models compete. Round 1 reports every model trained with and without these rows (training_gate_v1 ablation).",
+      "undo": "set rights_reviewed to false here: every export and trainer holds the rows again with no code change (store/provider_outputs.may_train)"
+    }
   },
   "openrouter_qwen": {
     "for_training": true,
@@ -20,6 +36,13 @@
     "covers": "the outputs and the reasoning of a Qwen model served through OpenRouter (qwen/qwen3.8-flash first): stored, and used for training at full weight",
     "kept": "apart by answerer: the lake's bronze/answers/qwen3.8-flash/ and the store's own folders (trajectories/openrouter_qwen, reasoning/openrouter_qwen, reasoning/final_turn_openrouter_qwen), never mixed into Claude's silver or DCLab's clean sets, so one change takes them out again",
     "check_before_use": "the Qwen model's licence (its open-weights licence and OpenRouter's terms) is checked before any fine-tune uses these sets (docs/guides/TRAINING_DATA_FACTORY_PLAN.md: a source class and licence check before any fine-tune)",
-    "not_changed": "Claude's outputs: evaluation only in the lake, silver in the store (provider_outputs above)"
+    "not_changed": "Claude's outputs: evaluation only in the lake, silver in the store (provider_outputs above)",
+    "licence_check": {
+      "checked": "2026-12-01",
+      "by": "session (web search, secondary sources; the model card's LICENSE file was not opened)",
+      "found": "qwen/qwen3.8-flash on OpenRouter is a hosted API served by Alibaba Cloud Int.; its open weights (Qwen3.8-Flash-Next, 2026-08-26) are under the Qwen Community License 1.0, not Apache-2.0. The hosted route is governed by Alibaba Cloud's and OpenRouter's terms, not verified.",
+      "status": "open: read the Qwen Community License 1.0 and Alibaba Cloud's model-service terms for training use before round 1 uses these rows; the owner's 2026-11-11 yes stands until then",
+      "bases": "the round-1 training bases (Qwen3.5-4B and its family) are Apache-2.0 per their model cards; setup_m1max.sh checks the LICENSE file of each base it downloads"
+    }
   }
 }

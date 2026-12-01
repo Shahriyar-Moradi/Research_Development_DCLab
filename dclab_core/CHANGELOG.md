@@ -4,6 +4,14 @@ The library's version (`pyproject.toml` and `dclab_core.__version__`, kept equal
 installs changes. Each contract keeps its own version (`dclab_core.problem_brief.v1`, ...): a contract's shape changes
 only with its version, and its frozen schema is in `schemas/baseline/`. A host pins the library version it tested.
 
+## 0.175.0 (2026-12-01)
+
+- `rights` (Training Round 1, lean D1 of the training-data factory): `SourceRights` v1, a training source's class
+  (`synthetic`, `first_party`, `public`, `customer`, `human_labelled`, `commercial_model`, `open_weights_model`), licence,
+  allowed use (`train`, `evaluate`, `restricted`, `excluded`), weight and any check still owed; a source with an unknown
+  licence cannot be used to train (validator), and `trainable()` is the one test an export asks. New contract; no
+  existing contract changed.
+
 ## 0.174.2 (2026-11-30)
 
 - `kpi_analysis` (Home intelligence G5): when `revenue_chain` has `caution="data_gap"`, its text leads with the caution

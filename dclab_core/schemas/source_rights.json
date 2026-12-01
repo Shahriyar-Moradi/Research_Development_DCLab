@@ -1,0 +1,86 @@
+{
+  "$id": "https://dclab.dev/schemas/dclab_core.source_rights.v1.json",
+  "additionalProperties": false,
+  "properties": {
+    "licence": {
+      "description": "an SPDX id, a named licence or terms, or 'unknown'",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Licence",
+      "type": "string"
+    },
+    "open_check": {
+      "anyOf": [
+        {
+          "maxLength": 600,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "a check still owed before a fine-tune relies on it",
+      "title": "Open Check"
+    },
+    "reason": {
+      "default": "",
+      "maxLength": 600,
+      "title": "Reason",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "dclab_core.source_rights.v1",
+      "default": "dclab_core.source_rights.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source": {
+      "description": "the source's name: a writer, an origin or a set",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    },
+    "source_class": {
+      "enum": [
+        "synthetic",
+        "first_party",
+        "public",
+        "customer",
+        "human_labelled",
+        "commercial_model",
+        "open_weights_model"
+      ],
+      "title": "Source Class",
+      "type": "string"
+    },
+    "use": {
+      "enum": [
+        "train",
+        "evaluate",
+        "restricted",
+        "excluded"
+      ],
+      "title": "Use",
+      "type": "string"
+    },
+    "weight": {
+      "default": 1.0,
+      "description": "the example weight a trainer gives these rows",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Weight",
+      "type": "number"
+    }
+  },
+  "required": [
+    "schema_version",
+    "source",
+    "source_class",
+    "licence",
+    "use"
+  ],
+  "title": "SourceRights",
+  "type": "object"
+}

@@ -75,12 +75,24 @@ class ProviderOutputsTest(unittest.TestCase):
         self.assertEqual(P.answerer_name("qwen2.5-coder:1.5b"), "qwen2.5-coder-1.5b")
         self.assertEqual(P.answerer_name(""), "unknown-model")
 
-    def test_the_owners_hold_of_2026_11_18_keeps_provider_outputs_out_of_training(self):
+    def test_the_owners_rights_review_of_2026_11_30_lets_provider_outputs_train_at_silver_weight(self):
         from dclab_rnd.store import provider_outputs as P
 
         self.assertTrue(P.for_training())  # kept and prepared in the sets
-        self.assertFalse(P.rights_reviewed())  # the owner has not recorded the review yet
-        self.assertFalse(P.may_train())  # so no training export uses them
+        self.assertTrue(P.rights_reviewed())  # the owner recorded the review (2026-11-30: "Rights are reviewed")
+        self.assertTrue(P.may_train())
+        self.assertEqual(P.weight(), 0.5)  # still silver, apart by source
+        review = P._decision(None, P.PROVIDER_OUTPUTS)["rights_review"]
+        self.assertEqual(review["said"], "Rights are reviewed")
+        self.assertIn("undo", review)
+
+    def test_setting_the_review_back_to_false_holds_the_rows_again(self):
+        from dclab_rnd.store import provider_outputs as P
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "owner_decisions.json"
+            path.write_text(json.dumps({"provider_outputs": {"for_training": True, "rights_reviewed": False}}), encoding="utf-8")
+            self.assertFalse(P.may_train(path))
 
 
 if __name__ == "__main__":

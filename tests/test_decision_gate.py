@@ -4,6 +4,7 @@ committed fingerprint, and once under any gate version; a gate version keeps its
 card's is refused; every lower bound is drawn by table group."""
 
 import json
+import os
 import random
 import sys
 import tempfile
@@ -242,6 +243,74 @@ class RunTest(unittest.TestCase):
         (self.models / "column.is_identifier.json").write_text(json.dumps(card))
         with self.assertRaises(ValueError):
             self.judge()
+
+    def test_any_answerer_may_sit_the_sealed_set_once_named_in_its_record(self):  # Training Round 1 (2026-12-01)
+        rows = [json.loads(x) for x in (self.generated / "decisions" / "column.is_identifier" / "sealed.jsonl").read_text().splitlines()]
+        truth = {json.dumps(r["state"], sort_keys=True): r["label"]["value"] for r in rows}
+
+        class Tuned:  # a fine-tuned model that knows every sealed answer (only to see the record's shape)
+            name, version, errors = "llm:dclab-decisions-r1", "prompt123", 2
+
+            def answer(self, point, state, options):
+                from dclab_core.ledger import Answer
+
+                return Answer(by="model_role", answerer="llm:dclab-decisions-r1@prompt123", value=truth[json.dumps(state, sort_keys=True)])
+
+        path = run.judge("column.is_identifier", self.generated, Path(self.tmp.name) / "no-models", self.results, answerer=Tuned(),
+                         about={"family": "language_model", "trained_set": "export r1"})
+        doc = json.loads(path.read_text())
+        self.assertEqual((doc["model"]["name"], doc["model"]["family"], doc["model"]["trained_set"]),
+                         ("llm:dclab-decisions-r1", "language_model", "export r1"))
+        self.assertEqual(doc["model_errors"], 2)
+        self.assertEqual(doc["result"], "pass")
+        with self.assertRaises(ValueError):  # spent for every answerer, as for a classifier
+            self.judge()
+
+    def test_round1_is_a_fresh_generation_on_seeds_no_earlier_set_drew(self):
+        self.assertIn("round1", run.SETS)
+        self.assertEqual(run.ROUND1_GEN[run.ROUND1_GEN.index("--first") + 1], "1000")
+
+    def test_every_round1_candidate_has_its_own_seed_block_and_only_its_answerer_may_sit_it(self):
+        firsts = sorted(first for _, first in run.ROUNDS.values())
+        self.assertTrue(all(b - a >= 24 for a, b in zip(firsts, firsts[1:])))  # 24 seeds each: blocks never overlap
+        self.assertTrue(all(f >= 1000 for f in firsts))  # v1 0-23, the committee 24-35, benchgen_v2 10000+: none of theirs
+        with self.assertRaises(SystemExit):
+            run.main(["--set", "round1_llm", "--answerer", "classifier"])
+        self.assertEqual(run.round_gen("round1_np")[3], "1100")
+
+    def _rows(self):
+        return [json.loads(x) for x in (self.generated / "decisions" / "column.is_identifier" / "sealed.jsonl").read_text().splitlines()]
+
+    def test_a_tuned_run_whose_requests_failed_writes_no_record_and_spends_nothing(self):
+        class Broken:
+            name, version, errors = "llm:down", "p", 0
+
+            def answer(self, point, state, options):
+                self.errors += 1
+                return None
+
+        with self.assertRaises(run.EndpointFailed):
+            run.judge("column.is_identifier", self.generated, Path(self.tmp.name) / "none", self.results, answerer=Broken())
+        self.assertFalse(self.results.exists() and list(self.results.glob("DMG-*.json")))
+        self.judge()  # the classifier may still sit it: nothing was spent
+
+    def test_the_preflight_asks_one_dev_decision_before_any_sealed_one(self):
+        rows = [dict(r, split="dev") for r in self._rows()[:2]]
+        (self.generated / "decisions" / "column.is_identifier" / "rows.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+        class Silent:
+            def answer(self, point, state, options):
+                return None
+
+        with self.assertRaises(run.EndpointFailed):
+            run.preflight(Silent(), self.generated, "column.is_identifier")
+
+    def test_a_tuned_sealed_run_keeps_its_exchanges_in_a_vault_of_its_own_live_folder(self):
+        with mock.patch.dict(os.environ, {}), mock.patch("dclab_rnd.experience.install"), mock.patch("dclab_rnd.ledger.install"):
+            home = run.sealed_home("round1_llm", base=Path(self.tmp.name) / "live")
+            self.assertEqual(os.environ["DCLAB_AGENT_HOME"], str(home))
+            self.assertEqual(os.environ["DCLAB_EXAM_VAULT"], str(home / "exam_vault" / "round1_llm"))
+            self.assertEqual(os.environ["DCLAB_LOG_PROMPTS"], "0")  # outside the vault: the exchange's shape only
 
 
 if __name__ == "__main__":

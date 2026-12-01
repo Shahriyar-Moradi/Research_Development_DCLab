@@ -1,0 +1,72 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "licence": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "open_check": {
+      "anyOf": [
+        {
+          "maxLength": 600,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "reason": {
+      "default": "",
+      "maxLength": 600,
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "dclab_core.source_rights.v1",
+      "default": "dclab_core.source_rights.v1",
+      "type": "string"
+    },
+    "source": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "source_class": {
+      "enum": [
+        "synthetic",
+        "first_party",
+        "public",
+        "customer",
+        "human_labelled",
+        "commercial_model",
+        "open_weights_model"
+      ],
+      "type": "string"
+    },
+    "use": {
+      "enum": [
+        "train",
+        "evaluate",
+        "restricted",
+        "excluded"
+      ],
+      "type": "string"
+    },
+    "weight": {
+      "default": 1.0,
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": "number"
+    }
+  },
+  "required": [
+    "schema_version",
+    "source",
+    "source_class",
+    "licence",
+    "use"
+  ],
+  "type": "object"
+}

@@ -1,0 +1,390 @@
+{
+ "package": "training-round1",
+ "title": "Training Round 1: everything ready to train DCLab's own models (rights, intake, one check, recipes, a pinned gate, the M1 Max bundle, exam sitting) and a dry run (2026-12-01)",
+ "date": "2026-12-01",
+ "request": "The owner (2026-11-30): prepare a plan to do all preprocessing and all things to prepare data for training all models, then implement it, so tomorrow when we bring back data everything is ready to train; all training phases with all details like evaluation and testing. Answers: bring back all data (ADATA snapshots, testers, new data, the store); the language models train on an M1 Max with 64 GB; 'Rights are reviewed'.",
+ "spec": "the approved plan (T0-T9) and docs/guides/TRAINING_RUNBOOK.md",
+ "plan": [
+  "T0 record the rights decision; check Qwen's licence",
+  "T1 source and rights inventory (dclab_core.rights)",
+  "T2 intake from the ADATA drive, testers and new data",
+  "T3 one training check",
+  "T4 recipes and training_gate_v1 pinned",
+  "T5 a sealed gate any answerer may sit (round1 set)",
+  "T6/T7 the M1 Max bundle and run records",
+  "T8 dry run end to end",
+  "T9 runbook, CLAUDE.md, memory"
+ ],
+ "decisions": [
+  {
+   "decision": "A set is blocked only when the same raw row (its key) is in train or dev and in sealed or an exam; identical content, a shared group or the same words are dropped at export and counted",
+   "why": "The first version blocked 25 sets: short judged rows repeat word for word and a day's log of model requests is one 'entry' group. Blocking them would stop all training for rows that are only duplicates; dropping them keeps the evaluation clean and says how many."
+  },
+  {
+   "decision": "A row whose only group is its raw entry is its own group in the split check",
+   "why": "One model_requests log entry held 4,145 m4 train rows; one sealed neighbour would have dropped them all."
+  },
+  {
+   "decision": "The frozen exam's expected answers never leave this Mac: the bundle carries the questions only; the M1 Max answers through the gateway's exam_sit purpose; this Mac scores with exams.sit",
+   "why": "The sealed answers are the exam; a copy on another machine is a copy that can leak into a later training set."
+  },
+  {
+   "decision": "Exam exchanges go whole, with thinking, to the run's sealed vault (experience.sealed_run), never where the store reads",
+   "why": "CLAUDE.md rules 9-10 keep everything; the store must never turn sealed words into training rows."
+  },
+  {
+   "decision": "One example per assistant turn for the LLM exports",
+   "why": "mlx_lm.lora --mask-prompt computes the loss on the last message only; splitting is how every assistant turn is learned."
+  },
+  {
+   "decision": "Every model is trained with and without the commercial models' rows; the version without them shadows unless the other is better by a whole interval",
+   "why": "The owner recorded the rights review; the ablation shows what Claude's rows add, and keeps them only where they measurably help."
+  },
+  {
+   "decision": "Nothing passes training_gate_v1 by not being measured; passing only allows shadowing",
+   "why": "Serving stays the owner's audited switch (models/tuned.py)."
+  },
+  {
+   "decision": "m7_judges and m8_retrieval are not trained in round 1",
+   "why": "m8 has 135 rows; m7's rows hold scores that mostly repeat sealed rows word for word, so nothing is left after the drops."
+  },
+  {
+   "decision": "Each round-1 candidate sits its own sealed seed block instead of sharing one",
+   "why": "A shared block is spent by the first reader; a later candidate would be refused or would be judged after its builder saw the first verdict."
+  },
+  {
+   "decision": "Qwen rows wait for their licence check even though the owner said yes on 2026-11-11",
+   "why": "That decision itself says its licence is checked before any fine-tune; the web check found the hosted model is Alibaba Cloud's, its weights under the Qwen Community License."
+  }
+ ],
+ "change": "dclab_core/rights.py (0.175.0), dclab_rnd/training/* (inventory, check, intake, export, classifiers, recipes, gate, sit, bundle, CLI), decision_gate_run any answerer + round1 set, purpose exam_sit and its prompt, owner_decisions.json rights review, Makefile training-*, docs/guides/TRAINING_RUNBOOK.md, CLAUDE.md, tests (test_training_check, test_training_intake, test_training_round1, test_decision_gate, test_provider_outputs, test_model_data_limits).",
+ "findings": [
+  {
+   "verdict": "confirmed",
+   "id": "TR-1",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "An export read a set while the nightly store run rewrote it and stopped on a torn JSON line",
+   "scenario": "make training-bundle at 04:00 while python -m dclab_rnd.store run (started 01:30) rewrote m4's sets: JSONDecodeError 'Unterminated string' in the second export",
+   "cause": "store runs hold no lock; sets are rewritten in place",
+   "fix": "check.not_busy() refuses the check and every export while a store run is running; a torn line raises StoreBusy naming the file",
+   "test": "test_a_running_store_run_stops_the_check_and_a_torn_line_is_named",
+   "impact": "the training check that passed during the store run is re-run after it ends"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "TR-2",
+   "source": "test",
+   "severity": "latent",
+   "defect": "The bundle's manifest skipped every nested MANIFEST.json",
+   "scenario": "data/m4_workflow_llm__no_providers/MANIFEST.json was not in the bundle's file list, so a changed export manifest would pass verify",
+   "cause": "the filter excluded every file named MANIFEST.json, not only the bundle's own",
+   "fix": "exclude only out/MANIFEST.json",
+   "test": "test_a_bundle_is_written_once_and_read_back_by_its_hashes",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "TR-3",
+   "source": "test",
+   "severity": "latent",
+   "defect": "A yes/no label written as the string 'yes' or 'no' made the trained classifier abstain on every decision",
+   "scenario": "labels 'yes'/'no' with options ['yes','no']: the options read as True/False, the classes as 'yes'/'no': no overlap, answered 0 of 20",
+   "cause": "ClassifierAnswerer maps options through answerers._option; the export did not map labels the same way",
+   "fix": "export.classifier_rows maps labels and rule answers through _option",
+   "test": "test_a_decision_row_learns_its_confirmed_label_else_the_rule_and_an_episode_its_steps",
+   "impact": "today's store writes booleans, so no fitted model was affected"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "TR-4",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "The first check blocked 25 sets that were only duplicates",
+   "scenario": "m7_judges/result: 2,080 of 2,083 rows identical to a sealed row (score 1.0, judge tests); m4 drafts with versions in two splits",
+   "cause": "content and group matches were treated as the same raw row",
+   "fix": "blocked only by key; content, group and words are dropped at export and counted",
+   "test": "test_a_row_identical_to_a_sealed_row_is_dropped_and_counted_not_trained",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "TR-5",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "A raw log entry as a group dropped thousands of independent rows",
+   "scenario": "entry:model_requests:dev:a60b4a31fd3f:v1 had 4,145 m4 train rows and some sealed rows: all 4,145 dropped",
+   "cause": "exams.group_of falls back to the raw entry when a row has no project, draft or split_group",
+   "fix": "check.group_key: an entry-only group is the row's own key",
+   "test": "test_a_group_with_a_sealed_row_leaves_train_but_one_log_entry_is_not_a_group",
+   "impact": "m4 trainable rows 6,816 -> 14,279"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "TR-6",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "The run record's loss curve was empty with mlx-lm 0.32",
+   "scenario": "smoke run: train.log prints a table ('  10    1.393 ▼'), the parser looked for 'Iter 10: Train loss'",
+   "cause": "mlx-lm changed its report format",
+   "fix": "parse both formats after stripping colours; peak memory from getrusage",
+   "test": "checked on the smoke run's log: train [[10,1.393],[20,1.601]], val [[1,4.454],[20,3.032]]",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "TR-7",
+   "source": "self",
+   "severity": "gap",
+   "defect": "The hosted Qwen whose outputs train at full weight is not an Apache-2.0 open-weights model",
+   "scenario": "qwen/qwen3.8-flash on OpenRouter is served by Alibaba Cloud; its open weights are under the Qwen Community License 1.0",
+   "cause": "the 2026-11-11 decision assumed open weights",
+   "fix": "recorded as an open licence check in owner_decisions.json and in every Qwen row's rights (open_check); the training bases are Apache-2.0 and setup_m1max.sh checks each LICENSE",
+   "test": "test_each_kind_of_row_gets_its_class (open_check is set)",
+   "impact": "the owner reads those terms before round 1 relies on the Qwen rows"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R-I1",
+   "source": "reviewer",
+   "severity": "leakage",
+   "defect": "Training rows could carry the words of another set's sealed row or of a frozen exam's row",
+   "scenario": "on today's m4 store, after the per-set Cleaner: 3 kept train rows had the words of an exam row in exam_simulation, 35 the words of another set's sealed rows, 162 a group shared with another set's sealed rows; 67 the words of other sets' dev rows (valid.jsonl contaminated)",
+   "cause": "the Cleaner held one set's sealed and dev rows, but the export merges every set of a type into one train and one valid file; the exam guard matched identical content only",
+   "fix": "Cleaner.for_type: every latest set's sealed and dev rows of the type, and check.exam_index: every exam row's key, content, group and words",
+   "test": "test_a_train_row_with_the_words_of_another_sets_sealed_row_is_dropped; test_a_row_with_a_frozen_exams_words_is_dropped_wherever_it_sits",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R-I2",
+   "source": "reviewer",
+   "severity": "gap",
+   "defect": "The first answerer to sit a round-1 sealed set spent it for every other candidate",
+   "scenario": "the classifier sits round1 in phase 2; the decision LLM is then refused 'already judged' and training_gate_v1 fails it for not being measured",
+   "cause": "spent() keys on the point and the set's fingerprint, not on who answers",
+   "fix": "each candidate its own seed block, pinned now (round1: classifier 1000, round1_np: classifier without providers 1100, round1_llm: tuned 1200); a set is sat only by its answerer; verdicts in evidence/campaigns/training_v1/sealed",
+   "test": "test_every_round1_candidate_has_its_own_seed_block_and_only_its_answerer_may_sit_it",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R-I3",
+   "source": "reviewer",
+   "severity": "leakage",
+   "defect": "A tuned sealed run kept the sealed states, answers and thinking where the store reads",
+   "scenario": "decision_gate_run --answerer tuned wrote whole exchanges to agent_runs/model_exchanges (the dev workspace the store keeps)",
+   "cause": "no sealed_run and no live folder of its own",
+   "fix": "sealed_home(): agent_runs/live_tests/<time>-round1-sealed-gate with its event log and ledger, exchanges whole only in its exam_vault",
+   "test": "test_a_tuned_sealed_run_keeps_its_exchanges_in_a_vault_of_its_own_live_folder",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R-I4",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "A broken endpoint spent a sealed set",
+   "scenario": "the M1 Max server down: every answer None, verdict fail, the set spent forever",
+   "cause": "a failed request is an abstention and the record was written anyway",
+   "fix": "preflight(): one dev decision first; a run whose requests failed on more than 5% writes no record (EndpointFailed); max_tokens 300 -> 1024 for a thinking model",
+   "test": "test_a_tuned_run_whose_requests_failed_writes_no_record_and_spends_nothing; test_the_preflight_asks_one_dev_decision_before_any_sealed_one",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R-I5",
+   "source": "reviewer",
+   "severity": "gap",
+   "defect": "OpenRouter Qwen rows were exported for training while their own licence check was open",
+   "scenario": "m4 reasoning/openrouter_qwen and final_turn_openrouter_qwen: thousands of rows 'open_weights_model/train'; --no-providers kept them; the report never showed the open check",
+   "cause": "_qwen() always returned use='train'",
+   "fix": "restricted while owner_decisions.json openrouter_qwen.licence_check.status starts with 'open'; the report lists every check still owed",
+   "test": "test_each_kind_of_row_gets_its_class (restricted while open, train once closed)",
+   "impact": "m4 trainable rows drop until the owner closes the check"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R-I6",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "The silver weight 0.5 was recorded but never applied",
+   "scenario": "Claude's rows trained at full weight: mlx_lm.lora and GLiNER2 read no per-example weight",
+   "cause": "the weight lived only in meta files",
+   "fix": "a train row of weight w < 1 is kept with probability w, seeded by its id (export.sampled); the manifest says weight_applied",
+   "test": "test_silver_weight_is_applied_by_a_seeded_draw",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R-I7",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "The GLiNER ablation trained on Claude's rows too",
+   "scenario": "train_routing_gliner.sh --no-providers read silver/ and written/ and wrote the same run folder",
+   "cause": "the flag was parsed and ignored",
+   "fix": "without providers: */silver/* and */written/* left out, the run folder suffixed __no_providers, run.json says providers",
+   "test": "test_the_ablation_leaves_out_claudes_readings_and_the_written_requests",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R-I8",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "With gradient accumulation the LLMs would have trained on a fraction of an epoch",
+   "scenario": "workflow_llm (batch 2, accumulation 8): 1/8 of an epoch; solver_llm 2 epochs: 1/4",
+   "cause": "iters divided by batch x accumulation, but mlx-lm 0.32.2 counts iters in micro-batches (tuner/trainer.py: an update every it % grad_accumulation_steps)",
+   "fix": "iters = ceil(rows x epochs / batch_size)",
+   "test": "checked against mlx_lm/tuner/trainer.py lines 241-331",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R-I9",
+   "source": "reviewer",
+   "severity": "latent",
+   "defect": "The intake compared paths, not contents",
+   "scenario": "the store kept experience/2026/10/19.jsonl at 100 lines; the run wrote to 500 before the offload: 'in_store', nothing staged, 400 lines lost",
+   "cause": "StoreIndex.has looked at the path only",
+   "fix": "compare the snapshot manifest's SHA-256, else the tar's size, with every whole-file hash and size the store kept for that path",
+   "test": "test_a_file_that_grew_after_the_store_kept_it_is_staged_again",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R-I10",
+   "source": "reviewer",
+   "severity": "latent",
+   "defect": "An exam answer could be read from the model's thinking",
+   "scenario": "a reply with <think>... {\"answer\": \"yes\"} ...</think>{\"answer\": \"no\"} scored yes; a reply cut inside its thinking counted as answered",
+   "cause": "_first_object took the first object anywhere",
+   "fix": "think blocks removed first; a reply still inside its thinking has no answer; max_tokens 4096",
+   "test": "test_a_reply_is_read_for_its_first_json_object",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R-I11",
+   "source": "reviewer",
+   "severity": "latent",
+   "defect": "A check of another store or of other types let an export through",
+   "scenario": "the dry run's scratch-store check, under a day old, passed a real export of the real store",
+   "cause": "passed() compared neither the store nor the types read",
+   "fix": "the report records the store root and the types; passed(store, model_type) refuses a mismatch",
+   "test": "test_a_check_of_another_store_or_without_the_type_passes_no_export",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R-I12",
+   "source": "reviewer",
+   "severity": "gap",
+   "defect": "A run on the fallback base had no locked revision and no licence read",
+   "scenario": "--base Qwen/Qwen3-4B-Instruct-2507 downloaded the hub head; base_revision None",
+   "cause": "bases.py locked only the recipe's first base",
+   "fix": "the fallback is locked and licence-checked too; a real run refuses a base not in bases.lock.json",
+   "test": "checked by compiling and reading the script; covered in the dry run",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R-P1",
+   "source": "reviewer",
+   "severity": "latent",
+   "defect": "Scripted people's answers could count as a human's labels for workspaces offloaded to the drive",
+   "scenario": "scripted_names() reads scripted.json marks under this Mac's agent_runs; the 171 offloaded live-test folders and any staged workspace lost their marks, so their 'person' answers became label_source person, human_labelled in rights_of and a confirmed label in the export",
+   "cause": "the mark is read at build time from the Mac's folders only",
+   "fix": "the intake mirrors every scripted.json of the drive's tars to the same place under agent_runs (an empty mark), before the store runs",
+   "test": "test_the_drives_scripted_marks_come_back_so_written_people_never_count_as_humans",
+   "impact": "the sets built since 2026-11-28 may hold such labels until the intake runs and the store rebuilds them"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R-N1",
+   "source": "reviewer",
+   "severity": "leakage",
+   "defect": "Collected exam answers would have been committed under evidence",
+   "scenario": "exam_answers.jsonl copied to evidence/campaigns/training_v1/runs",
+   "cause": "collect sent every non-live file to evidence",
+   "fix": "exam_answers* go with the exchanges to agent_runs/live_tests/training_round1",
+   "test": "test_collect_brings_records_and_exchanges_home_but_not_the_weights",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R-N2",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "eval_llm.sh read --limit as the port",
+   "scenario": "eval_llm.sh TYPE RUN --limit 5",
+   "cause": "positional port",
+   "fix": "the port is taken only when numeric",
+   "test": "read by hand",
+   "impact": ""
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R-N3",
+   "source": "reviewer",
+   "severity": "latent",
+   "defect": "store_running missed other store commands that rewrite files",
+   "scenario": "store shape, reason, backfill, curate, sets.routing --export",
+   "cause": "the pattern matched run and build only",
+   "fix": "the pattern names them all; a torn line still raises StoreBusy",
+   "test": "test_a_running_store_run_stops_the_check_and_a_torn_line_is_named",
+   "impact": ""
+  }
+ ],
+ "measurements": [
+  {
+   "name": "training check on the whole store",
+   "gate": "no set blocked",
+   "fixed_before_run": true,
+   "result": "PASSED in 35 s; m4 trainable 14,279 of 15,725 train rows; m7_judges every set skipped (no answer to learn after drops)",
+   "verdict": "pass",
+   "cost_eur": 0.0,
+   "limits": [
+    "read while a store run was rewriting the sets: re-run after it ends"
+   ]
+  },
+  {
+   "name": "MLX LoRA smoke (decision recipe, Qwen2.5-0.5B 4-bit, 20 steps, 200 rows) served and asked 3 frozen-exam items through the gateway",
+   "gate": "trains, serves, answers, keeps the exchanges whole in the vault",
+   "fixed_before_run": true,
+   "result": "146 s training on the 8 GB M1; 3 of 3 answered; vault whole with messages, normal log shape only",
+   "verdict": "pass",
+   "cost_eur": 0.0,
+   "limits": [
+    "a 0.5B smoke model answers 'answer': this checks the plumbing, not quality"
+   ]
+  },
+  {
+   "name": "GLiNER2.5-Decide LoRA smoke on the routing export",
+   "gate": "trains and saves an adapter",
+   "fixed_before_run": true,
+   "result": "26 s, adapter saved (7.9M trainable parameters)",
+   "verdict": "pass",
+   "cost_eur": 0.0,
+   "limits": [
+    "one step"
+   ]
+  }
+ ],
+ "outcome": "Everything a training run needs is built and its plumbing ran end to end on this Mac; the real runs are the owner's on the M1 Max after tomorrow's intake.",
+ "lessons": [
+  "A store run has no lock: anything that reads the sets must check for one first.",
+  "Duplicates are not leakage of the same row: block on identity, drop and count on content.",
+  "A label's spelling must match how the answerer reads its options.",
+  "Check a log format against the installed version before parsing it.",
+  "An export that merges sets must clean against all of them, not set by set.",
+  "A sealed read must not be spendable by a failure.",
+  "Read the trainer's own loop before computing its iterations."
+ ],
+ "risks": [
+  "Anthropic's terms on training competing models; the owner recorded the review.",
+  "Most m4 rows were written by Claude or Qwen.",
+  "The full bundle and intake need the ADATA drive mounted."
+ ],
+ "commits": []
+}

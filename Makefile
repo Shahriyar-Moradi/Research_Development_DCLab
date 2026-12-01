@@ -1,4 +1,4 @@
-.PHONY: bench bench-read bakeoff store store-check students lake priors archive capture twin-eval tester-setup share collect catalog datasets decisions-gen decision-models decisions-export decision-gate workflow-models solver-data own-models benchmark benchmark-v3 embeddings staging-check model-paths deploy-check browser-test help dev sessions session session-search lineage replay db-reset test-db up down logs scan-secrets sft-v4 test-serial rd-gates retrieval-eval memory-retrieval memory-upkeep coverage capture-coverage outcomes-follow agent-eval agent-eval-live test rd-sync rd-check rd-status rd-baseline rd-smoke rd-campaign-plan rd-campaign-status rd-campaign-report rd-campaign-verify rd-campaign-quick rd-campaign-review agent-serve notebook chat-ui chat-ui-intern mcp-serve agent-test agent-status agent-archive agent-export-clean churn-run churn-status agent-hyperack agent-churn master-guide master-review sft-build report-pdf knowledge index sft-v3 critic-gate pitfalls category-codes copilot-demo product-demo web product-e2e verify-auditor expansion expansion-status new-track research-index clean test-pg check-all check-quick check-quick-tests check-commit core-schemas core-wheel-check code-check journeys harness-eval harness-ablation decision-r3 benchmark-v4 pitfalls-by-kind results-by-kind learning-baseline refusal-test
+.PHONY: training-check training-intake training-bundle training-collect bench bench-read bakeoff store store-check students lake priors archive capture twin-eval tester-setup share collect catalog datasets decisions-gen decision-models decisions-export decision-gate workflow-models solver-data own-models benchmark benchmark-v3 embeddings staging-check model-paths deploy-check browser-test help dev sessions session session-search lineage replay db-reset test-db up down logs scan-secrets sft-v4 test-serial rd-gates retrieval-eval memory-retrieval memory-upkeep coverage capture-coverage outcomes-follow agent-eval agent-eval-live test rd-sync rd-check rd-status rd-baseline rd-smoke rd-campaign-plan rd-campaign-status rd-campaign-report rd-campaign-verify rd-campaign-quick rd-campaign-review agent-serve notebook chat-ui chat-ui-intern mcp-serve agent-test agent-status agent-archive agent-export-clean churn-run churn-status agent-hyperack agent-churn master-guide master-review sft-build report-pdf knowledge index sft-v3 critic-gate pitfalls category-codes copilot-demo product-demo web product-e2e verify-auditor expansion expansion-status new-track research-index clean test-pg check-all check-quick check-quick-tests check-commit core-schemas core-wheel-check code-check journeys harness-eval harness-ablation decision-r3 benchmark-v4 pitfalls-by-kind results-by-kind learning-baseline refusal-test
 
 PYTHON ?= .venv/bin/python
 AGENT_PYTHON ?= .venv-agent/bin/python
@@ -347,6 +347,18 @@ bakeoff:  ## 34.5: DCLab's engine against FLAML on the same splits, folds and me
 
 decision-gate:  ## 22.3: each classifier judged once on its sealed decisions by decision_gate_v1 (fixed before the run); prints the plan, ARGS=--yes runs it
 	DCLAB_NO_LIVE_MODELS=1 $(PYTHON) -m dclab_rnd.decision_gate_run $(ARGS)
+
+training-check:  ## Training Round 1: the one check before any training: rights, contamination (a raw row in two splits blocks), drops, quality, a verdict per set; training_records/TRAINING_CHECK.md (refused while a store run rewrites the sets)
+	DCLAB_NO_LIVE_MODELS=1 $(PYTHON) -m dclab_rnd.training check
+
+training-intake:  ## Training Round 1: bring the data back: ARGS=plan reads the ADATA drive's tars against the store; ARGS="run --yes" stages what is missing on the drive, runs the store, lake, datasets and the check
+	DCLAB_NO_LIVE_MODELS=1 $(PYTHON) -m dclab_rnd.training intake $(or $(ARGS),plan)
+
+training-bundle:  ## Training Round 1: the M1 Max's bundle (data with and without the providers' rows, exam questions, recipes, the pinned gate, repo.bundle, scripts, RUNBOOK.md) on the ADATA drive, then read back by its hashes; ARGS="--out DIR --limit N"
+	DCLAB_NO_LIVE_MODELS=1 $(PYTHON) -m dclab_rnd.training bundle $(ARGS)
+
+training-collect:  ## Training Round 1: the M1 Max's runs back from the bundle: records to evidence/campaigns/training_v1/runs, exam exchanges to agent_runs/live_tests/training_round1 (adapters stay on the drive)
+	DCLAB_NO_LIVE_MODELS=1 $(PYTHON) -m dclab_rnd.training collect $(ARGS)
 
 datasets:  ## 19.12: every training and evaluation set each workspace's consent allows, under <workspace>/datasets/ with their manifests
 	DCLAB_NO_LIVE_MODELS=1 $(PYTHON) -m dclab_rnd.datasets $(ARGS)

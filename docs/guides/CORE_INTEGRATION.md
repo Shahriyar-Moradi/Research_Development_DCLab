@@ -1218,6 +1218,15 @@ and hashes, never the key), the attempt, the grade, the reflection and the playb
 the main product runs no learning loop at the pinned commit. If it adopts one, keep one record per attempt and never open
 an exam's attempt to training.
 
+## A training source's rights (Training Round 1, dclab-core 0.175.0)
+
+`dclab_core.rights.SourceRights` v1 names a training source's class (synthetic, first_party, public, customer,
+human_labelled, commercial_model, open_weights_model), its licence, its allowed use (train, evaluate, restricted, excluded),
+its weight and any check still owed. A source with an unknown licence cannot be used to train (the contract refuses it),
+and `rights.trainable()` is the one test an export asks. Where it goes there: the main product trains no model of its own
+at the pinned commit; when it does, attach one `SourceRights` to every source its training export reads (a customer's
+rows under that customer's consent, a provider's model's outputs under that provider's terms) and refuse the rest.
+
 ## Trained versions and roll-back (36.7, dclab-core 0.137.0)
 
 `dclab_core.model_version.TrainedVersion` keeps a trained version with the replay round it was trained on, the frozen

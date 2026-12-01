@@ -88,6 +88,15 @@ research/llm-fine-tuning/experiments/decisions/real_v2/*
 !research/llm-fine-tuning/experiments/decisions/real_v2/MANIFEST.json
 research/llm-fine-tuning/experiments/decisions/models_real_v1/*.joblib
 # 29.16: the fresh invented set the committee is examined on (decisions_gen.build(first=24)); only the manifest is committed
+# Training Round 1 (2026-12-01): a fresh generation (first seed 1000) whose sealed partition no earlier gate read; its manifest (fingerprints) is committed
+research/llm-fine-tuning/experiments/decisions/generated_round1/*
+!research/llm-fine-tuning/experiments/decisions/generated_round1/MANIFEST.json
+research/llm-fine-tuning/experiments/decisions/generated_round1_np/*
+!research/llm-fine-tuning/experiments/decisions/generated_round1_np/MANIFEST.json
+research/llm-fine-tuning/experiments/decisions/generated_round1_llm/*
+!research/llm-fine-tuning/experiments/decisions/generated_round1_llm/MANIFEST.json
+# Training Round 1's fitted classifiers (cards committed, models not)
+research/llm-fine-tuning/experiments/decisions/models_round1*/**/*.joblib
 research/llm-fine-tuning/experiments/decisions/generated_v1_committee/*
 !research/llm-fine-tuning/experiments/decisions/generated_v1_committee/MANIFEST.json
 !research/llm-fine-tuning/experiments/decisions/export_v2/README.md

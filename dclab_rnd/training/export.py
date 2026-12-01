@@ -1,0 +1,242 @@
+"""Round 1's training files, from the store's sets, after the training check (Training Round 1, T4/T6, 2026-12-01).
+
+Every export first asks ``check.passed()`` (a whole check, under a day old, nothing blocked) and then, set by set (the
+latest version of each set whose verdict is ``train`` or ``pool``), keeps a train or dev row only when
+
+- the :class:`check.Cleaner` does not drop it (identical to, or sharing a group or words with, a dev, sealed or exam row);
+- its rights allow training (``inventory.rights_of``: ``use == "train"``); with ``providers=False`` a commercial model's
+  rows are left out too, for round 1's ablation (every model is reported with and without them);
+- its set's manifest says ``consent: train``.
+
+**Language models** (m4, m5): ``train.jsonl`` and ``valid.jsonl`` (the names ``mlx_lm.lora`` reads) in the chat shape of
+``store.export_chat`` (tools, messages, ``reasoning_content`` on assistant turns whose thinking was recorded), and beside
+them ``meta.train.jsonl`` / ``meta.valid.jsonl``: per line, its set, id, source class and weight, so a trainer can weight
+or leave out a source without rebuilding. **Classifiers** (m1, m2, m3, m6, m7_routing): ``rows/<point>/{train,dev}.jsonl``
+in ``decision_models.train``'s shape: the label when one is confirmed (person, measured, benchmark, blind) or given by a
+teacher, else the rule's answer (source ``rule``: the student then imitates the rule, and its card says so). An episode
+(m6) gives one row per step: its state, its options and the action taken.
+
+``MANIFEST.json`` names every set read, what was kept, dropped (and why) and the SHA-256 of every file written. A sealed
+row is never read here except by the Cleaner, which only keeps its hashes.
+
+    python -m dclab_rnd.training export --type m4_workflow_llm --out DIR [--no-providers]
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Iterable, Optional
+
+from ..store.export_chat import lines_of
+from ..store.layout import Layout
+from . import check
+from .inventory import rights_of
+
+CONFIRMED = ("person", "measured", "benchmark", "blind", "teacher", "real", "written", "silver")
+CLASSIFIER_TYPES = ("m1_students", "m2_workflow_decisions", "m3_ml_decisions", "m6_stepwise_decisions", "m7_routing")
+
+
+class NotReady(RuntimeError):
+    """The training check has not passed (or is stale): nothing is exported."""
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _verdicts(records: Path) -> dict[str, str]:
+    doc = json.loads((records / "TRAINING_CHECK.json").read_text(encoding="utf-8"))
+    return {f"{s['model_type']}/{s['set']}": s["verdict"] for s in doc["sets"]}
+
+
+def _sets(layout: Layout, model_type: str, verdicts: dict[str, str]) -> list[tuple[str, str, Path]]:
+    return [(f, v, p) for f, v, p in check.latest_sets(layout, model_type) if verdicts.get(f"{model_type}/{f}") in ("train", "pool")]
+
+
+def sampled(row: dict[str, Any], weight: float, salt: str = "round1") -> bool:
+    """Whether a row of weight < 1 is kept: a draw seeded by its id, so the same rows are kept on every rebuild. This is
+    how the owner's silver weight (0.5) is applied: ``mlx_lm.lora`` and GLiNER2 read no per-example weight."""
+    if weight >= 1.0:
+        return True
+    h = int(hashlib.sha256(f"{salt}:{row.get('id')}".encode()).hexdigest()[:12], 16) / float(16 ** 12)
+    return h < weight
+
+
+def kept_rows(layout: Layout, model_type: str, folder: str, path: Path, guard: Any, providers: bool, counts: Counter,
+              cleaner: Optional[check.Cleaner] = None) -> Iterable[tuple[str, dict[str, Any], Any]]:
+    """(split, row, rights) for every train and dev row an export may use; every drop counted in ``counts``. ``cleaner``:
+    the model type's (``Cleaner.for_type``: every set's sealed and dev rows and the exams), else this set's alone."""
+    manifest = json.loads((path / "MANIFEST.json").read_text(encoding="utf-8")) if (path / "MANIFEST.json").is_file() else {}
+    if manifest.get("consent", "train") != "train":
+        counts[f"{folder}: the set's consent is {manifest.get('consent')}"] += 1
+        return
+    cleaner = cleaner or check.Cleaner(path, guard)
+    for split in ("train", "dev"):
+        for row in check._rows(path / f"{split}.jsonl"):
+            why = cleaner.blocked(row) or cleaner.drop(row, split)
+            if why:
+                counts[f"{split}: {why}"] += 1
+                continue
+            rights = rights_of(row)
+            if rights.use != "train":
+                counts[f"{split}: rights ({rights.source_class}/{rights.use})"] += 1
+                continue
+            if not providers and rights.source_class == "commercial_model":
+                counts[f"{split}: a commercial model's row (the ablation without providers)"] += 1
+                continue
+            if split == "train" and not sampled(row, rights.weight):
+                counts[f"{split}: left out by its weight ({rights.source_class}, {rights.weight})"] += 1
+                continue
+            yield split, row, rights
+
+
+def _ready(records: Path, layout: Layout, model_type: str) -> None:
+    check.not_busy()
+    ok, why = check.passed(records, store=Path(layout.root), model_type=model_type)
+    if not ok:
+        raise NotReady(why)
+
+
+def _finish(out: Path, doc: dict[str, Any]) -> dict[str, Any]:
+    files = sorted(p for p in out.rglob("*") if p.is_file() and p.name != "MANIFEST.json")
+    doc["files"] = {p.relative_to(out).as_posix(): {"bytes": p.stat().st_size, "sha256": sha256(p)} for p in files}
+    doc["at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    (out / "MANIFEST.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
+    return doc
+
+
+def per_turn(line: dict[str, Any]) -> list[dict[str, Any]]:
+    """One example per assistant turn: the conversation up to and including that turn. ``mlx_lm.lora --mask-prompt``
+    computes the loss on an example's last message only, so this is how every assistant turn is learned (not only the
+    final one), each with the turns before it as its context."""
+    messages = line.get("messages") or []
+    cuts = [i for i, m in enumerate(messages) if isinstance(m, dict) and m.get("role") == "assistant"]
+    return [{**line, "messages": messages[: i + 1]} for i in cuts] or [line]
+
+
+def export_llm(model_type: str, out: Path, layout: Optional[Layout] = None, *, providers: bool = True,
+               records: Path = check.RECORDS, turns: bool = True, limit: Optional[int] = None) -> dict[str, Any]:
+    from ..store import exams
+
+    layout = layout or Layout()
+    _ready(records, layout, model_type)
+    guard, verdicts = exams.guard(layout), _verdicts(records)
+    cleaner = check.Cleaner.for_type(layout, model_type, guard, check.exam_index(layout))
+    out.mkdir(parents=True, exist_ok=True)
+    names = {"train": "train", "dev": "valid"}
+    handles = {s: (out / f"{n}.jsonl").open("w", encoding="utf-8") for s, n in names.items()}
+    metas = {s: (out / f"meta.{n}.jsonl").open("w", encoding="utf-8") for s, n in names.items()}
+    dropped: Counter = Counter()
+    kept: dict[str, Counter] = defaultdict(Counter)
+    by_source: Counter = Counter()
+    examples: Counter = Counter()
+    longest = 0
+    try:
+        for folder, version, path in _sets(layout, model_type, verdicts):
+            for split, row, rights in kept_rows(layout, model_type, folder, path, guard, providers, dropped, cleaner):
+                if limit is not None and kept[folder][split] >= limit:
+                    continue
+                line, why = next(lines_of([row], folder.startswith("reasoning/final_turn")))
+                if line is None:
+                    dropped[f"{split}: {why}"] += 1
+                    continue
+                for n, example in enumerate(per_turn(line) if turns else [line]):
+                    text = json.dumps(example, ensure_ascii=False, default=str)
+                    longest = max(longest, len(text))
+                    handles[split].write(text + "\n")
+                    metas[split].write(json.dumps({"set": f"{folder}/{version}", "id": row.get("id"), "turn": n, "source_class": rights.source_class,
+                                                   "source": rights.source, "weight": rights.weight}) + "\n")
+                    examples[split] += 1
+                kept[folder][split] += 1
+                by_source[f"{split}/{rights.source_class}"] += 1
+    finally:
+        for h in [*handles.values(), *metas.values()]:
+            h.close()
+    return _finish(out, {"model_type": model_type, "kind": "llm", "providers": providers, "per_turn": turns, "limit": limit,
+                         "examples": dict(examples), "sets": {k: dict(v) for k, v in sorted(kept.items())},
+                         "by_source": dict(by_source), "dropped": dict(dropped), "longest_line_chars": longest,
+                         "shape": "tools + messages, reasoning_content on assistant turns with recorded thinking (store.export_chat)",
+                         "weight_applied": "a train row of weight w < 1 is kept with probability w, seeded by its id (sampled())",
+                         "sealed": "never exported"})
+
+
+def classifier_rows(row: dict[str, Any], folder: str) -> list[dict[str, Any]]:
+    """A stored row in ``decision_models.train``'s shape (several for an episode: one per step)."""
+    prov = row.get("provenance") or {}
+    group = row.get("split_group") or (f"project:{prov['project']}" if prov.get("project") else
+                                       f"draft:{prov['draft']}" if prov.get("draft") else f"row:{row.get('id')}")
+    if isinstance(row.get("steps"), list):  # an episode: the next step, decided one at a time
+        out = []
+        for step in row["steps"]:
+            if not isinstance(step, dict) or step.get("action") is None or not isinstance(step.get("state"), dict):
+                continue
+            action = step["action"] if isinstance(step["action"], (str, int, bool)) else json.dumps(step["action"], sort_keys=True)[:120]
+            out.append({"record": f"{row.get('id')}#{step.get('n')}", "point": f"{folder}.next_step", "state": step["state"],
+                        "options": list(step.get("options") or []), "group": group, "split": row.get("split"),
+                        "label": {"value": action, "source": "recorded"}})
+        return out
+    from dclab_core.answerers import _option  # a yes/no point's "yes"/"no" are True/False, as the classifier reads its options
+
+    rule = next((a.get("value") for a in row.get("answers") or [] if isinstance(a, dict) and a.get("by") == "rule"), None)
+    if row.get("label") is not None and str(row.get("label_source") or "") in CONFIRMED:
+        label = {"value": _option(row["label"]), "source": row["label_source"]}
+    elif rule is not None:
+        label = {"value": _option(rule), "source": "rule"}
+    else:
+        return []
+    return [{"record": row.get("id"), "point": row.get("point") or folder, "state": row.get("state") or {}, "options": list(row.get("options") or []),
+             "group": group, "split": row.get("split"), "value_used": rule, "label": label}]
+
+
+def export_classifiers(model_type: str, out: Path, layout: Optional[Layout] = None, *, providers: bool = True,
+                       records: Path = check.RECORDS) -> dict[str, Any]:
+    from ..store import exams
+
+    layout = layout or Layout()
+    _ready(records, layout, model_type)
+    guard, verdicts = exams.guard(layout), _verdicts(records)
+    cleaner = check.Cleaner.for_type(layout, model_type, guard, check.exam_index(layout))
+    dropped: Counter = Counter()
+    points: dict[str, Counter] = defaultdict(Counter)
+    sources: dict[str, Counter] = defaultdict(Counter)
+    files: dict[tuple[str, str], Any] = {}
+    try:
+        for folder, version, path in _sets(layout, model_type, verdicts):
+            for split, row, rights in kept_rows(layout, model_type, folder, path, guard, providers, dropped, cleaner):
+                for r in classifier_rows(row, folder):
+                    point = str(r["point"])
+                    key = (point, split)
+                    if key not in files:
+                        (out / "rows" / point).mkdir(parents=True, exist_ok=True)
+                        files[key] = (out / "rows" / point / f"{split}.jsonl").open("w", encoding="utf-8")
+                    files[key].write(json.dumps({**r, "source_class": rights.source_class, "weight": rights.weight}, default=str) + "\n")
+                    points[point][split] += 1
+                    sources[point][r["label"]["source"]] += 1
+    finally:
+        for h in files.values():
+            h.close()
+    return _finish(out, {"model_type": model_type, "kind": "classifier", "providers": providers,
+                         "points": {p: {"rows": dict(c), "label_sources": dict(sources[p])} for p, c in sorted(points.items())},
+                         "dropped": dict(dropped), "sealed": "never exported",
+                         "weight_applied": "a train row of weight w < 1 is kept with probability w, seeded by its id (sampled())"})
+
+
+def export(model_type: str, out: Path, layout: Optional[Layout] = None, *, providers: bool = True, records: Path = check.RECORDS,
+           limit: Optional[int] = None) -> dict[str, Any]:
+    if model_type in check.LLM_TYPES:
+        return export_llm(model_type, out, layout, providers=providers, records=records, limit=limit)
+    if model_type in CLASSIFIER_TYPES:
+        return export_classifiers(model_type, out, layout, providers=providers, records=records)
+    raise ValueError(f"{model_type}: round 1 exports no training file for it (m7_judges: its rows have no answer to learn but a score "
+                     "repeated word for word in its sealed rows; m8_retrieval: too few rows)")
+
+
+__all__ = ["export", "export_llm", "per_turn", "export_classifiers", "sampled", "classifier_rows", "kept_rows", "NotReady", "CLASSIFIER_TYPES", "sha256"]

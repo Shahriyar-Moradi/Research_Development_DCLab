@@ -715,6 +715,7 @@
     "thinking-links",
     "thinking-slot-every-step",
     "tooling-fast-gates",
+    "training-round1",
     "training-rules-case-and-old-rows",
     "training-rules-home-answerer",
     "training-rules-item1",
@@ -730,15 +731,15 @@
     "username-login",
     "watch-b4"
   ],
-  "total": 7748,
-  "train": 6204,
+  "total": 7777,
+  "train": 6233,
   "val": 1544,
   "by_task": {
-    "fix_finding": 4824,
-    "judge_measurement": 1030,
-    "plan_package": 720,
-    "retrospective": 709,
-    "review_change": 465
+    "fix_finding": 4847,
+    "judge_measurement": 1033,
+    "plan_package": 721,
+    "retrospective": 710,
+    "review_change": 466
   },
   "val_packages": [
     "0.1",

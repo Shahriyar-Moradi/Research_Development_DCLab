@@ -188,6 +188,11 @@ PURPOSES: dict[str, Purpose] = {
     "e2e_plain_agent": Purpose("standard", 180, "2026-11-18: the end-to-end comparison's plain arm: the model alone with a locked Python "
                                                 "box on an invented replica table (never a real person's data); sees only that table and "
                                                 "the request built from it", cell_values=0, keeps_text=True),
+    "exam_sit": Purpose("standard", 300, "Training Round 1 (2026-12-01): a tuned model sitting one item of the store's frozen exam: a "
+                                         "sealed row's question (a decision's bands and options, an earlier conversation's turns, a "
+                                         "trajectory's steps, the tools offered), from the owner's own runs on invented or public tables "
+                                         "and written people; served only by the tuned tier on the machine that trained it", cell_values=0,
+                        keeps_text=True),
     "exam_person": Purpose("standard", 90, "37.0: the simulated person of the conversation exam (Haiku on Anthropic; the standard tier's model on OpenRouter): a written person's "
                                            "hidden truth and the conversation so far; never data, a row or a cell value", cell_values=0, keeps_text=True),
     "exam_judge": Purpose("standard", 240, "37.0: the conversation exam's judge (Opus on Anthropic; the standard tier's model on OpenRouter), blind to the arm: a written person's "

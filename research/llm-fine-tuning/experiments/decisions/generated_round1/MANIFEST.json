@@ -1,0 +1,91 @@
+{
+ "version": "benchgen_v1",
+ "at": "2026-10-14T00:00:00+00:00",
+ "grouping": "base and seed; a table and its hidden-name twin share a group. The sealed partition holds new seeds of the same ten bases, not new tables: it measures reading planted kinds in tables like those trained on.",
+ "seeds": 24,
+ "rows": 1500,
+ "bases": [
+  "campaign_uplift",
+  "city_prices",
+  "delivery_time",
+  "product_reviews",
+  "ride_pricing",
+  "notes",
+  "store_demand",
+  "subscription_churn",
+  "subscription_lifetimes",
+  "ticket_routing"
+ ],
+ "first_seed": 1000,
+ "tables": 480,
+ "decisions": 44640,
+ "sets": {
+  "column.category_code": {
+   "decisions": 4800,
+   "tables": 240,
+   "splits": {
+    "train": 2760,
+    "dev": 1060,
+    "sealed": 980
+   },
+   "rule_right": 3844,
+   "sealed_fingerprint": "40ece028b23728d46cabb960dbb412f9e37af1fb7bfd045e6e1e4e1ca0b0765e"
+  },
+  "column.group": {
+   "decisions": 8160,
+   "tables": 240,
+   "splits": {
+    "train": 4692,
+    "dev": 1802,
+    "sealed": 1666
+   },
+   "rule_right": 8160,
+   "sealed_fingerprint": "b3b155b5d2d777fe2faefa4d7431fdb3f1014ca61f0061b679a7596959ce2de9"
+  },
+  "column.is_identifier": {
+   "decisions": 8160,
+   "tables": 240,
+   "splits": {
+    "train": 4692,
+    "dev": 1802,
+    "sealed": 1666
+   },
+   "rule_right": 8160,
+   "sealed_fingerprint": "f63de2092eb4de7e8c474faad40c118b5f9346f046bdfc091876bb15bc291bc1"
+  },
+  "column.semantic_role": {
+   "decisions": 7200,
+   "tables": 240,
+   "splits": {
+    "train": 4140,
+    "dev": 1590,
+    "sealed": 1470
+   },
+   "rule_right": 6004,
+   "sealed_fingerprint": "cbc9f25996225813faf56693783ba3b6e94e4efe2ac374bf448309ceb6605bc3"
+  },
+  "column.time": {
+   "decisions": 8160,
+   "tables": 240,
+   "splits": {
+    "train": 4692,
+    "dev": 1802,
+    "sealed": 1666
+   },
+   "rule_right": 7680,
+   "sealed_fingerprint": "f2ac9e081bd30b724cd478ea798d4402eb8599a42fd44011782fa042b81fbb4b"
+  },
+  "feature.leakage_suspect": {
+   "decisions": 8160,
+   "tables": 240,
+   "splits": {
+    "train": 4692,
+    "dev": 1802,
+    "sealed": 1666
+   },
+   "rule_right": 7453,
+   "sealed_fingerprint": "73d993e5e305a3b5eca23711ce1aa87a825698f5f9a6c6b6df7a3e1534933ad4"
+  }
+ },
+ "rule": "Invented tables with planted columns: labels are true by construction; scores on them say how a model reads these planted kinds, not real tables. The sealed partition is never used for tuning."
+}
