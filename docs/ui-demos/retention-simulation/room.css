@@ -85,3 +85,5 @@ dialog{max-width:min(420px,90vw);border:1px solid var(--line);border-radius:14px
 .barrow{display:grid;grid-template-columns:9em minmax(40px,1fr) 7em;align-items:center;gap:12px;margin:7px 0;font-size:13px}
 .barrow b{font-weight:500;font-variant-numeric:tabular-nums}.track{display:block;height:8px;border-radius:9px;background:#e9ece2;overflow:hidden}.track>span{display:block;height:100%;background:#61806b;border-radius:inherit}
 @media(max-width:620px){.barrow{font-size:12px;grid-template-columns:7.4em 1fr 6em}}
+.labLink{display:flex;align-items:center;gap:10px;text-decoration:none;padding:9px 12px;border:1px solid #c8d3bd;border-radius:9px;background:#e5ecd9;font-size:13px;font-weight:600}
+.labLink span{font-size:20px;line-height:1}

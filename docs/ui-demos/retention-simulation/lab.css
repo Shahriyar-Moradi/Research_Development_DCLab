@@ -1,0 +1,24 @@
+#library{display:grid;gap:6px;margin-top:8px}
+#library button{text-align:left;background:transparent;border-color:transparent}
+#library button[aria-pressed=true]{background:var(--card);border-color:var(--line);color:var(--forest);font-weight:650}
+.controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+aside .pad .controls{margin-top:12px}.pad>label{display:block;margin-top:14px}
+.notice{padding:12px 16px;margin-bottom:14px;background:#f0ecd9;border-radius:10px}
+.liveStatus{font-size:13px;color:var(--rust);padding:0 18px 8px;min-height:24px}
+#status{font:600 12px system-ui;color:var(--forest)}
+#feed{padding:0 18px;max-height:540px;overflow:auto}#feed article{padding:12px 0 14px;border-top:1px solid var(--line)}
+#feed h3{font-size:15px;margin:4px 0}#feed p{font-size:14px;margin:4px 0}#feed details{font-size:12px;color:var(--muted);margin-top:5px}
+#facts .fact{padding:9px 0}#facts h3{margin:8px 0}#facts dl,#feed dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 15px;font-size:13px;max-width:560px}dd{margin:0;font-weight:600}dt:first-letter{text-transform:uppercase}
+#target p{font-size:14px}#connection a{font-weight:650}
+@media(max-width:800px){#library{display:flex;flex-wrap:wrap}}
+
+.desks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 17px}
+.desks button{display:flex;text-align:left;align-items:center;gap:9px;padding:10px}
+.desks button[aria-pressed=true]{border-color:var(--forest);background:#eef1e5}
+.desks button:nth-child(2) .symbol{background:#e1e9ef}.desks button:nth-child(3) .symbol{background:#ebe3f1}
+.desks button:nth-child(4) .symbol{background:#f3e6d7}.desks button:nth-child(5) .symbol{background:#f2e0dc}
+.desks b,.desks small,.deskReview small{display:block}.desks small{font-size:11px}
+.conversationTools{display:flex;align-items:center;gap:10px;margin:12px 18px 0}.conversationTools select{padding:4px}
+.deskReview{border-top:1px solid var(--line);padding:14px 18px}.deskReview label{display:block;margin:8px 0 4px}
+.deskReview small{margin-top:6px}#feed>p{margin:0 0 15px}#facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+@media(max-width:1050px){.desks{display:flex;overflow-x:auto}.desks button{flex:0 0 auto}.desks small{white-space:nowrap}}

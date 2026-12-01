@@ -1,4 +1,51 @@
-# DCLab renewal workspace guide
+# DCLab team workspace demo guide
+
+## Run a case with AI teammates
+
+Open the [live scenario lab](http://127.0.0.1:8789/) on the computer running DCLab. You are the business owner. Five team desks share the same brief, decisions and evidence. A coordinator asks OpenRouter to select an available task. The selected desk receives the case history and the output of its tool, then writes a handoff for the receiving team. The same configured model can play several roles.
+
+| Try this case | What the team investigates | What to look for |
+| --- | --- | --- |
+| Dinner rush ETA | Estimate minutes from dispatch to arrival for a 5.5 km route. ML can fit a distance-only model or use the kitchen queue recorded at dispatch. | Compare the quoted time with its average absolute error on 300 validation orders. The number of couriers is a staffing constraint. The demo has no measured relationship between staffing and travel time. |
+| Renewal outreach | Estimate non-renewal risk before expiry and reserve offers within the call limit. ML can compare usage alone with usage plus previous support tickets. | €120 at €10 per offer funds at most 12 calls. Change Sales capacity to 6 to see the proposal shrink. Ask Data Science whether this evidence shows that contacting an account prevents churn. |
+| Price experiment | Compare €100 and €105 offers in a synthetic randomized trial with 600 exposures per arm. | Ask ML for the uncertainty interval. Revenue per offer includes people who saw the price and bought nothing. The owner’s limit applies to a proposed future pilot. |
+
+### Take the delivery case from question to decision
+
+1. Choose **Dinner rush ETA**. Leave the limit at six couriers and add a short instruction, such as comparing the distance-only estimate with the queue-aware estimate. Choose **Start live case**. Opening the page and creating the case are free.
+2. Choose **Run one AI turn**. Read the sending and receiving team above the handoff. Expand **Why this task?** for the coordinator’s explanation. **Case evidence** contains the tool’s measured results.
+3. Select **Data Science**, then enter a question under **Ask a team** and choose **Send to desk**. Ask which information was available at dispatch. The reply enters the shared case history. Select **All teams** under **Show handoffs** to return to the full conversation.
+4. Choose **Watch until review**. Pause after any turn to inspect a desk. The model can vary the order of tasks or choose a second analysis. The workflow requires a target check, an analysis, capacity and terms before Business can submit its proposal.
+5. Review the ETA and validation error. To reopen the proposal, change the operating limit or team instruction and select **Request revision**. Sales and Marketing check the constraints again. Set the limit to zero to see approval blocked.
+6. Choose **Approve simulation** to record your decision. **Download brief** saves the visible handoffs and evidence as Markdown. Reloading restores the latest case for each scenario in the same browser. **New case** starts a separate run.
+
+### Start the local server or play a recording
+
+From the repository root, use the existing DCLab Python environment with the gateway’s OpenRouter credentials and a priced model configured for the decision and specialist roles.
+
+```sh
+.venv/bin/python -m dclab_rnd.scenario_room --port 8789 --cap-eur 0.25
+```
+
+The server binds to the local computer. The default €0.25 budget is shared across cases in the demo’s local storage and carries across restarts. The gateway checks the estimated cost before each request. A workflow turn normally makes two model calls. A desk question makes one. If the provider fails or returns an unusable response, the turn stays at the last saved step. Retrying can incur another charge. Use **Refresh case** after a stale-update warning.
+
+For playback, open the [offline scenario lab](ai-room.html) directly as a file, or select **Watch a recorded case** on the local server. **Next recorded turn** advances through saved model replies. **Show recorded approval** reveals the end. Playback uses the original operating limits. Switch to **Return to live case** to try a different brief or ask a question.
+
+All three cases use invented data. Live turns send the case summary, relevant history, computed evidence and your team questions to OpenRouter. Use fictional details. Python trains the demonstration models and calculates the metrics. Only the owner can approve the proposal, and approval is recorded inside the simulation.
+
+### Check the saved results
+
+In the recorded delivery case, the queue-aware model estimated **30.5 minutes** for the demonstration order. Its mean absolute error was **2.35 minutes** on 300 synthetic validation orders. That error summarizes the validation set. A particular order can take much longer.
+
+In the recorded pricing case, the difference between the two groups was **€0.11 per offer**, with an approximate 95% interval from **−€4.47 to +€4.68**. Both a decrease and an increase are plausible in this example. In the renewal recording, inspect the funded list, then read Data Science’s answer about the difference between predicting risk and changing an outcome.
+
+To exercise the current implementation yourself, run the following from the repository root. It prints the planned cases. Adding `--yes` makes billable calls and writes a verified local evaluation record. All built-in test cases use synthetic data.
+
+```sh
+.venv/bin/python -m dclab_rnd.scenario_room.record --cap-eur 0.05
+```
+
+## Explore the original renewal workspace
 
 [Open the team room](index.html) to decide which of 120 customers approaching renewal should receive a call and a €10 credit. Everything runs locally. Open the HTML file in a desktop browser, keeping its adjacent JavaScript and CSS files in the same folder. The demo uses invented accounts and sends no messages to customers.
 

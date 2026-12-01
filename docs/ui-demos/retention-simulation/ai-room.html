@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI scenario lab · DCLab</title><link rel="stylesheet" href="room.css"><link rel="stylesheet" href="lab.css"></head>
+<body><a class="skip" href="#lab">Skip to case</a><div class="shell">
+<aside class="rail"><div class="brand"><i>dc</i>DCLab</div><nav><a class="labLink" href="index.html">← Renewal workspace</a></nav>
+<section class="members"><h2>Scenario library</h2><div id="library"></div></section><div class="railfoot"><a href="GUIDE.md">Demo guide ↗</a></div></aside>
+<main id="lab"><header><span>Team workspace <b>/</b> AI scenario lab</span><span id="provider" class="mode">Checking connection</span></header>
+<section class="intro"><div><h1 id="name">AI scenario lab</h1><p id="question"></p></div><button id="switchMode" hidden>Watch a recorded case</button></section>
+<section id="connection" class="notice" hidden></section>
+<section class="desks" aria-label="Team desks" id="teamDesks"></section>
+<div class="layout"><section class="panel"><div class="heading"><h2>Team conversation</h2><span id="status"></span></div>
+<div class="conversationTools"><label for="feedTeam">Show handoffs</label><select id="feedTeam"><option>All teams</option></select></div>
+<div class="pad controls"><button class="primary" id="stepLive">Run one AI turn</button><button id="watch">Watch until review</button><button id="refresh">Refresh case</button></div>
+<p class="liveStatus" id="activity" role="status" aria-live="polite"></p><div id="feed" aria-label="Team conversation"></div></section>
+<aside class="panel"><div class="heading"><h2>Owner’s brief</h2></div><div class="pad"><div id="target"></div>
+<label for="limit" id="limitLabel">Operating limit</label><input id="limit" type="number" min="0" max="500" step="1" required>
+<label for="instruction">Team instruction</label><textarea id="instruction" rows="3" maxlength="500" placeholder="For example, compare both methods before bringing me a proposal."></textarea>
+<small>Live turns send the case summary and this note to OpenRouter. Use invented details.</small>
+<div class="controls"><button id="submit" class="primary">Start case</button><button id="approve">Approve simulation</button><button id="newCase">New case</button></div>
+</div><section class="deskReview"><h2>Ask a team</h2><label for="askDesk">Receiving desk</label><select id="askDesk"></select>
+<label for="askText">Question about this case</label><textarea id="askText" rows="2" maxlength="500" placeholder="What evidence supports this proposal?"></textarea>
+<button id="askTeam">Send to desk</button><small id="askHint"></small></section></aside></div>
+<section class="timeline panel"><div class="heading"><h2>Case evidence</h2><button id="download">Download brief</button></div><div id="facts" class="pad"></div></section>
+<footer>The coordinator chooses the next task. A team specialist returns a handoff. They can use the same model in different roles. Python computes the evidence. Approval records a simulated decision only.</footer>
+</main></div><script src="scenario-catalog.js"></script><script src="scenario-replays.js"></script><script src="ai-room.js"></script></body></html>
