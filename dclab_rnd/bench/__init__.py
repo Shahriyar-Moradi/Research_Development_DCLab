@@ -45,7 +45,8 @@ LAYER_OF: dict[str, str] = {
     **{c: "decision_models" for c in ("decision_models_v1", "decision_r3_v1", "decision_shadow_v1", "decision_workflow_v1",
                                       "workflow_models_v1", "understand_v1", "students_exam_v1", "committee_v1", "curriculum_v1",
                                       "active_learning_v1", "real_homework_v1", "category_codes_v1", "ability_v1")},
-    **{c: "retrieval_memory" for c in ("retrieval_v1", "memory_retrieval_v1", "memory_value_v1", "memory_value_v2")},
+    **{c: "retrieval_memory" for c in ("retrieval_v1", "memory_retrieval_v1", "memory_value_v1", "memory_value_v2",
+                                       "memory_day2_v1")},  # 2026-11-19: does the problem memory help the Lead on day 2
     **{c: "data_science" for c in ("automl_v1", "bakeoff_v1", "expansion_v1", "kinds_v1", "model_building_50_v1", "pitfalls_v1",
                                    "pitfalls_by_kind_v1", "search_v1", "search_v2", "search_v3", "fraud_decision_v1",
                                    "fraud_decision_v2", "fraud_decision_v3", "time_decision_v1", "time_decision_v2",
@@ -53,7 +54,8 @@ LAYER_OF: dict[str, str] = {
                                    "certification_v1", "foundation_v1", "cascade_v1")},
     **{c: "system_tasks" for c in ("real_problems_v1", "twin_v1", "system_tasks_v1", "task_planning_v1",
                                     "task_planning_v2", "task_planning_v3", "task_planning_v4", "plan_enforced_v1",
-                                    "e2e_v1")},  # 2026-11-18: the end-to-end comparison, one task from table to holdout
+                                    "e2e_v1",  # 2026-11-18: the end-to-end comparison, one task from table to holdout
+                                    "planning_gate_v2", "planning_gate_v3")},  # 2026-11-19: the hierarchical planning exams (hp_gate)
 }
 
 # the free suites a run may execute, by layer: scripted, no live model, never a sealed or test split

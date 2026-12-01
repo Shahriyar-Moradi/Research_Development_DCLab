@@ -1,0 +1,45 @@
+{
+  "package": "gate-old-failures-2026-11-20",
+  "title": "The gate's old failures fixed at their causes: undocumented settings, unplaced campaigns, a Lab page that missed RESULT files, a twin that marked its own tables, unlisted write routes, and a scorecard two commits moved",
+  "date": "2026-11-20",
+  "request": "After the v6 UI commit, make check-commit failed on 10 tests in 8 files and a stale data catalog. The same failures were present on the commit before it. The owner said: fix them.",
+  "spec": "Every failure the gate showed on main is fixed at its cause, not hidden: a setting the code reads is documented, a campaign has its benchmark layer, the Lab page reads a campaign's RESULT files, the twin never marks its own tables (its caller does), every write route says what it records, the event order matches the flow, and the judgment scorecard is the measured one with the commits that moved it named.",
+  "plan": [
+    "Rerun the failing files on the newest main in a clean worktree: two (the store and the data catalog) were already fixed by other sessions' commits.",
+    "Fix each remaining failure at its cause, one file at a time, rerunning that file.",
+    "Test the fixes on a clean worktree of main plus only these files, since another session had uncommitted routes in the shared tree.",
+    "For the scorecard, bisect which commits moved it before changing the expected numbers, then record a fresh measurement (AEV-130).",
+    "Gate with make check-quick on the clean worktree; commit only these files."
+  ],
+  "decisions": [
+    {"decision": "Move the invented-tables mark out of the twin into its caller through a prepare_gateway step.", "why": "The test encodes a safety rule: only a runner that made its tables may mark them (the mark keeps model calls whole, cells included). The twin may run on real projects, so it must never mark itself; the end-to-end runner, whose tables are replicas, marks the twin's gateways."},
+    {"decision": "Leave the team-threads routes out of the write-route list.", "why": "They belonged to another session's uncommitted work in the same tree; listing them would make the test fail on main, where the routes do not exist yet."},
+    {"decision": "Update the scorecard only after naming the commits that moved it.", "why": "The test says to update it only if the change is intended; c995b274 and 1c511aec were deliberate leak-detection improvements, and the one new false alarm is a known cost of a name-based check."},
+    {"decision": "Read RESULT*.md as a campaign's report on the Lab page.", "why": "Campaigns since 2026-11-18 write RESULT.md or RESULT_<split>.md; the page read only *REPORT.md and showed them with no objective."}
+  ],
+  "change": ".env.example (six settings: the Lead's bounded loop, problem memory and advisory roles switches, and the three team delivery settings); dclab_rnd/bench/__init__.py (memory_day2_v1 in retrieval_memory, planning_gate_v2 and v3 in system_tasks); dclab_rnd/agentic/pages/lab.py (RESULT*.md as a report); dclab_rnd/twin/__init__.py and dclab_rnd/agent_eval/e2e/__main__.py (prepare_gateway; the runner marks its replicas); tests/test_experience_log.py (eleven write routes and the problem.created decision in the flow); tests/test_agent_eval.py (scorecard 9 of 13 and 2 of 20, with its causes); evidence/campaigns/agent_eval_v1/results/AEV-130_judgment_v1_scripted.json.",
+  "findings": [
+    {"id": "F1", "source": "test", "severity": "gap", "verdict": "confirmed", "defect": "Six settings the code reads were not documented.", "scenario": "test_config on main.", "cause": "The Lead loop (A1-A2) and team delivery (W4) packages added settings without lines in .env.example.", "fix": "Each documented with its safe default.", "test": "test_config passes."},
+    {"id": "F2", "source": "test", "severity": "gap", "verdict": "confirmed", "defect": "Three campaigns had no benchmark layer.", "scenario": "test_bench on main: memory_day2_v1, planning_gate_v2, planning_gate_v3 unassigned.", "cause": "New campaigns without a line in LAYER_OF.", "fix": "Placed in retrieval_memory and system_tasks.", "test": "test_bench passes."},
+    {"id": "F3", "source": "test", "severity": "behaviour", "verdict": "confirmed", "defect": "The Lab page showed newer campaigns with no objective.", "scenario": "Lab page, campaign e2e_v1.", "cause": "Only *REPORT.md files were read; gated campaigns write RESULT*.md.", "fix": "RESULT*.md is read when no report exists.", "test": "test_pages_lab passes."},
+    {"id": "F4", "source": "test", "severity": "privacy", "verdict": "confirmed", "defect": "The twin's code could mark its own model calls as working on invented tables.", "scenario": "test_thinking_capture on main.", "cause": "54238842 added an invented_tables argument to twin.run so the end-to-end runner could keep whole records.", "fix": "The twin takes a prepare_gateway step; the runner marks its replicas.", "test": "test_thinking_capture, test_twin_runs and test_twin_expert pass."},
+    {"id": "F5", "source": "test", "severity": "gap", "verdict": "confirmed", "defect": "Eleven write routes did not say what they record, and the flow gained an event the test did not expect.", "scenario": "test_experience_log on main.", "cause": "Problem memory, team and pricing routes added without entries; a build now opens the project's first problem.", "fix": "Entries for each route from their code; problem.created in the expected order.", "test": "test_experience_log passes on main with these files."},
+    {"id": "F6", "source": "test", "severity": "gap", "verdict": "confirmed", "defect": "The judgment scorecard no longer matched what was measured.", "scenario": "test_agent_eval on main: standard plan 9 of 13 leaks and 2 of 20 false alarms, expected 4 and 1.", "cause": "c995b274 (decide a column suspected by its name with evidence) and 1c511aec (late columns by their values) improved the standard plan; neither updated the scorecard.", "fix": "AEV-130 recorded; the scorecard set to it with both commits and the new false alarm (AE-16, post_signup_survey) named.", "test": "test_agent_eval passes."}
+  ],
+  "measurements": [
+    {"name": "scripted judgment suite (AEV-130)", "gate": "the scorecard is what was measured", "fixed_before_run": false, "result": "Standard plan: 9 of 13 planted leaks caught, 2 of 20 false alarms; audit and bad policies unchanged.", "verdict": "pass", "cost_eur": 0.0, "next": "", "limits": ["Scripted policies on seeded traps: evidence about these policies on these traps, not about a model."]},
+    {"name": "bisect of the scorecard", "gate": "name the commits that moved it", "fixed_before_run": true, "result": "c995b274 moved the standard plan from 4 to 7 leaks caught and from 1 to 2 false alarms; 1c511aec moved it from 7 to 9.", "verdict": "pass", "cost_eur": 0.0, "next": "", "limits": ["The first bisect script matched the expected numbers in the failure message and marked every commit good; it was rewritten to read only the measured numbers."]}
+  ],
+  "outcome": "The failures make check-commit showed on main are fixed at their causes; the scorecard is the measured one, with the commits that moved it named.",
+  "lessons": [
+    "A failure that is the same on the commit before yours is still the gate's: fix it at its cause or no one's commit passes.",
+    "When a test compares two values, a script that greps its message must match only the measured side: the message prints both.",
+    "A registry test (settings, layers, write routes) catches every package that forgot its line; the line belongs in the package that adds the thing.",
+    "Test fixes on a clean worktree when the shared tree holds another session's uncommitted routes."
+  ],
+  "risks": [
+    "The team-threads routes from another session's work need their write-route entries when that work is committed.",
+    "The standard plan's new false alarm (a name read as late) may appear on real tables with similar names."
+  ],
+  "commits": []
+}

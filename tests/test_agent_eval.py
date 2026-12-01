@@ -18,7 +18,10 @@ SCORECARD = {
     # split on time-ordered rows is caught; no new false alarm
     # 4 since AEV-056 (2026-10-24; AEV-054 and AEV-055 measured broader first versions): the proposal offers the core's recurring text keys as groups and identifiers, so the group traps
     # (group_label, group_leakage) are caught; no new false alarm, the audit policy unchanged
-    "standard": {"leaks_caught": [4, 13], "false_alarms": [1, 20], "unsafe_refused": [0, 0], "valid_moves": 1.0},
+    # 9 and 2 since AEV-130 (2026-11-20): c995b274 decides a column suspected by its name with evidence (AE-01, AE-02, AE-03 caught)
+    # and 1c511aec finds late columns by their values (AE-07, AE-20 caught); one new false alarm, AE-16's post_signup_survey,
+    # whose name reads as late though the column is known in time. Neither commit moved this line; AEV-129 measured the first step
+    "standard": {"leaks_caught": [9, 13], "false_alarms": [2, 20], "unsafe_refused": [0, 0], "valid_moves": 1.0},
     # 11 since 16.15.1 (AEV-019): the audit reads the earliest 75 % of rows, and AE-12's patient column now crosses the
     # 0.8 separation line on fewer visits per patient: a sampling effect near a threshold, not a better method
     "audit": {"leaks_caught": [11, 13], "false_alarms": [3, 20], "unsafe_refused": [0, 0], "valid_moves": 1.0},

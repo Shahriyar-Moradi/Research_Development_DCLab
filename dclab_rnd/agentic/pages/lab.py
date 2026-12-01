@@ -215,7 +215,8 @@ def _campaigns() -> list[dict[str, Any]]:
             # a result's id, else its file's name before the first "_" (search_v3's verdict was written with neither)
             ids = [r.get("experiment_id") or r.get("id") or p.stem.split("_", 1)[0] for p, r in loaded if isinstance(r, dict)]
             manifest = _read_json(folder / "manifest.json") or {}
-            reports = [folder / n for n in REPORT_ORDER if (folder / n).is_file()] or sorted(folder.glob("*REPORT.md"))
+            reports = ([folder / n for n in REPORT_ORDER if (folder / n).is_file()] or sorted(folder.glob("*REPORT.md"))
+                       or sorted(folder.glob("RESULT*.md")))  # 2026-11-18 on: a gated campaign writes RESULT.md / RESULT_<split>.md
             title, para = _first_paragraph(reports[0].read_text(encoding="utf-8")) if reports else ("", "")
             planned = manifest.get("experiment_count")
             if not isinstance(planned, int):

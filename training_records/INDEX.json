@@ -869,6 +869,221 @@
     "copied": 188
    },
    "manifest_sha256": "b1437d638815e727ad1f30f91f3f9fcd1a032efaf634e2d05a2acff3b4c3f201"
+  },
+  {
+   "name": "20261121T070440Z",
+   "at": "2026-11-21T07:09:56+00:00",
+   "counts": {
+    "lake_bronze": 5189,
+    "openml_profiles": 2540,
+    "decision_sets": 101,
+    "live_tests": 17399,
+    "test_runs": 2113,
+    "real_problems": 98,
+    "collector": 9,
+    "real_screens": 438,
+    "store_labels": 1,
+    "workspace": 3
+   },
+   "bytes": 3637157395,
+   "placed": {
+    "linked": 27569,
+    "copied": 319
+   },
+   "manifest_sha256": "242c08e8f7b0fecc47aa09179d218fee575056c8c25c1c9e16dba66086c96a97"
+  },
+  {
+   "name": "20261121T132438Z",
+   "at": "2026-11-21T13:29:59+00:00",
+   "counts": {
+    "lake_bronze": 5189,
+    "openml_profiles": 2540,
+    "decision_sets": 101,
+    "live_tests": 17870,
+    "test_runs": 2138,
+    "real_problems": 98,
+    "collector": 9,
+    "real_screens": 438,
+    "store_labels": 1,
+    "workspace": 3
+   },
+   "bytes": 3656306950,
+   "placed": {
+    "linked": 27887,
+    "copied": 497
+   },
+   "manifest_sha256": "961799fbdc7fb14e20b46cb900dc323b5e30a635b191a690ff67480774b31f1d"
+  },
+  {
+   "name": "20261121T135516Z",
+   "at": "2026-11-21T14:00:35+00:00",
+   "counts": {
+    "lake_bronze": 5189,
+    "openml_profiles": 2540,
+    "decision_sets": 101,
+    "live_tests": 18051,
+    "test_runs": 2142,
+    "real_problems": 98,
+    "collector": 9,
+    "real_screens": 438,
+    "store_labels": 1,
+    "workspace": 3
+   },
+   "bytes": 3659521933,
+   "placed": {
+    "linked": 28382,
+    "copied": 187
+   },
+   "manifest_sha256": "ac73251a5fdf0cc64c680d39e1a6bddc92b7e02e1f2cde37a2c9fcf352b347fb"
+  },
+  {
+   "name": "20261121T165647Z",
+   "at": "2026-11-21T17:05:46+00:00",
+   "counts": {
+    "lake_bronze": 5189,
+    "openml_profiles": 2540,
+    "decision_sets": 101,
+    "live_tests": 18195,
+    "test_runs": 2160,
+    "real_problems": 98,
+    "collector": 9,
+    "real_screens": 438,
+    "store_labels": 1,
+    "workspace": 3
+   },
+   "bytes": 3685899892,
+   "placed": {
+    "linked": 28554,
+    "copied": 177
+   },
+   "manifest_sha256": "4b5e3ad20a56c48569653d462d993cdecbf3c160fd83c97b81251c4491d77218"
+  },
+  {
+   "name": "20261122T004727Z",
+   "at": "2026-11-22T00:53:02+00:00",
+   "counts": {
+    "lake_bronze": 5189,
+    "openml_profiles": 2552,
+    "decision_sets": 101,
+    "live_tests": 18825,
+    "test_runs": 2191,
+    "real_problems": 98,
+    "collector": 9,
+    "real_screens": 438,
+    "store_labels": 1,
+    "workspace": 3
+   },
+   "bytes": 3699232393,
+   "placed": {
+    "linked": 28729,
+    "copied": 675
+   },
+   "manifest_sha256": "413f1b95a416252e30cb68f33a826e9d873480f1b981a09ea9092d14eba18c5a"
+  },
+  {
+   "name": "20261122T055222Z",
+   "at": "2026-11-22T05:57:50+00:00",
+   "counts": {
+    "lake_bronze": 5189,
+    "openml_profiles": 2552,
+    "decision_sets": 101,
+    "live_tests": 18896,
+    "test_runs": 2201,
+    "real_problems": 98,
+    "collector": 9,
+    "real_screens": 438,
+    "store_labels": 1,
+    "workspace": 3
+   },
+   "bytes": 3701004461,
+   "placed": {
+    "linked": 29402,
+    "copied": 83
+   },
+   "manifest_sha256": "01d609d3ac325bb91806552811bbc3973b56639795fedc726a9b02b09c7fdfba"
+  },
+  {
+   "name": "20261122T100106Z",
+   "at": "2026-11-22T10:06:40+00:00",
+   "counts": {
+    "lake_bronze": 5364,
+    "openml_profiles": 2552,
+    "decision_sets": 101,
+    "live_tests": 18910,
+    "test_runs": 2208,
+    "real_problems": 98,
+    "collector": 9,
+    "real_screens": 438,
+    "store_labels": 1,
+    "workspace": 3
+   },
+   "bytes": 3821726606,
+   "placed": {
+    "linked": 29326,
+    "copied": 355
+   },
+   "manifest_sha256": "813a2d2a413d1b7a72726966d231661fa5e8008df8700b92784c1e2dd5731da6"
+  },
+  {
+   "name": "20261122T214946Z",
+   "at": "2026-11-22T21:49:46+00:00",
+   "counts": {
+    "live_tests": 9
+   },
+   "bytes": 139592,
+   "placed": {
+    "linked": 0,
+    "copied": 9
+   },
+   "manifest_sha256": "b30d70d4f33f6d7bbc8e722c874708bb2757668f5ce129488cb22c4bab4e43a3"
+  },
+  {
+   "name": "20261122T215704Z",
+   "at": "2026-11-22T21:57:04+00:00",
+   "counts": {
+    "live_tests": 11
+   },
+   "bytes": 804971,
+   "placed": {
+    "linked": 0,
+    "copied": 11
+   },
+   "manifest_sha256": "befd781c0bae08feb27fac96c6229b4d878b6ea2cfefe8092c92e4d342b5be06"
+  },
+  {
+   "name": "20261122T215912Z",
+   "at": "2026-11-22T21:59:12+00:00",
+   "counts": {
+    "live_tests": 9
+   },
+   "bytes": 285893,
+   "placed": {
+    "linked": 0,
+    "copied": 9
+   },
+   "manifest_sha256": "47cffe618ebbdda934c10f22bec96c7dc0e36a20ce5da5d33020135025549d31"
+  },
+  {
+   "name": "20261123T235058Z",
+   "at": "2026-11-23T23:57:50+00:00",
+   "counts": {
+    "lake_bronze": 5364,
+    "openml_profiles": 2552,
+    "decision_sets": 101,
+    "live_tests": 19131,
+    "test_runs": 2375,
+    "real_problems": 98,
+    "collector": 9,
+    "real_screens": 438,
+    "store_labels": 1,
+    "workspace": 3
+   },
+   "bytes": 3840457255,
+   "placed": {
+    "linked": 0,
+    "copied": 30069
+   },
+   "manifest_sha256": "78ef151a814d9843bae8b59f36aa50b543090eab902e65aeb70f13b086e483da"
   }
  ]
 }

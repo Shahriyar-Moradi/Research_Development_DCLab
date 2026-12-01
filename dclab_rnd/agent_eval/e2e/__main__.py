@@ -20,6 +20,14 @@ from typing import Any
 
 from . import CAMPAIGN, FUTURE, MODEL
 
+
+def _mark_twin(gateway: Any) -> None:
+    """The twin's AI-first gateway and its usage gateway carry this runner's mark: every table here is a replica code made."""
+    from dclab_rnd.models.gateway import mark_invented_tables
+
+    mark_invented_tables(gateway, "e2e comparison: replicas made by code")
+    mark_invented_tables(gateway.usage, "e2e comparison: replicas made by code")
+
 ROOT = Path(__file__).resolve().parents[3]
 RESULTS = ROOT / "evidence" / "campaigns" / CAMPAIGN / "results"
 
@@ -201,7 +209,7 @@ def _cmd_run(selected: list[Any], model: str, cap: float | None, yes: bool, suff
         t_twin = time.monotonic()
         manifest = twin.run(f"project:{pid}", home=case_dir, source_home=case_dir / "source", task=case.request(), model=model,
                             cap_eur=max(0.0, cap - spent), blind=True, design=False, roles="judged", quick=True,
-                            invented_tables="e2e comparison: replicas made by code")
+                            prepare_gateway=_mark_twin)  # the runner marks its replicas, never the twin (rule 9)
         twin_wall = time.monotonic() - t_twin
         twin_root = case_dir / "twin" / "runs" / manifest["run_id"]
         spent += float((manifest.get("model_usage") or {}).get("eur") or 0.0)

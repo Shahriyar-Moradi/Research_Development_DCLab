@@ -1,6 +1,6 @@
 {
  "what": "Other answerers' answers on every DCLab test, each kept whole in lake/bronze/answers/<answerer>/<source>/ (not committed; kept permanently by make archive): the text and schema asked, the raw output, the value, the confidence, the model's revision, the time; the true answers stay in the tests (lake/gold, lake/bronze/decisions).",
- "at": "2026-11-11T15:41:52+00:00",
+ "at": "2026-11-22T09:57:35+00:00",
  "answerers": {
   "claude": {
    "committee": {
@@ -82,7 +82,10 @@
      "dev": {
       "answered": 795,
       "confidence_mean": null,
-      "seconds_mean": 1.7342
+      "seconds_mean": 1.7342,
+      "agrees_with_label": 0.7868,
+      "agrees_with_rule": 0.6464,
+      "rule_agrees_with_label": 0.6482
      },
      "model": "claude-sonnet-5-5",
      "revision": null,
@@ -94,7 +97,10 @@
      "dev": {
       "answered": 752,
       "confidence_mean": null,
-      "seconds_mean": 1.6375
+      "seconds_mean": 1.6375,
+      "agrees_with_label": 0.7673,
+      "agrees_with_rule": 0.7673,
+      "rule_agrees_with_label": 1.0
      },
      "model": "claude-sonnet-5-5",
      "revision": null,
@@ -106,7 +112,10 @@
      "dev": {
       "answered": 800,
       "confidence_mean": null,
-      "seconds_mean": 3.5789
+      "seconds_mean": 3.5789,
+      "agrees_with_label": 0.6771,
+      "agrees_with_rule": 0.6771,
+      "rule_agrees_with_label": 1.0
      },
      "model": "claude-sonnet-5-5",
      "revision": null,
@@ -118,7 +127,10 @@
      "dev": {
       "answered": 798,
       "confidence_mean": null,
-      "seconds_mean": 1.7071
+      "seconds_mean": 1.7071,
+      "agrees_with_label": 0.5412,
+      "agrees_with_rule": 0.543,
+      "rule_agrees_with_label": 0.5808
      },
      "model": "claude-sonnet-5-5",
      "revision": null,
@@ -130,7 +142,10 @@
      "dev": {
       "answered": 791,
       "confidence_mean": null,
-      "seconds_mean": 1.9021
+      "seconds_mean": 1.9021,
+      "agrees_with_label": 0.702,
+      "agrees_with_rule": 0.8592,
+      "rule_agrees_with_label": 0.7843
      },
      "model": "claude-sonnet-5-5",
      "revision": null,
@@ -142,7 +157,10 @@
      "dev": {
       "answered": 673,
       "confidence_mean": null,
-      "seconds_mean": 4.0784
+      "seconds_mean": 4.0784,
+      "agrees_with_label": 0.4251,
+      "agrees_with_rule": 0.5123,
+      "rule_agrees_with_label": 0.83
      },
      "model": "claude-sonnet-5-5",
      "revision": null,
@@ -154,7 +172,10 @@
      "dev": {
       "answered": 40,
       "confidence_mean": null,
-      "seconds_mean": 2.733
+      "seconds_mean": 2.733,
+      "agrees_with_label": 1.0,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 1.0
      },
      "model": "claude-sonnet-5-5",
      "revision": null,
@@ -178,7 +199,10 @@
      "dev": {
       "answered": 199,
       "confidence_mean": null,
-      "seconds_mean": 2.3946
+      "seconds_mean": 2.3946,
+      "agrees_with_label": 0.6923,
+      "agrees_with_rule": 0.9341,
+      "rule_agrees_with_label": 0.6703
      },
      "model": "claude-sonnet-5-5",
      "revision": null,
@@ -200,597 +224,11 @@
      "use": null,
      "licence": null
     }
-   },
-   "sessions": {
-    "agent.tool_choice": {
-     "all": {
-      "answered": 376,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "column.category_code": {
-     "judge": {
-      "answered": 5,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "column.is_identifier": {
-     "all": {
-      "answered": 225,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "judge": {
-      "answered": 11,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "column.semantic_role": {
-     "judge": {
-      "answered": 18,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "column.statistics_only": {
-     "judge": {
-      "answered": 1,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "column.time": {
-     "all": {
-      "answered": 19,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "judge": {
-      "answered": 3,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "data.cases_table": {
-     "judge": {
-      "answered": 1,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "data.cleaning_keep": {
-     "judge": {
-      "answered": 2,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "data.cleaning_step": {
-     "judge": {
-      "answered": 32,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "data.fit_verdict": {
-     "judge": {
-      "answered": 2,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "data.sampling": {
-     "judge": {
-      "answered": 1,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "data.synthetic_shape": {
-     "all": {
-      "answered": 5,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "feature.leakage_suspect": {
-     "all": {
-      "answered": 248,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "judge": {
-      "answered": 27,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "model.family": {
-     "all": {
-      "answered": 1,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "modifier.groups": {
-     "all": {
-      "answered": 17,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "judge": {
-      "answered": 1,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "modifier.noisy_labels": {
-     "all": {
-      "answered": 17,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "judge": {
-      "answered": 1,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "modifier.rare_positives": {
-     "all": {
-      "answered": 17,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "modifier.review_capacity": {
-     "all": {
-      "answered": 17,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "modifier.time_order": {
-     "all": {
-      "answered": 17,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "judge": {
-      "answered": 1,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "report.claim": {
-     "all": {
-      "answered": 67,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "target.column": {
-     "all": {
-      "answered": 17,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "task.framing": {
-     "all": {
-      "answered": 17,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "judge": {
-      "answered": 2,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "tuning.accept": {
-     "judge": {
-      "answered": 1,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "workflow.g4": {
-     "judge": {
-      "answered": 1,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "workflow.move": {
-     "all": {
-      "answered": 106,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "judge": {
-      "answered": 3,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "workflow.stage_approval": {
-     "all": {
-      "answered": 37,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "workflow.stop": {
-     "all": {
-      "answered": 78,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "workflow.template": {
-     "all": {
-      "answered": 1,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    }
-   },
-   "twin": {
-    "solution.columns": {
-     "all": {
-      "answered": 1,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "stage.data": {
-     "all": {
-      "answered": 1,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    }
    }
   },
   "dclab-classifiers": {
    "lake": {
     "sessions": {
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    }
-   },
-   "sessions": {
-    "column.category_code": {
-     "all": {
-      "answered": 340,
-      "confidence_mean": 0.8786,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "column.group": {
-     "all": {
-      "answered": 42,
-      "confidence_mean": 0.9678,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "column.is_identifier": {
-     "all": {
-      "answered": 1836,
-      "confidence_mean": 0.992,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "column.semantic_role": {
-     "all": {
-      "answered": 1818,
-      "confidence_mean": 0.8808,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "column.time": {
-     "all": {
-      "answered": 52,
-      "confidence_mean": 0.8996,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "data.cases_table": {
-     "all": {
-      "answered": 353,
-      "confidence_mean": 0.9766,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "data.cleaning_step": {
-     "all": {
-      "answered": 3810,
-      "confidence_mean": 0.832,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "feature.leakage_suspect": {
-     "all": {
-      "answered": 1956,
-      "confidence_mean": 0.943,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "problem.family": {
-     "all": {
-      "answered": 77,
-      "confidence_mean": 0.3348,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "problem.ready": {
-     "all": {
-      "answered": 95,
-      "confidence_mean": 0.9541,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "request.intent": {
-     "all": {
-      "answered": 353,
-      "confidence_mean": 0.6683,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "solution.route": {
-     "all": {
-      "answered": 24,
-      "confidence_mean": 0.726,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "split.strategy": {
-     "all": {
-      "answered": 122,
-      "confidence_mean": 0.5364,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "task.framing": {
-     "all": {
-      "answered": 125,
-      "confidence_mean": 0.9133,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "workflow.next_question": {
-     "all": {
-      "answered": 650,
-      "confidence_mean": 0.9475,
-      "seconds_mean": null
-     },
      "model": null,
      "revision": null,
      "render": null,
@@ -821,7 +259,7 @@
       "seconds_mean": null
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
@@ -846,7 +284,7 @@
       "seconds_mean": null
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
@@ -871,7 +309,7 @@
       "seconds_mean": null
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
@@ -896,7 +334,7 @@
       "seconds_mean": null
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
@@ -921,7 +359,7 @@
       "seconds_mean": null
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
@@ -946,10 +384,451 @@
       "seconds_mean": null
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
+    }
+   },
+   "lake": {
+    "column.category_code": {
+     "train": {
+      "answered": 1343,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "dev": {
+      "answered": 425,
+      "confidence_mean": null,
+      "seconds_mean": null,
+      "agrees_with_label": 0.8,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 0.8
+     },
+     "sealed": {
+      "answered": 954,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "column.group": {
+     "train": {
+      "answered": 2229,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "dev": {
+      "answered": 710,
+      "confidence_mean": null,
+      "seconds_mean": null,
+      "agrees_with_label": 1.0,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 1.0
+     },
+     "sealed": {
+      "answered": 1598,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "column.is_identifier": {
+     "train": {
+      "answered": 2229,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "dev": {
+      "answered": 710,
+      "confidence_mean": null,
+      "seconds_mean": null,
+      "agrees_with_label": 1.0,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 1.0
+     },
+     "sealed": {
+      "answered": 1601,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "column.semantic_role": {
+     "train": {
+      "answered": 2003,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "dev": {
+      "answered": 637,
+      "confidence_mean": null,
+      "seconds_mean": null,
+      "agrees_with_label": 0.8085,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 0.8085
+     },
+     "sealed": {
+      "answered": 1421,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "column.time": {
+     "train": {
+      "answered": 2248,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "dev": {
+      "answered": 715,
+      "confidence_mean": null,
+      "seconds_mean": null,
+      "agrees_with_label": 0.9497,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 0.9497
+     },
+     "sealed": {
+      "answered": 1603,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "data.cases_table": {
+     "sealed": {
+      "answered": 48,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "data.cleaning_step": {
+     "train": {
+      "answered": 16,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "dev": {
+      "answered": 13,
+      "confidence_mean": null,
+      "seconds_mean": null,
+      "agrees_with_label": 1.0,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 1.0
+     },
+     "sealed": {
+      "answered": 256,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "feature.leakage_suspect": {
+     "train": {
+      "answered": 2921,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "dev": {
+      "answered": 852,
+      "confidence_mean": null,
+      "seconds_mean": null,
+      "agrees_with_label": 0.9308,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 0.9308
+     },
+     "sealed": {
+      "answered": 1759,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "features.recipe": {
+     "train": {
+      "answered": 1,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "sealed": {
+      "answered": 3,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "image.flip_safe": {
+     "train": {
+      "answered": 38,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "dev": {
+      "answered": 16,
+      "confidence_mean": null,
+      "seconds_mean": null,
+      "agrees_with_label": 1.0,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 1.0
+     },
+     "sealed": {
+      "answered": 17,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "image.label_suspect": {
+     "train": {
+      "answered": 77,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "dev": {
+      "answered": 108,
+      "confidence_mean": null,
+      "seconds_mean": null,
+      "agrees_with_label": 0.8519,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 0.8519
+     },
+     "sealed": {
+      "answered": 193,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "image.near_copy": {
+     "train": {
+      "answered": 1402,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "dev": {
+      "answered": 1072,
+      "confidence_mean": null,
+      "seconds_mean": null,
+      "agrees_with_label": 0.7276,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 0.7276
+     },
+     "sealed": {
+      "answered": 1382,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "model.family": {
+     "train": {
+      "answered": 2,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "sealed": {
+      "answered": 7,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "model.first": {
+     "sealed": {
+      "answered": 4,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "request.exit": {
+     "train": {
+      "answered": 1,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "request.intent": {
+     "dev": {
+      "answered": 2,
+      "confidence_mean": null,
+      "seconds_mean": null,
+      "agrees_with_label": 0.0,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 0.0
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "request.understand_turn": {
+     "dev": {
+      "answered": 1,
+      "confidence_mean": null,
+      "seconds_mean": null,
+      "agrees_with_label": 0.0,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 0.0
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "sessions": {
+     "model": null,
+     "revision": null,
+     "render": null,
+     "use": null,
+     "licence": null
+    },
+    "split.strategy": {
+     "train": {
+      "answered": 147,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "dev": {
+      "answered": 67,
+      "confidence_mean": null,
+      "seconds_mean": null,
+      "agrees_with_label": 0.8209,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 0.8209
+     },
+     "sealed": {
+      "answered": 115,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "task.framing": {
+     "train": {
+      "answered": 253,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "dev": {
+      "answered": 166,
+      "confidence_mean": null,
+      "seconds_mean": null,
+      "agrees_with_label": 0.6084,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 0.6084
+     },
+     "sealed": {
+      "answered": 284,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "tuning.accept": {
+     "train": {
+      "answered": 322,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "dev": {
+      "answered": 70,
+      "confidence_mean": null,
+      "seconds_mean": null,
+      "agrees_with_label": 0.8857,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 0.8857
+     },
+     "sealed": {
+      "answered": 71,
+      "confidence_mean": null,
+      "seconds_mean": null
+     },
+     "model": "DCLab's rules",
+     "revision": "490b729f",
+     "render": null,
+     "use": "train",
+     "licence": "DCLab's own"
+    },
+    "twin": {
+     "model": null,
+     "revision": null,
+     "render": null,
+     "use": null,
+     "licence": null
     }
    },
    "routing": {
@@ -973,14 +852,14 @@
       "seconds_mean": null
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
     },
     "request.intent": {
      "train": {
-      "answered": 689,
+      "answered": 707,
       "confidence_mean": null,
       "seconds_mean": null
      },
@@ -998,7 +877,7 @@
       "seconds_mean": null
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
@@ -1018,7 +897,7 @@
       "rule_agrees_with_label": 0.0
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
@@ -1030,7 +909,7 @@
       "seconds_mean": null
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
@@ -1042,7 +921,7 @@
       "seconds_mean": null
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
@@ -1062,7 +941,7 @@
       "rule_agrees_with_label": 0.2
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
@@ -1087,7 +966,7 @@
       "seconds_mean": null
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
@@ -1114,7 +993,7 @@
       "seconds_mean": null
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
@@ -1139,7 +1018,7 @@
       "seconds_mean": null
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
@@ -1164,7 +1043,7 @@
       "seconds_mean": null
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
@@ -1189,722 +1068,10 @@
       "seconds_mean": null
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
-    }
-   },
-   "sessions": {
-    "column.category_code": {
-     "all": {
-      "answered": 1036,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "column.group": {
-     "all": {
-      "answered": 86,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "column.is_identifier": {
-     "all": {
-      "answered": 7863,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "column.semantic_role": {
-     "all": {
-      "answered": 5455,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "column.statistics_only": {
-     "all": {
-      "answered": 3,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "column.time": {
-     "all": {
-      "answered": 298,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "critic.send_back": {
-     "all": {
-      "answered": 10,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "data.cases_table": {
-     "all": {
-      "answered": 1049,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "data.cleaning_keep": {
-     "all": {
-      "answered": 1462,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "data.cleaning_step": {
-     "all": {
-      "answered": 11201,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "data.fit_verdict": {
-     "all": {
-      "answered": 472,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "data.more_rows": {
-     "all": {
-      "answered": 58,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "data.sampling": {
-     "all": {
-      "answered": 325,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "data.structure_format": {
-     "all": {
-      "answered": 1084,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "data.synthetic_shape": {
-     "all": {
-      "answered": 3,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "evidence.records": {
-     "all": {
-      "answered": 75,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "experiment.accept": {
-     "all": {
-      "answered": 57,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "experiment.next": {
-     "all": {
-      "answered": 57,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "feature.leakage_suspect": {
-     "all": {
-      "answered": 16045,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "features.recipe": {
-     "all": {
-      "answered": 321,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "holdout.reuse": {
-     "all": {
-      "answered": 2,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "labels.join_key": {
-     "all": {
-      "answered": 110,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "map.size": {
-     "all": {
-      "answered": 437,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "metric.primary": {
-     "all": {
-      "answered": 325,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "model.family": {
-     "all": {
-      "answered": 322,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "model.first": {
-     "all": {
-      "answered": 293,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "model.promote": {
-     "all": {
-      "answered": 36,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "model.review": {
-     "all": {
-      "answered": 47,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "modifier.groups": {
-     "all": {
-      "answered": 553,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "modifier.noisy_labels": {
-     "all": {
-      "answered": 553,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "modifier.rare_positives": {
-     "all": {
-      "answered": 553,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "modifier.review_capacity": {
-     "all": {
-      "answered": 553,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "modifier.time_order": {
-     "all": {
-      "answered": 553,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "problem.family": {
-     "all": {
-      "answered": 432,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "problem.pack": {
-     "all": {
-      "answered": 873,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "problem.ready": {
-     "all": {
-      "answered": 498,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "query.plan": {
-     "all": {
-      "answered": 24,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "recipe.step": {
-     "all": {
-      "answered": 6,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "report.claim": {
-     "all": {
-      "answered": 161,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "request.exit": {
-     "all": {
-      "answered": 552,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "request.intent": {
-     "all": {
-      "answered": 419,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "request.options": {
-     "all": {
-      "answered": 3,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "request.suggestion": {
-     "all": {
-      "answered": 510,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "request.tool": {
-     "all": {
-      "answered": 497,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "request.understand_turn": {
-     "all": {
-      "answered": 121,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "solution.route": {
-     "all": {
-      "answered": 454,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "split.folds": {
-     "all": {
-      "answered": 325,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "split.strategy": {
-     "all": {
-      "answered": 325,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "task.framing": {
-     "all": {
-      "answered": 630,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "team.next_node": {
-     "all": {
-      "answered": 474,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "threshold.operating_point": {
-     "all": {
-      "answered": 5054,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "tuning.accept": {
-     "all": {
-      "answered": 319,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "workflow.g4": {
-     "all": {
-      "answered": 316,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "workflow.move": {
-     "all": {
-      "answered": 2491,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "workflow.next_question": {
-     "all": {
-      "answered": 4885,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "workflow.stop": {
-     "all": {
-      "answered": 83,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "workflow.template": {
-     "all": {
-      "answered": 1024,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    }
-   },
-   "twin": {
-    "solution.columns": {
-     "all": {
-      "answered": 1,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "stage.data": {
-     "all": {
-      "answered": 1,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
     }
    },
    "workflow": {
@@ -1923,7 +1090,7 @@
       "rule_agrees_with_label": 0.8947
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
@@ -1943,7 +1110,7 @@
       "rule_agrees_with_label": 0.9048
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
@@ -1963,7 +1130,7 @@
       "rule_agrees_with_label": 0.8788
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
@@ -1983,7 +1150,7 @@
       "rule_agrees_with_label": 0.9792
      },
      "model": "DCLab's rules",
-     "revision": "3939cc6f",
+     "revision": "490b729f",
      "render": null,
      "use": "train",
      "licence": "DCLab's own"
@@ -2178,7 +1345,10 @@
      "dev": {
       "answered": 425,
       "confidence_mean": 0.5514,
-      "seconds_mean": 0.4493
+      "seconds_mean": 0.4493,
+      "agrees_with_label": 0.52,
+      "agrees_with_rule": 0.5365,
+      "rule_agrees_with_label": 0.8
      },
      "sealed": {
       "answered": 954,
@@ -2200,7 +1370,10 @@
      "dev": {
       "answered": 710,
       "confidence_mean": 0.7313,
-      "seconds_mean": 0.3124
+      "seconds_mean": 0.3124,
+      "agrees_with_label": 0.9225,
+      "agrees_with_rule": 0.9225,
+      "rule_agrees_with_label": 1.0
      },
      "sealed": {
       "answered": 1598,
@@ -2220,14 +1393,17 @@
       "seconds_mean": 0.3376
      },
      "dev": {
-      "answered": 3636,
-      "confidence_mean": 0.5707,
-      "seconds_mean": 0.234
+      "answered": 4165,
+      "confidence_mean": 0.5695,
+      "seconds_mean": 0.2368,
+      "agrees_with_label": 0.8486,
+      "agrees_with_rule": 0.7958,
+      "rule_agrees_with_label": 1.0
      },
      "sealed": {
-      "answered": 5481,
+      "answered": 5504,
       "confidence_mean": 0.5666,
-      "seconds_mean": 0.5189
+      "seconds_mean": 0.5176
      },
      "model": "fastino/GLiNER2.5-Decide",
      "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
@@ -2242,14 +1418,17 @@
       "seconds_mean": 0.8355
      },
      "dev": {
-      "answered": 3563,
-      "confidence_mean": 0.3857,
-      "seconds_mean": 0.3251
+      "answered": 4092,
+      "confidence_mean": 0.3839,
+      "seconds_mean": 0.3177,
+      "agrees_with_label": 0.3825,
+      "agrees_with_rule": 0.3014,
+      "rule_agrees_with_label": 0.8085
      },
      "sealed": {
-      "answered": 5304,
-      "confidence_mean": 0.3933,
-      "seconds_mean": 0.3188
+      "answered": 5324,
+      "confidence_mean": 0.3934,
+      "seconds_mean": 0.3187
      },
      "model": "fastino/GLiNER2.5-Decide",
      "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
@@ -2266,12 +1445,52 @@
      "dev": {
       "answered": 715,
       "confidence_mean": 0.8634,
-      "seconds_mean": 0.1513
+      "seconds_mean": 0.1513,
+      "agrees_with_label": 0.9497,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 0.9497
      },
      "sealed": {
-      "answered": 1601,
+      "answered": 1603,
       "confidence_mean": 0.8668,
-      "seconds_mean": 0.175
+      "seconds_mean": 0.1751
+     },
+     "model": "fastino/GLiNER2.5-Decide",
+     "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
+     "render": "render_v1",
+     "use": "train",
+     "licence": "Apache-2.0"
+    },
+    "data.cases_table": {
+     "sealed": {
+      "answered": 48,
+      "confidence_mean": 0.8294,
+      "seconds_mean": 0.1362
+     },
+     "model": "fastino/GLiNER2.5-Decide",
+     "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
+     "render": "render_v1",
+     "use": "train",
+     "licence": "Apache-2.0"
+    },
+    "data.cleaning_step": {
+     "train": {
+      "answered": 16,
+      "confidence_mean": 0.5365,
+      "seconds_mean": 0.2372
+     },
+     "dev": {
+      "answered": 13,
+      "confidence_mean": 0.6385,
+      "seconds_mean": 0.2412,
+      "agrees_with_label": 0.3846,
+      "agrees_with_rule": 0.3846,
+      "rule_agrees_with_label": 1.0
+     },
+     "sealed": {
+      "answered": 256,
+      "confidence_mean": 0.6543,
+      "seconds_mean": 0.2627
      },
      "model": "fastino/GLiNER2.5-Decide",
      "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
@@ -2281,19 +1500,228 @@
     },
     "feature.leakage_suspect": {
      "train": {
-      "answered": 2247,
-      "confidence_mean": 0.597,
-      "seconds_mean": 1.1182
+      "answered": 2921,
+      "confidence_mean": 0.5973,
+      "seconds_mean": 0.9117
      },
      "dev": {
-      "answered": 713,
-      "confidence_mean": 0.5949,
-      "seconds_mean": 0.1757
+      "answered": 852,
+      "confidence_mean": 0.5948,
+      "seconds_mean": 0.18,
+      "agrees_with_label": 0.4237,
+      "agrees_with_rule": 0.3685,
+      "rule_agrees_with_label": 0.9308
      },
      "sealed": {
-      "answered": 1599,
-      "confidence_mean": 0.59,
-      "seconds_mean": 1.0537
+      "answered": 1759,
+      "confidence_mean": 0.5907,
+      "seconds_mean": 0.9777
+     },
+     "model": "fastino/GLiNER2.5-Decide",
+     "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
+     "render": "render_v1",
+     "use": "train",
+     "licence": "Apache-2.0"
+    },
+    "features.recipe": {
+     "train": {
+      "answered": 1,
+      "confidence_mean": 0.4482,
+      "seconds_mean": 0.2838
+     },
+     "sealed": {
+      "answered": 3,
+      "confidence_mean": 0.6192,
+      "seconds_mean": 0.2449
+     },
+     "model": "fastino/GLiNER2.5-Decide",
+     "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
+     "render": "render_v1",
+     "use": "train",
+     "licence": "Apache-2.0"
+    },
+    "image.flip_safe": {
+     "train": {
+      "answered": 38,
+      "confidence_mean": 0.604,
+      "seconds_mean": 0.1564
+     },
+     "dev": {
+      "answered": 16,
+      "confidence_mean": 0.6054,
+      "seconds_mean": 0.1535,
+      "agrees_with_label": 1.0,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 1.0
+     },
+     "sealed": {
+      "answered": 17,
+      "confidence_mean": 0.628,
+      "seconds_mean": 0.2419
+     },
+     "model": "fastino/GLiNER2.5-Decide",
+     "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
+     "render": "render_v1",
+     "use": "train",
+     "licence": "Apache-2.0"
+    },
+    "image.label_suspect": {
+     "train": {
+      "answered": 77,
+      "confidence_mean": 0.6734,
+      "seconds_mean": 0.1134
+     },
+     "dev": {
+      "answered": 108,
+      "confidence_mean": 0.6482,
+      "seconds_mean": 0.1166,
+      "agrees_with_label": 0.5741,
+      "agrees_with_rule": 0.4815,
+      "rule_agrees_with_label": 0.8519
+     },
+     "sealed": {
+      "answered": 193,
+      "confidence_mean": 0.6423,
+      "seconds_mean": 0.1157
+     },
+     "model": "fastino/GLiNER2.5-Decide",
+     "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
+     "render": "render_v1",
+     "use": "train",
+     "licence": "Apache-2.0"
+    },
+    "image.near_copy": {
+     "train": {
+      "answered": 1402,
+      "confidence_mean": 0.6526,
+      "seconds_mean": 0.1154
+     },
+     "dev": {
+      "answered": 1072,
+      "confidence_mean": 0.6387,
+      "seconds_mean": 0.1509,
+      "agrees_with_label": 0.3993,
+      "agrees_with_rule": 0.3675,
+      "rule_agrees_with_label": 0.7276
+     },
+     "sealed": {
+      "answered": 1382,
+      "confidence_mean": 0.6326,
+      "seconds_mean": 0.1212
+     },
+     "model": "fastino/GLiNER2.5-Decide",
+     "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
+     "render": "render_v1",
+     "use": "train",
+     "licence": "Apache-2.0"
+    },
+    "model.family": {
+     "train": {
+      "answered": 2,
+      "confidence_mean": 0.2212,
+      "seconds_mean": 0.2946
+     },
+     "sealed": {
+      "answered": 7,
+      "confidence_mean": 0.2396,
+      "seconds_mean": 0.2698
+     },
+     "model": "fastino/GLiNER2.5-Decide",
+     "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
+     "render": "render_v1",
+     "use": "train",
+     "licence": "Apache-2.0"
+    },
+    "model.first": {
+     "sealed": {
+      "answered": 4,
+      "confidence_mean": 0.278,
+      "seconds_mean": 0.4126
+     },
+     "model": "fastino/GLiNER2.5-Decide",
+     "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
+     "render": "render_v1",
+     "use": "train",
+     "licence": "Apache-2.0"
+    },
+    "request.exit": {
+     "train": {
+      "answered": 1,
+      "confidence_mean": 0.8561,
+      "seconds_mean": 0.278
+     },
+     "model": "fastino/GLiNER2.5-Decide",
+     "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
+     "render": "render_v1",
+     "use": "train",
+     "licence": "Apache-2.0"
+    },
+    "request.intent": {
+     "train": {
+      "answered": 1,
+      "confidence_mean": 0.2632,
+      "seconds_mean": 0.2995
+     },
+     "dev": {
+      "answered": 2,
+      "confidence_mean": 0.2758,
+      "seconds_mean": 0.1737,
+      "agrees_with_label": 0.0,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 0.0
+     },
+     "model": "fastino/GLiNER2.5-Decide",
+     "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
+     "render": "render_v1",
+     "use": "train",
+     "licence": "Apache-2.0"
+    },
+    "request.options": {
+     "dev": {
+      "answered": 1,
+      "confidence_mean": 0.372,
+      "seconds_mean": 0.2902,
+      "agrees_with_label": 1.0
+     },
+     "model": "fastino/GLiNER2.5-Decide",
+     "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
+     "render": "render_v1",
+     "use": "train",
+     "licence": "Apache-2.0"
+    },
+    "request.understand_turn": {
+     "dev": {
+      "answered": 1,
+      "confidence_mean": 0.5536,
+      "seconds_mean": 0.3042,
+      "agrees_with_label": 0.0,
+      "agrees_with_rule": 1.0,
+      "rule_agrees_with_label": 0.0
+     },
+     "model": "fastino/GLiNER2.5-Decide",
+     "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
+     "render": "render_v1",
+     "use": "train",
+     "licence": "Apache-2.0"
+    },
+    "split.strategy": {
+     "train": {
+      "answered": 147,
+      "confidence_mean": 0.5405,
+      "seconds_mean": 0.1554
+     },
+     "dev": {
+      "answered": 67,
+      "confidence_mean": 0.574,
+      "seconds_mean": 0.1944,
+      "agrees_with_label": 0.4478,
+      "agrees_with_rule": 0.2687,
+      "rule_agrees_with_label": 0.8209
+     },
+     "sealed": {
+      "answered": 115,
+      "confidence_mean": 0.5583,
+      "seconds_mean": 0.1688
      },
      "model": "fastino/GLiNER2.5-Decide",
      "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
@@ -2308,14 +1736,15 @@
       "seconds_mean": 5.513
      },
      "dev": {
-      "answered": 77,
-      "confidence_mean": 0.2636,
-      "seconds_mean": 5.0067
+      "answered": 111,
+      "confidence_mean": 0.2665,
+      "seconds_mean": 3.7034,
+      "agrees_with_label": 0.3545
      },
      "sealed": {
-      "answered": 104,
-      "confidence_mean": 0.3291,
-      "seconds_mean": 9.1951
+      "answered": 105,
+      "confidence_mean": 0.3319,
+      "seconds_mean": 9.112
      },
      "model": "fastino/GLiNER2.5-Decide",
      "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
@@ -2325,19 +1754,47 @@
     },
     "task.framing": {
      "train": {
-      "answered": 311,
-      "confidence_mean": 0.4457,
-      "seconds_mean": 0.3706
+      "answered": 564,
+      "confidence_mean": 0.4114,
+      "seconds_mean": 0.2614
      },
      "dev": {
-      "answered": 69,
-      "confidence_mean": 0.4486,
-      "seconds_mean": 0.5219
+      "answered": 264,
+      "confidence_mean": 0.3941,
+      "seconds_mean": 0.2393,
+      "agrees_with_label": 0.1641,
+      "agrees_with_rule": 0.0181,
+      "rule_agrees_with_label": 0.6084
      },
      "sealed": {
-      "answered": 99,
-      "confidence_mean": 0.447,
-      "seconds_mean": 2.1505
+      "answered": 384,
+      "confidence_mean": 0.3896,
+      "seconds_mean": 0.6489
+     },
+     "model": "fastino/GLiNER2.5-Decide",
+     "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
+     "render": "render_v1",
+     "use": "train",
+     "licence": "Apache-2.0"
+    },
+    "tuning.accept": {
+     "train": {
+      "answered": 322,
+      "confidence_mean": 0.6418,
+      "seconds_mean": 0.1751
+     },
+     "dev": {
+      "answered": 70,
+      "confidence_mean": 0.6485,
+      "seconds_mean": 0.1953,
+      "agrees_with_label": 0.8714,
+      "agrees_with_rule": 0.9,
+      "rule_agrees_with_label": 0.8857
+     },
+     "sealed": {
+      "answered": 71,
+      "confidence_mean": 0.6394,
+      "seconds_mean": 0.1805
      },
      "model": "fastino/GLiNER2.5-Decide",
      "revision": "9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90",
@@ -2349,16 +1806,16 @@
    "routing": {
     "request.exit": {
      "train": {
-      "answered": 127,
-      "confidence_mean": 0.6157,
-      "seconds_mean": 0.3488
+      "answered": 145,
+      "confidence_mean": 0.6255,
+      "seconds_mean": 0.323
      },
      "dev": {
-      "answered": 23,
-      "confidence_mean": 0.5376,
-      "seconds_mean": 0.5818,
-      "agrees_with_label": 0.2609,
-      "agrees_with_rule": 0.2609,
+      "answered": 27,
+      "confidence_mean": 0.5368,
+      "seconds_mean": 0.5198,
+      "agrees_with_label": 0.2593,
+      "agrees_with_rule": 0.2593,
       "rule_agrees_with_label": 1.0
      },
      "sealed": {
@@ -2374,17 +1831,17 @@
     },
     "request.intent": {
      "train": {
-      "answered": 1238,
-      "confidence_mean": 0.4999,
-      "seconds_mean": 0.8366
+      "answered": 1354,
+      "confidence_mean": 0.5008,
+      "seconds_mean": 0.7876
      },
      "dev": {
-      "answered": 370,
-      "confidence_mean": 0.4782,
-      "seconds_mean": 1.0191,
-      "agrees_with_label": 0.4595,
-      "agrees_with_rule": 0.3769,
-      "rule_agrees_with_label": 0.8308
+      "answered": 395,
+      "confidence_mean": 0.4811,
+      "seconds_mean": 0.9723,
+      "agrees_with_label": 0.4759,
+      "agrees_with_rule": 0.3806,
+      "rule_agrees_with_label": 0.8358
      },
      "sealed": {
       "answered": 109,
@@ -2399,15 +1856,17 @@
     },
     "request.options": {
      "train": {
-      "answered": 5,
-      "confidence_mean": 0.5106,
-      "seconds_mean": 0.3406
+      "answered": 13,
+      "confidence_mean": 0.5431,
+      "seconds_mean": 0.3256
      },
      "dev": {
-      "answered": 5,
-      "confidence_mean": 0.7409,
-      "seconds_mean": 0.3203,
-      "agrees_with_label": 0.0
+      "answered": 8,
+      "confidence_mean": 0.6032,
+      "seconds_mean": 0.3177,
+      "agrees_with_label": 0.25,
+      "agrees_with_rule": 0.0,
+      "rule_agrees_with_label": 0.0
      },
      "sealed": {
       "answered": 1,
@@ -2434,15 +1893,15 @@
     },
     "request.tool": {
      "train": {
-      "answered": 6,
-      "confidence_mean": 0.4964,
-      "seconds_mean": 0.3777
+      "answered": 14,
+      "confidence_mean": 0.4814,
+      "seconds_mean": 0.2675
      },
      "dev": {
-      "answered": 5,
-      "confidence_mean": 0.5434,
-      "seconds_mean": 0.3073,
-      "agrees_with_label": 0.4
+      "answered": 9,
+      "confidence_mean": 0.463,
+      "seconds_mean": 0.2497,
+      "agrees_with_label": 0.5556
      },
      "sealed": {
       "answered": 5,
@@ -2457,9 +1916,9 @@
     },
     "request.understand_turn": {
      "train": {
-      "answered": 3,
-      "confidence_mean": 0.7534,
-      "seconds_mean": 0.3708
+      "answered": 5,
+      "confidence_mean": 0.7386,
+      "seconds_mean": 0.298
      },
      "dev": {
       "answered": 5,
@@ -2695,270 +2154,18 @@
      "use": null,
      "licence": null
     }
-   },
-   "sessions": {
-    "column.group": {
-     "all": {
-      "answered": 35,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "column.is_identifier": {
-     "all": {
-      "answered": 3754,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "column.time": {
-     "all": {
-      "answered": 85,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "feature.leakage_suspect": {
-     "all": {
-      "answered": 4033,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "holdout.reuse": {
-     "all": {
-      "answered": 1,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "metric.primary": {
-     "all": {
-      "answered": 31,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "model.family": {
-     "all": {
-      "answered": 1,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "modifier.groups": {
-     "all": {
-      "answered": 168,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "modifier.noisy_labels": {
-     "all": {
-      "answered": 168,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "modifier.rare_positives": {
-     "all": {
-      "answered": 168,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "modifier.review_capacity": {
-     "all": {
-      "answered": 168,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "modifier.time_order": {
-     "all": {
-      "answered": 168,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "request.tool": {
-     "all": {
-      "answered": 1,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "split.folds": {
-     "all": {
-      "answered": 16,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "target.column": {
-     "all": {
-      "answered": 203,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "task.framing": {
-     "all": {
-      "answered": 203,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "workflow.move": {
-     "all": {
-      "answered": 1045,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "workflow.stage_approval": {
-     "all": {
-      "answered": 2,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    }
    }
   },
   "qwen3.8-flash": {
-   "sessions": {
-    "agent.tool_choice": {
-     "all": {
-      "answered": 48,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
+   "lake": {
+    "sessions": {
      "model": null,
      "revision": null,
      "render": null,
      "use": null,
      "licence": null
     },
-    "data.synthetic_shape": {
-     "all": {
-      "answered": 1,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "workflow.move": {
-     "all": {
-      "answered": 1,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
-     "model": null,
-     "revision": null,
-     "render": null,
-     "use": null,
-     "licence": null
-    },
-    "workflow.stop": {
-     "all": {
-      "answered": 15,
-      "confidence_mean": null,
-      "seconds_mean": null
-     },
+    "twin": {
      "model": null,
      "revision": null,
      "render": null,
