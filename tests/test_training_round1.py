@@ -151,7 +151,12 @@ class ExportTests(Base):
         self.assertEqual(E.step_label("draft_event:ccb4bcc8171d:1"), "draft_event")
         self.assertEqual(E.step_label("decision:dr46dfe26b84ed580c4597"), "decision")
         self.assertEqual(E.step_label("agent_run:run45d46b84991ba567"), "agent_run")
-        for kept in ("move:run_stage", "run_stage:WF-04>WF-05", "done:team_delivery", "go"):
+        self.assertEqual(E.step_label("agent_run:coordinator-469d0494115b"), "agent_run:coordinator")
+        self.assertEqual(E.step_label("agent_run:task_175c1283d7e6e9131aa328d8"), "agent_run:task")
+        self.assertEqual(E.step_label("agent_run:teamspace-7158bb145786"), "agent_run:teamspace")  # a name ending in hex letters stays whole
+        self.assertEqual(E.step_label("agent_run:orchestra-0837c495c8ab"), "agent_run:orchestra")
+        self.assertEqual(E.step_label("agent_run:20261026-011838-cabdda"), "agent_run")
+        for kept in ("move:run_stage", "run_stage:WF-04>WF-05", "done:team_delivery", "go", "draft_event", "refused:run_stage"):
             self.assertEqual(E.step_label(kept), kept)
         episode = {"id": "m6:w", "split": "train", "provenance": {"draft": "d"}, "steps": [
             {"n": i, "state": {"step": i}, "action": f"draft_event:ccb4bcc8171d:{i}"} for i in range(3)]}
@@ -205,7 +210,7 @@ class ExportTests(Base):
         (only,) = doc["points"]
         self.assertEqual(only["point"], "team/orchestra.next_step")
         self.assertTrue(only["trained"], only.get("why"))
-        self.assertEqual(only["set_aside"], {"labels_in_one_group": 1, "rows": 1})
+        self.assertEqual((only["set_aside"]["labels"], only["set_aside"]["rows"]), (1, 1))
 
 
 class GateAndRecipesTests(unittest.TestCase):

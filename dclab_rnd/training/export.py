@@ -225,18 +225,26 @@ def export_llm(model_type: str, out: Path, layout: Optional[Layout] = None, *, p
 
 
 ID_PART = re.compile(r"^(?:[a-z]{0,4}[0-9a-f]{8,}|\d+)$")
+NAMED_ID = re.compile(r"^([a-z]+(?:_[a-z]+)*)[-_](?=[0-9a-f-]*\d)[0-9a-f][0-9a-f-]{5,}$")  # coordinator-469d0494115b, task_175c1283...
+DATED_ID = re.compile(r"^\d{8}-\d{6}(?:-[0-9a-f]+)?$")  # 20261026-011838-cabdda
 
 
 def step_label(action: Any) -> Any:
-    """An episode step's action as a class: an identifier inside it is dropped (2026-12-02).
+    """An episode step's action as a class: an identifier inside it is dropped, a named one keeps its name (2026-12-02/03).
 
-    ``walk`` steps were recorded as ``draft_event:<draft>:<n>``, ``decision:<record id>``, ``agent_run:<run id>``: as labels
-    nearly every row was its own class (125,660 classes in 134,173 rows), and the classifier's one-vs-rest coefficients
-    grew to 91 GB. The kind of step is the decision; its id is not. ``move:run_stage`` and ``run_stage:WF-04>WF-05`` keep
-    every part."""
+    ``walk`` steps were recorded as ``draft_event:<draft>:<n>``, ``decision:<record id>``,
+    ``agent_run:coordinator-<run id>``: as labels nearly every row was its own class (125,660 classes in 134,173 rows),
+    and the classifier's one-vs-rest coefficients grew to 91 GB. The kind of step is the decision; its id is not:
+    ``agent_run:coordinator-469d0494115b`` is ``agent_run:coordinator``. ``move:run_stage`` and ``run_stage:WF-04>WF-05``
+    keep every part."""
     if not isinstance(action, str):
         return action
-    parts = [p for p in action.split(":") if not ID_PART.match(p)]
+    parts = []
+    for part in action.split(":"):
+        if ID_PART.match(part) or DATED_ID.match(part):
+            continue
+        named = NAMED_ID.match(part)
+        parts.append(named.group(1) if named else part)
     return ":".join(parts) or action
 
 

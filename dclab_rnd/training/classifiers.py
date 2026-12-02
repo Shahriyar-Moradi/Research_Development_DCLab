@@ -15,12 +15,14 @@ labels, and round 1 trains a second time without the providers' rows (the export
 from __future__ import annotations
 
 import json
+from collections import Counter
 import time
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
 MIN_ROWS, MIN_GROUPS = 20, 2
-MAX_LABEL_SHARE, MAX_LABELS_FREE = 0.2, 50  # more labels than a fifth of the rows (beyond 50) read as identifiers, not classes
+MAX_LABEL_SHARE, MAX_LABELS_FREE = 0.2, 50
+MIN_LABEL_ROWS, LARGE_POINT = 10, 1000  # more labels than a fifth of the rows (beyond 50) read as identifiers, not classes
 
 
 def _read(path: Path, limit: Optional[int] = None) -> list[dict[str, Any]]:
@@ -46,7 +48,10 @@ def train_point(point: str, folder: Path, out: Path, max_rows: Optional[int] = N
     in_groups: dict[str, set] = {}
     for r in train:
         in_groups.setdefault(json.dumps(r["label"]["value"], sort_keys=True, default=str), set()).add(r["group"])
-    rare = {k for k, g in in_groups.items() if len(g) < MIN_GROUPS}
+    counts = Counter(json.dumps(r["label"]["value"], sort_keys=True, default=str) for r in train)
+    # and on a large point a label of fewer than MIN_LABEL_ROWS rows: too rare to learn, and the boosted trees' own
+    # stratified early-stopping split fails on a class with one row in a fold (walk.next_step, 2026-12-03)
+    rare = {k for k, g in in_groups.items() if len(g) < MIN_GROUPS or (len(train) >= LARGE_POINT and counts[k] < MIN_LABEL_ROWS)}
     set_aside = sum(1 for r in train if json.dumps(r["label"]["value"], sort_keys=True, default=str) in rare)
     if rare and len(rare) < len(in_groups):
         train = [r for r in train if json.dumps(r["label"]["value"], sort_keys=True, default=str) not in rare]
@@ -68,7 +73,8 @@ def train_point(point: str, folder: Path, out: Path, max_rows: Optional[int] = N
     return {"point": point, "trained": True, "seconds": round(time.monotonic() - started, 1), "rows": len(train), "dev_rows": len(dev),
             "groups": len(groups), "family": doc.get("family"), "strength": doc.get("strength"), "version": doc.get("version"),
             "dev": doc.get("dev"), "rule_dev": doc.get("rule_dev"),
-            "set_aside": {"labels_in_one_group": len(rare), "rows": set_aside} if rare else None,
+            "set_aside": {"labels": len(rare), "rows": set_aside,
+                          "why": f"seen in one group, or under {MIN_LABEL_ROWS} rows on a point of {LARGE_POINT}+ rows"} if rare else None,
             "label_sources": dict(__import__("collections").Counter(r["label"]["source"] for r in train))}
 
 
