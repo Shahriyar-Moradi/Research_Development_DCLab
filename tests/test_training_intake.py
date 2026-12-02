@@ -87,6 +87,14 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual((old["state"], old["to_stage"]), ("new", ["live_tests/runc"]))
         self.assertEqual(old["workspaces"]["live_tests__runc"]["not_read_by_the_store"], 1)
 
+    def test_the_drives_appledouble_files_are_never_read_as_tars(self):
+        # the drive is exFAT: macOS writes a 4 KB "._<name>" beside every file; the first intake on the M1 Max crashed on them
+        (self.drive / "dclab_training_records" / "._training_snapshot_20261101.tar").write_bytes(b"\x00\x05\x16\x07" + b"\x00" * 4092)
+        names = [p.name for p in intake.tars(self.drive)]
+        self.assertNotIn("._training_snapshot_20261101.tar", names)
+        self.assertIn("training_snapshot_20261101.tar", names)
+        intake.plan(self.drive, self.layout)  # reads every header without an error
+
     def test_an_unmounted_drive_is_said_plainly(self):
         doc = intake.plan(Path(self.tmp.name) / "nowhere", self.layout)
         self.assertFalse(doc["mounted"])

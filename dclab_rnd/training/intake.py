@@ -173,7 +173,8 @@ def tars(drive: Path) -> list[Path]:
     found: list[Path] = []
     for folder in TAR_FOLDERS:
         base = drive / folder
-        found += sorted(p for p in base.glob("*.tar") if p.is_file()) if base.is_dir() else []
+        # an exFAT drive written by macOS holds a 4 KB "._<name>" AppleDouble file beside every file: never a tar
+        found += sorted(p for p in base.glob("*.tar") if p.is_file() and not p.name.startswith("._")) if base.is_dir() else []
     return found
 
 
