@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Iterable, Optional
 
 MIN_ROWS, MIN_GROUPS = 20, 2
+MAX_LABEL_SHARE, MAX_LABELS_FREE = 0.2, 50  # more labels than a fifth of the rows (beyond 50) read as identifiers, not classes
 
 
 def _read(path: Path, limit: Optional[int] = None) -> list[dict[str, Any]]:
@@ -46,6 +47,9 @@ def train_point(point: str, folder: Path, out: Path, max_rows: Optional[int] = N
     if len(train) < MIN_ROWS or len(groups) < MIN_GROUPS or len(labels) < 2:
         return {"point": point, "trained": False, "why": f"{len(train)} rows, {len(groups)} groups, {len(labels)} labels "
                 f"(needs {MIN_ROWS} rows, {MIN_GROUPS} groups, 2 labels)"}
+    if len(labels) > MAX_LABELS_FREE and len(labels) > MAX_LABEL_SHARE * len(train):
+        return {"point": point, "trained": False, "why": f"{len(labels)} labels in {len(train)} rows: the labels look like identifiers, "
+                "not classes (a one-vs-rest model of that size does not fit in memory); fix the export"}
     started = time.monotonic()
     model, card = dm.train(point, train, dev, folds=folds)
     out.mkdir(parents=True, exist_ok=True)

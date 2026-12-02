@@ -147,6 +147,28 @@ class ExportTests(Base):
         rows = E.classifier_rows(episode, "job")
         self.assertEqual([(r["point"], r["label"]["value"], r["group"]) for r in rows], [("job.next_step", "go", "draft:d"), ("job.next_step", "stop", "draft:d")])
 
+    def test_a_steps_identifier_is_not_its_class(self):  # 2026-12-02: walk.next_step had 125,660 classes and needed 91 GB
+        self.assertEqual(E.step_label("draft_event:ccb4bcc8171d:1"), "draft_event")
+        self.assertEqual(E.step_label("decision:dr46dfe26b84ed580c4597"), "decision")
+        self.assertEqual(E.step_label("agent_run:run45d46b84991ba567"), "agent_run")
+        for kept in ("move:run_stage", "run_stage:WF-04>WF-05", "done:team_delivery", "go"):
+            self.assertEqual(E.step_label(kept), kept)
+        episode = {"id": "m6:w", "split": "train", "provenance": {"draft": "d"}, "steps": [
+            {"n": i, "state": {"step": i}, "action": f"draft_event:ccb4bcc8171d:{i}"} for i in range(3)]}
+        self.assertEqual({r["label"]["value"] for r in E.classifier_rows(episode, "walk")}, {"draft_event"})
+
+    def test_a_point_whose_labels_look_like_identifiers_is_refused_before_training(self):
+        folder = self.root / "cls_ids" / "walk.next_step"
+        folder.mkdir(parents=True)
+        rows = [{"record": f"r{i}", "point": "walk.next_step", "state": {"step": i % 5}, "options": [], "group": f"draft:{i % 4}",
+                 "split": "train", "label": {"value": f"event:{i}", "source": "recorded"}} for i in range(300)]
+        (folder / "train.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+        (folder / "dev.jsonl").write_text("")
+        with mock.patch("dclab_core.decision_models.train", side_effect=AssertionError("never trained")):
+            out = classifiers.train_point("walk.next_step", folder, self.root / "models_ids")
+        self.assertFalse(out["trained"])
+        self.assertIn("look like identifiers", out["why"])
+
     def test_silver_weight_is_applied_by_a_seeded_draw(self):  # the review of 2026-12-01 (I6)
         rows = [{"id": f"r{i}"} for i in range(4000)]
         kept = [E.sampled(r, 0.5) for r in rows]

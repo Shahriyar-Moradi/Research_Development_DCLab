@@ -1,0 +1,96 @@
+{
+ "package": "training-round1-option-scoring",
+ "title": "Training Round 1: option scoring for the decision LLM on the Mac, and m6's step labels without identifiers (2026-12-02)",
+ "date": "2026-12-02",
+ "request": "The owner (2026-12-02) shared Unsloth's Qwen3.5-4B decision-model notebook and a LinkedIn post about it: 'for second test we can use this review them'; after the review chose 'On the Mac (option scoring)'. Later: 'we going on swap 40 gb'.",
+ "spec": "docs/guides/TRAINING_RUNBOOK.md (decision_llm); Unsloth's FastDecisionModel notebook as the idea (a probability per option, calibrated)",
+ "plan": [
+  "review the notebook and the post against decision_llm",
+  "score every option's answer with the tuned MLX model, softmax over the options",
+  "calibrate one temperature with a cross-fit over two halves of the dev rows",
+  "report accuracy, ECE before and after, and the abstain curve per point",
+  "check on the base model before any training run"
+ ],
+ "decisions": [
+  {
+   "decision": "Score options with the model trained to write the answer, instead of Unsloth's new head",
+   "why": "Unsloth's decision model needs CUDA (Triton, bitsandbytes); this Mac has none, and Colab would send rows off the Mac against the owner's rule. Option scoring needs no new training and no download"
+  },
+  {
+   "decision": "Calibrate one temperature, fitted on the other half of the rows",
+   "why": "no row is calibrated on itself; one parameter, so rows of one table in both halves hardly matter (the dev rows carry no table group)"
+  },
+  {
+   "decision": "Read the shared prompt once and score each option's tail from a copy of the cache",
+   "why": "5.2 s a row became 1.6 s; the first three rows are checked against each option scored alone, and a difference above 0.25 falls back to the slow way"
+  },
+  {
+   "decision": "Drop identifier parts from an episode step's label, and refuse a point whose labels look like identifiers",
+   "why": "walk.next_step labels held draft, decision and run ids; the classifier needed 91 GB"
+  }
+ ],
+ "change": "dclab_rnd/training/option_scoring.py (new); dclab_rnd/training/__main__.py (score-options); dclab_rnd/training/export.py (step_label); dclab_rnd/training/classifiers.py (identifier-like labels refused); tests/test_option_scoring.py (new); tests/test_training_round1.py",
+ "findings": [
+  {
+   "verdict": "confirmed",
+   "id": "OS-1",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "The m6 classifier run grew to 91 GB of memory and pushed the Mac to 50 GB of swap",
+   "scenario": "train-classifiers on m6_stepwise_decisions on 2026-12-02: walk.next_step had 125,660 labels in 134,173 rows",
+   "cause": "episode steps were exported with their action string whole: draft_event:<draft>:<n>, decision:<record id>, agent_run:<run id>; a one-vs-rest model over 125,660 classes",
+   "fix": "export.step_label drops ':'-parts that look like ids (hex of 8+ characters with a short prefix, or digits); classifiers.train_point refuses a point with more labels than a fifth of its rows (beyond 50)",
+   "test": "test_a_steps_identifier_is_not_its_class; test_a_point_whose_labels_look_like_identifiers_is_refused_before_training",
+   "impact": "walk.next_step now has 5 classes; the earlier m6 run that left no summary was most likely the same memory failure"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "OS-2",
+   "source": "self",
+   "severity": "latent",
+   "defect": "The cached option scorer gave a wrong score to every option after the first",
+   "scenario": "score-options --base Qwen/Qwen3.5-4B --per-point 3: cached [-12.85, -7.97] against whole [-12.98, -11.47]",
+   "cause": "Qwen3.5's recurrent layers keep state in arrays that MLX writes into in place (a[...] = v changes the array object), so a kept reference changed with the next option",
+   "fix": "attention caches are trimmed back to the prompt; recurrent state is copied into new arrays before and at every restore",
+   "test": "the scorer's own check on its first three rows against each option scored alone; the smoke run passed it",
+   "impact": "without the check, the fast scores would have been silently wrong"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "OS-3",
+   "source": "measurement",
+   "severity": "latent",
+   "defect": "Scoring options in one padded batch drifts from scoring each alone",
+   "scenario": "the same rows: batched up to 0.56 nats from single-sequence scores; the cached way at most 0.19",
+   "cause": "right padding in a bfloat16 batch of different lengths",
+   "fix": "the reference scores each option alone, without padding",
+   "test": "the smoke comparison of 2026-12-02 (scratch script; not a unit test: it needs the model)",
+   "impact": "the reference used to judge the fast way is now the exact one"
+  }
+ ],
+ "measurements": [
+  {
+   "name": "option scoring on the base Qwen3.5-4B (no training), 58 dev rows (3 per point)",
+   "gate": "every option gets a finite score and the cached way agrees with the single-sequence way on the first three rows",
+   "fixed_before_run": true,
+   "result": "accuracy 0.586; 91 s for 58 rows (1.6 s a row) after the cache; the check passed",
+   "verdict": "pass",
+   "cost_eur": 0.0,
+   "limits": [
+    "58 rows: the accuracy and the ECE of so few rows say little",
+    "the base model is not tuned; the tuned run decides"
+   ]
+  }
+ ],
+ "outcome": "score-options gives every decision a calibrated probability per option and an abstain curve, on the Mac, ready for the tuned decision_llm; m6 trains without identifier labels.",
+ "lessons": [
+  "A label that holds an id is not a class: check labels per point before training a classifier.",
+  "In MLX, copy a cache's arrays before reusing them: a[...] = v writes into the array object.",
+  "Check a fast path against the exact one on its first rows, and fall back when they differ."
+ ],
+ "risks": [
+  "threshold.operating_point (767 labels in 1,263 rows) is now refused as a classifier point; it needs a regression or a ranked choice.",
+  "Option scoring is a stand-in for Unsloth's trained head; a trained head could do better and would need a CUDA machine."
+ ],
+ "commits": []
+}

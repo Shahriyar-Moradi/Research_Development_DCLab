@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Optional
 
 COMMANDS = ["check", "inventory", "intake", "recipes", "export", "train-classifiers", "bundle", "bundle-verify", "collect",
-            "exam-questions", "exam-answer", "exam-score"]
+            "exam-questions", "exam-answer", "exam-score", "score-options"]
 
 
 def main(argv: Optional[list[str]] = None) -> int:
@@ -33,7 +33,14 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--answers", default=None, help="exam-score: the answers file")
     parser.add_argument("--version", default=None, help="exam-answer, exam-score: the version's name")
     parser.add_argument("--home", default=None, help="exam-answer: the run's live folder (its exchanges kept whole there, sealed)")
+    parser.add_argument("--run", default=None, help="score-options: a decision_llm run folder (runs/decision_llm/<stamp>)")
+    parser.add_argument("--base", default=None, help="score-options: a base model alone (the model before training)")
+    parser.add_argument("--bundle", default=None, help="score-options: the bundle folder (default: the run's, else round1's)")
+    parser.add_argument("--data", default=None, help="score-options: the dev file (default <bundle>/data/decision_llm/valid.jsonl)")
+    parser.add_argument("--per-point", type=int, default=200, help="score-options: at most N dev rows per point (0: all)")
     args = parser.parse_args(argv)
+    if args.command == "score-options":
+        return _score_options(args, parser)
     from ..store.layout import Layout
 
     layout = Layout(args.store) if args.store else None
@@ -139,6 +146,48 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(json.dumps(sit.score(args.types[0], Path(args.answers), args.version, layout=layout), indent=1, default=str))
         return 0
     return 2
+
+
+def _score_options(args, parser) -> int:
+    """Option scoring on the dev rows (``option_scoring``): the tuned model's probability for each option, calibrated."""
+    import time
+
+    from . import option_scoring as OS
+
+    DEFAULT_OUT = Path(__file__).resolve().parents[2] / "training_records" / "training_bundle" / "round1"  # bundle.DEFAULT_OUT, without its imports
+
+    if bool(args.run) == bool(args.base):
+        parser.error("score-options needs --run RUN_DIR or --base REPO (one of them)")
+    run_dir = Path(args.run).resolve() if args.run else None
+    bundle = Path(args.bundle) if args.bundle else (run_dir.parents[2] if run_dir else DEFAULT_OUT)
+    data = Path(args.data) if args.data else bundle / "data" / "decision_llm" / "valid.jsonl"
+    if "sealed" in str(data):
+        parser.error("score-options reads dev rows only; the sealed set is the gate's, run once")
+    model, adapter, who = OS.run_model(run_dir, args.base, bundle)
+    rows = OS.load_rows(data, per_point=args.per_point or None)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    out = Path(args.out) if args.out else (run_dir / "option_scoring" / stamp if run_dir else bundle / "runs" / "option_scoring_base" / stamp)
+    print(f"{len(rows)} dev rows, model {model}" + (f" + {adapter}" if adapter else " (no adapter)"), flush=True)
+    started = time.time()
+    done = [0]
+
+    def tick(_row):
+        done[0] += 1
+        if done[0] % 100 == 0:
+            print(f"  {done[0]}/{len(rows)} rows, {time.time() - started:.0f} s", flush=True)
+
+    scored = OS.score_rows(rows, OS.mlx_scorer(model, adapter), on_row=tick)
+    scored, temps = OS.cross_fit(scored)
+    doc = {**who, "data": str(data), "per_point": args.per_point, "seconds": round(time.time() - started, 1),
+           **OS.summary(scored, temps)}
+    paths = OS.write(out, scored, doc)
+    a = doc["all"]
+    print(f"accuracy {a['calibrated']['accuracy']}  ECE raw {a['raw']['ece']} -> calibrated {a['calibrated']['ece']}  "
+          f"macro {doc['macro_accuracy_points_with_20_rows']}")
+    for c in a["calibrated"]["abstain_curve"]:
+        print(f"  p >= {c['threshold']}: answers {c['answered']} of the rows, accuracy {c['accuracy']}")
+    print("written:", *[str(p) for p in paths], sep="\n  ")
+    return 0
 
 
 if __name__ == "__main__":

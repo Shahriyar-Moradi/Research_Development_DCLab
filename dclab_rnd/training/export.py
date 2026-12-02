@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -223,6 +224,22 @@ def export_llm(model_type: str, out: Path, layout: Optional[Layout] = None, *, p
                          "sealed": "never exported"})
 
 
+ID_PART = re.compile(r"^(?:[a-z]{0,4}[0-9a-f]{8,}|\d+)$")
+
+
+def step_label(action: Any) -> Any:
+    """An episode step's action as a class: an identifier inside it is dropped (2026-12-02).
+
+    ``walk`` steps were recorded as ``draft_event:<draft>:<n>``, ``decision:<record id>``, ``agent_run:<run id>``: as labels
+    nearly every row was its own class (125,660 classes in 134,173 rows), and the classifier's one-vs-rest coefficients
+    grew to 91 GB. The kind of step is the decision; its id is not. ``move:run_stage`` and ``run_stage:WF-04>WF-05`` keep
+    every part."""
+    if not isinstance(action, str):
+        return action
+    parts = [p for p in action.split(":") if not ID_PART.match(p)]
+    return ":".join(parts) or action
+
+
 def classifier_rows(row: dict[str, Any], folder: str) -> list[dict[str, Any]]:
     """A stored row in ``decision_models.train``'s shape (several for an episode: one per step)."""
     prov = row.get("provenance") or {}
@@ -233,7 +250,7 @@ def classifier_rows(row: dict[str, Any], folder: str) -> list[dict[str, Any]]:
         for step in row["steps"]:
             if not isinstance(step, dict) or step.get("action") is None or not isinstance(step.get("state"), dict):
                 continue
-            action = step["action"] if isinstance(step["action"], (str, int, bool)) else json.dumps(step["action"], sort_keys=True)[:120]
+            action = step_label(step["action"] if isinstance(step["action"], (str, int, bool)) else json.dumps(step["action"], sort_keys=True)[:120])
             out.append({"record": f"{row.get('id')}#{step.get('n')}", "point": f"{folder}.next_step", "state": step["state"],
                         "options": list(step.get("options") or []), "group": group, "split": row.get("split"),
                         "label": {"value": action, "source": "recorded"}})

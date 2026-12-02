@@ -717,6 +717,7 @@
     "tooling-fast-gates",
     "training-round1",
     "training-round1-intake",
+    "training-round1-option-scoring",
     "training-rules-case-and-old-rows",
     "training-rules-home-answerer",
     "training-rules-item1",
@@ -732,14 +733,14 @@
     "username-login",
     "watch-b4"
   ],
-  "total": 7786,
-  "train": 6233,
+  "total": 7792,
+  "train": 6239,
   "val": 1553,
   "by_task": {
-    "fix_finding": 4851,
-    "judge_measurement": 1036,
-    "plan_package": 722,
-    "retrospective": 711,
+    "fix_finding": 4854,
+    "judge_measurement": 1037,
+    "plan_package": 723,
+    "retrospective": 712,
     "review_change": 466
   },
   "val_packages": [
