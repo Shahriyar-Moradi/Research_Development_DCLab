@@ -108,5 +108,50 @@ class OptionScoringTests(unittest.TestCase):
             main(["score-options", "--base", "x", "--data", "/tmp/decisions_sealed/valid.jsonl"])
 
 
+class TryDecisionTests(unittest.TestCase):
+    def test_a_column_name_gives_its_tokens(self):
+        from dclab_rnd.training.try_decision import name_tokens
+        self.assertEqual(name_tokens("customerID"), ["customer", "id"])
+        self.assertEqual(name_tokens("Customer-Id_2"), ["customer", "id", "2"])
+
+    def test_an_edit_changes_the_facts_and_never_the_original(self):
+        from dclab_rnd.training.try_decision import apply_edits
+        user = {"point": "p", "options": ["yes", "no"], "state": {"column": "a", "name_tokens": ["a"], "nulls": "none"}}
+        out = apply_edits(user, ["column=order_total", "nulls=some", "rows=3"])
+        self.assertEqual(out["state"], {"column": "order_total", "name_tokens": ["order", "total"], "nulls": "some", "rows": 3})
+        self.assertEqual(user["state"]["column"], "a")
+        with self.assertRaises(ValueError):
+            apply_edits(user, ["nonsense"])
+
+    def test_a_session_shows_the_probabilities_marks_right_and_keeps_every_question(self):
+        from dclab_rnd.training import try_decision as TD
+        with tempfile.TemporaryDirectory() as d:
+            dev = Path(d) / "valid.jsonl"
+            write_rows(dev, [("column.is_identifier", ["yes", "no"], "yes")] * 3)
+            said: list[str] = []
+            typed = iter(["1", "column=amount", "b", "q"])
+            scorer = lambda m, o: [-0.1, -2.5] if "c" in json.loads(m[1]["content"])["state"]["column"] else [-3.0, -0.1]
+            log = Path(d) / "run" / "try_sessions" / "s.jsonl"
+            asked = TD.session(scorer, dev, log, 1.0, read=lambda _: next(typed), say=said.append)
+            self.assertEqual(asked, 2)
+            text = "\n".join(said)
+            self.assertIn("Right.", text)
+            self.assertIn("no right answer is known", text)
+            kept = [json.loads(l) for l in log.read_text().splitlines()]
+            self.assertEqual([k["pick"] for k in kept], ["yes", "no"])
+            self.assertEqual(kept[1]["user"]["state"]["column"], "amount")
+            self.assertIsNone(kept[1]["gold"])
+
+    def test_the_run_temperature_is_read_from_its_latest_scoring(self):
+        from dclab_rnd.training.try_decision import temperature_of
+        with tempfile.TemporaryDirectory() as d:
+            run = Path(d)
+            self.assertEqual(temperature_of(run), 1.0)
+            for stamp, t in (("20261202-1", 1.5), ("20261202-2", 2.5)):
+                (run / "option_scoring" / stamp).mkdir(parents=True)
+                (run / "option_scoring" / stamp / "SUMMARY.json").write_text(json.dumps({"temperatures": {"all": t}}))
+            self.assertEqual(temperature_of(run), 2.5)
+
+
 if __name__ == "__main__":
     unittest.main()

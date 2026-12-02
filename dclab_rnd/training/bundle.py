@@ -116,7 +116,7 @@ lock_path.write_text(json.dumps(lock, indent=1) + "\n")
 '''
 
 TRAIN_MLX = r"""#!/usr/bin/env bash
-# Training Round 1: one MLX LoRA run.  scripts/train_mlx.sh RECIPE [--no-providers | --no-open-weights] [--smoke] [--base REPO]
+# Training Round 1: one MLX LoRA run.  scripts/train_mlx.sh RECIPE [--no-providers | --no-open-weights] [--smoke] [--base REPO] [--set KEY=VALUE ...]
 # Writes runs/<recipe>[__no_providers|__no_open_weights]/<stamp>/ (run.json, train.log, adapter/); never overwrites an earlier run.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
@@ -144,6 +144,19 @@ data = here / "data" / (data_name + (suffix if data_name != "decision_llm" else 
 if not data.is_dir():
     sys.exit(f"{data.relative_to(here)} is not in this bundle (no open-weights rows in this model's data?)")
 s = dict(recipe["settings"])
+# --set KEY=VALUE (repeatable) changes one recipe setting for this run only, kept in run.json as "overrides" (2026-12-02:
+# a learning rate of 1e-4 made the loss rise; 1e-5 made it fall)
+overrides = {}
+for i, f in enumerate(flags):
+    if f == "--set":
+        key, _, value = flags[i + 1].partition("=")
+        if key not in s:
+            sys.exit(f"--set {key}: not a setting of {recipe_name} ({', '.join(sorted(s))})")
+        try:
+            overrides[key] = json.loads(value)  # 1e-5, 600, true
+        except ValueError:
+            overrides[key] = value
+s.update(overrides)
 rows = sum(1 for _ in open(data / "train.jsonl", encoding="utf-8"))
 # mlx-lm counts iters in micro-batches (an optimizer step every grad_accumulation of them): one epoch is rows / batch_size iters
 iters = int(s.get("iters") or math.ceil(rows * float(s.get("epochs", 1)) / int(s["batch_size"])))
@@ -196,7 +209,7 @@ record = {"round": "round1", "recipe": recipe_name, "recipe_hash": recipe["hash"
           "data_manifest_sha256": __import__("hashlib").sha256((data / "MANIFEST.json").read_bytes()).hexdigest(),
           "train_rows": rows, "config": config, "machine": {"platform": platform.platform(), "memory_bytes": int(subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True, text=True).stdout or 0),
           "chip": subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip()},
-          "started": stamp, "manifest_examples": manifest.get("examples"), "fitted_to_context": fit}
+          "started": stamp, "manifest_examples": manifest.get("examples"), "fitted_to_context": fit, "overrides": overrides}
 (out / "run.json").write_text(json.dumps(record, indent=1) + "\n")
 t0 = time.monotonic()
 with open(out / "train.log", "w", encoding="utf-8") as log:
@@ -355,6 +368,11 @@ the network or any disk) and run `python -m dclab_rnd.training collect --out <th
 """
 
 
+SCRIPTS = (("setup_m1max.sh", SETUP), ("bases.py", BASES), ("train_mlx.sh", TRAIN_MLX), ("run_mlx.py", RUN_MLX),
+           ("serve_tuned.sh", SERVE), ("eval_llm.sh", EVAL_LLM), ("train_routing_gliner.py", GLINER),
+           ("train_routing_gliner.sh", TRAIN_GLINER))
+
+
 def build(out: Path = DEFAULT_OUT, *, limit: Optional[int] = None, layout: Any = None, records: Path = check.RECORDS,
           decisions: Path = DECISIONS_EXPORT, gliner: Path = GLINER_EXPORT, with_repo: bool = True) -> dict[str, Any]:
     from . import sit
@@ -404,9 +422,7 @@ def build(out: Path = DEFAULT_OUT, *, limit: Optional[int] = None, layout: Any =
                                                                      "sha256": gate.fingerprint()}, indent=1) + "\n", encoding="utf-8")
     scripts = out / "scripts"
     scripts.mkdir()
-    for name, text in (("setup_m1max.sh", SETUP), ("bases.py", BASES), ("train_mlx.sh", TRAIN_MLX), ("run_mlx.py", RUN_MLX),
-                       ("serve_tuned.sh", SERVE), ("eval_llm.sh", EVAL_LLM), ("train_routing_gliner.py", GLINER),
-                       ("train_routing_gliner.sh", TRAIN_GLINER)):
+    for name, text in SCRIPTS:
         (scripts / name).write_text(text, encoding="utf-8")
         (scripts / name).chmod(0o755)
     (out / "requirements-train.txt").write_text(REQUIREMENTS, encoding="utf-8")
@@ -420,6 +436,23 @@ def build(out: Path = DEFAULT_OUT, *, limit: Optional[int] = None, layout: Any =
     made["bytes"] = sum(f["bytes"] for f in made["files"].values())
     (out / "MANIFEST.json").write_text(json.dumps(made, indent=1, default=str) + "\n", encoding="utf-8")
     return made
+
+
+def refresh_scripts(out: Path = DEFAULT_OUT) -> dict[str, Any]:
+    """Rewrite an existing bundle's scripts from this code and update their lines in its MANIFEST (data, repo and bases kept)."""
+    doc = json.loads((out / "MANIFEST.json").read_text(encoding="utf-8"))
+    changed = []
+    for name, text in SCRIPTS:
+        path = out / "scripts" / name
+        if not path.is_file() or path.read_text(encoding="utf-8") != text:
+            path.write_text(text, encoding="utf-8")
+            path.chmod(0o755)
+            changed.append(name)
+        doc["files"][f"scripts/{name}"] = {"bytes": path.stat().st_size, "sha256": sha256(path)}
+    doc["bytes"] = sum(f["bytes"] for f in doc["files"].values())
+    doc.setdefault("scripts_refreshed", []).append({"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "changed": changed})
+    (out / "MANIFEST.json").write_text(json.dumps(doc, indent=1, default=str) + "\n", encoding="utf-8")
+    return {"changed": changed, **verify(out)}
 
 
 def verify(out: Path) -> dict[str, Any]:

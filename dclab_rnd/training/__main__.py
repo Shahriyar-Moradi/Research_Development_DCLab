@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Optional
 
 COMMANDS = ["check", "inventory", "intake", "recipes", "export", "train-classifiers", "bundle", "bundle-verify", "collect",
-            "exam-questions", "exam-answer", "exam-score", "score-options"]
+            "exam-questions", "exam-answer", "exam-score", "score-options", "try-decision"]
 
 
 def main(argv: Optional[list[str]] = None) -> int:
@@ -41,6 +41,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "score-options":
         return _score_options(args, parser)
+    if args.command == "try-decision":
+        return _try_decision(args, parser)
     from ..store.layout import Layout
 
     layout = Layout(args.store) if args.store else None
@@ -187,6 +189,28 @@ def _score_options(args, parser) -> int:
     for c in a["calibrated"]["abstain_curve"]:
         print(f"  p >= {c['threshold']}: answers {c['answered']} of the rows, accuracy {c['accuracy']}")
     print("written:", *[str(p) for p in paths], sep="\n  ")
+    return 0
+
+
+def _try_decision(args, parser) -> int:
+    """Ask the decision model yourself (``try_decision``): pick a decision, change its facts, see every option's probability."""
+    import time
+
+    from . import option_scoring as OS
+    from . import try_decision as TD
+
+    if bool(args.run) == bool(args.base):
+        parser.error("try-decision needs --run RUN_DIR or --base REPO (one of them)")
+    run_dir = Path(args.run).resolve() if args.run else None
+    bundle = Path(args.bundle) if args.bundle else (run_dir.parents[2] if run_dir else Path(__file__).resolve().parents[2] / "training_records" / "training_bundle" / "round1")
+    data = Path(args.data) if args.data else bundle / "data" / "decision_llm" / "valid.jsonl"
+    if "sealed" in str(data):
+        parser.error("try-decision reads dev rows only")
+    model, adapter, _ = OS.run_model(run_dir, args.base, bundle)
+    print("Loading the model ...", flush=True)
+    log = (run_dir or bundle / "runs" / "try_base") / "try_sessions" / f"{time.strftime('%Y%m%d-%H%M%S')}.jsonl"
+    asked = TD.session(OS.mlx_scorer(model, adapter), data, log, TD.temperature_of(run_dir))
+    print(f"{asked} questions; kept in {log}")
     return 0
 
 

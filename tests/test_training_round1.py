@@ -289,6 +289,25 @@ class BundleTests(Base):
         self.assertIn("one ablation a run", src)
         compile(src, "run_mlx.py", "exec")
 
+    def test_a_run_can_change_a_setting_and_keeps_the_change_in_its_record(self):  # 2026-12-02: 1e-4 made the loss rise
+        src = bundle.RUN_MLX
+        self.assertIn('if f == "--set"', src)
+        self.assertIn('"overrides": overrides', src)
+        self.assertIn("not a setting of", src)  # a typo never runs silently with the recipe's value
+
+    def test_refreshing_a_bundles_scripts_updates_its_manifest_and_it_still_verifies(self):
+        out = self.root / "bundle_refresh"
+        (out / "scripts").mkdir(parents=True)
+        (out / "data.txt").write_text("rows")
+        for name, text in bundle.SCRIPTS:
+            (out / "scripts" / name).write_text("old " + name if name == "run_mlx.py" else text)
+        files = sorted(p for p in out.rglob("*") if p.is_file())
+        (out / "MANIFEST.json").write_text(json.dumps({"files": {p.relative_to(out).as_posix(): {"bytes": p.stat().st_size, "sha256": E.sha256(p)} for p in files}}))
+        doc = bundle.refresh_scripts(out)
+        self.assertEqual(doc["changed"], ["run_mlx.py"])
+        self.assertTrue(doc["ok"], doc)
+        self.assertEqual((out / "scripts" / "run_mlx.py").read_text(), bundle.RUN_MLX)
+
     def test_collect_brings_records_and_exchanges_home_but_not_the_weights(self):
         run = self.root / "bundle" / "runs" / "workflow_llm" / "20261201T000000Z"
         (run / "adapter").mkdir(parents=True)
