@@ -42,6 +42,14 @@ def train_point(point: str, folder: Path, out: Path, max_rows: Optional[int] = N
     from dclab_core import decision_models as dm
 
     train, dev = _read(folder / "train.jsonl", max_rows), _read(folder / "dev.jsonl", max_rows)
+    # a label seen in a single group cannot sit in both a training and a validation fold: its rows are set aside, counted
+    in_groups: dict[str, set] = {}
+    for r in train:
+        in_groups.setdefault(json.dumps(r["label"]["value"], sort_keys=True, default=str), set()).add(r["group"])
+    rare = {k for k, g in in_groups.items() if len(g) < MIN_GROUPS}
+    set_aside = sum(1 for r in train if json.dumps(r["label"]["value"], sort_keys=True, default=str) in rare)
+    if rare and len(rare) < len(in_groups):
+        train = [r for r in train if json.dumps(r["label"]["value"], sort_keys=True, default=str) not in rare]
     groups = {r["group"] for r in train}
     labels = {json.dumps(r["label"]["value"], sort_keys=True, default=str) for r in train}
     if len(train) < MIN_ROWS or len(groups) < MIN_GROUPS or len(labels) < 2:
@@ -60,19 +68,24 @@ def train_point(point: str, folder: Path, out: Path, max_rows: Optional[int] = N
     return {"point": point, "trained": True, "seconds": round(time.monotonic() - started, 1), "rows": len(train), "dev_rows": len(dev),
             "groups": len(groups), "family": doc.get("family"), "strength": doc.get("strength"), "version": doc.get("version"),
             "dev": doc.get("dev"), "rule_dev": doc.get("rule_dev"),
+            "set_aside": {"labels_in_one_group": len(rare), "rows": set_aside} if rare else None,
             "label_sources": dict(__import__("collections").Counter(r["label"]["source"] for r in train))}
 
 
 def train_all(export: Path, out: Path, points: Iterable[str] = (), max_rows: Optional[int] = None) -> dict[str, Any]:
     wanted = set(points)
     results = []
-    for folder in sorted(p for p in (export / "rows").iterdir() if p.is_dir()) if (export / "rows").is_dir() else []:
-        if wanted and folder.name not in wanted:
+    rows_dir = export / "rows"
+    # a point is every folder holding its rows; a point's name may hold a slash (team/orchestra.next_step), so search down
+    folders = sorted({f.parent for f in rows_dir.rglob("train.jsonl")}) if rows_dir.is_dir() else []
+    for folder in folders:
+        point = folder.relative_to(rows_dir).as_posix()
+        if wanted and point not in wanted:
             continue
         try:
-            results.append(train_point(folder.name, folder, out, max_rows))
+            results.append(train_point(point, folder, out, max_rows))
         except ValueError as exc:  # the trainer's own refusals (sealed rows, one table): said, never hidden
-            results.append({"point": folder.name, "trained": False, "why": str(exc)})
+            results.append({"point": point, "trained": False, "why": str(exc)})
     manifest = json.loads((export / "MANIFEST.json").read_text(encoding="utf-8")) if (export / "MANIFEST.json").is_file() else {}
     doc = {"export": str(export), "export_files": manifest.get("files"), "providers": manifest.get("providers"), "max_rows": max_rows,
            "points": results, "trained": sum(1 for r in results if r["trained"]),

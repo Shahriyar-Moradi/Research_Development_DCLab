@@ -193,6 +193,20 @@ class ExportTests(Base):
         self.assertIn("needs", by["tiny"]["why"])
         self.assertTrue((self.root / "models" / "data.more_rows.joblib").is_file())
 
+    def test_a_label_of_one_group_is_set_aside_and_a_nested_point_is_found(self):  # 2026-12-02: walk.next_step and team/...
+        export = self.root / "cls_nested"
+        rows = [{"record": f"r{i}", "point": "team/orchestra.next_step", "state": {"step": i % 2}, "options": [], "group": f"draft:{i % 5}",
+                 "split": "train", "label": {"value": "answer" if i % 2 else "critic", "source": "recorded"}} for i in range(60)]
+        rows.append({**rows[0], "record": "rare", "group": "draft:9", "label": {"value": "draw_map", "source": "recorded"}})
+        folder = export / "rows" / "team" / "orchestra.next_step"
+        folder.mkdir(parents=True)
+        (folder / "train.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+        doc = classifiers.train_all(export, self.root / "models_nested")
+        (only,) = doc["points"]
+        self.assertEqual(only["point"], "team/orchestra.next_step")
+        self.assertTrue(only["trained"], only.get("why"))
+        self.assertEqual(only["set_aside"], {"labels_in_one_group": 1, "rows": 1})
+
 
 class GateAndRecipesTests(unittest.TestCase):
     def test_the_gate_is_pinned_and_refuses_moved_thresholds(self):
