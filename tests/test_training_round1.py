@@ -227,6 +227,11 @@ class BundleTests(Base):
         with self.assertRaises(FileExistsError):
             bundle.build(out, layout=self.layout, records=self.records, with_repo=False)
 
+    def test_the_bundle_is_written_on_this_mac_never_on_the_drive(self):  # the owner, 2026-12-02
+        from dclab_rnd.training import intake
+        self.assertFalse(str(bundle.DEFAULT_OUT).startswith("/Volumes"))
+        self.assertEqual(bundle.DEFAULT_OUT.parent.parent, intake.REPO / "training_records")
+
     def test_a_model_whose_data_holds_qwen_rows_gets_a_third_set_without_them(self):
         from dclab_rnd.training import inventory
         write(self.layout.sets("m4_workflow_llm", "understand_problem", "v1"),

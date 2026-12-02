@@ -1,6 +1,7 @@
 """The training bundle the M1 Max trains from (Training Round 1, T6/T7, 2026-12-01): ``make training-bundle``.
 
-One folder, self-contained, written by this Mac (default ``/Volumes/ADATA PRO/dclab_training_bundle/round1``):
+One folder, self-contained, written on this Mac (default ``training_records/training_bundle/round1``; never on the ADATA
+drive, the owner 2026-12-02); copy it to the M1 Max over the network or any disk, and its ``runs/`` back before ``collect``:
 
 - ``data/<model>/``, ``data/<model>__no_providers/`` and, for a model whose data holds an open-weights model's rows
   (Qwen), ``data/<model>__no_open_weights/``: each language model's export (``export.py``: train.jsonl,
@@ -39,7 +40,7 @@ from . import check, gate, recipes
 from .export import export, sha256
 
 REPO = Path(__file__).resolve().parents[2]
-DEFAULT_OUT = Path("/Volumes/ADATA PRO/dclab_training_bundle") / recipes.ROUND
+DEFAULT_OUT = REPO / "training_records" / "training_bundle" / recipes.ROUND
 LLM_TYPES = ("m4_workflow_llm", "m5_solver_llm")
 DECISIONS_EXPORT = REPO / "lake" / "export" / "decisions"
 GLINER_EXPORT = REPO / "training_records" / "datasets" / "gliner2" / "v1" / "routing"
@@ -294,9 +295,9 @@ M1 Max. Every model is trained twice, with and without the commercial models' ro
 rows add. Nothing is promoted by training: a model that passes `training_gate_v1` may only **shadow** beside what serves
 today, and serving stays your audited switch.
 
-## Phase 0: bring the data back (the 8 GB Mac, the ADATA drive plugged in)
+## Phase 0: bring the data back (the 8 GB Mac, the ADATA drive plugged in; it is only read)
     python -m dclab_rnd.training intake plan          # reads only: what each tar on the drive would add
-    python -m dclab_rnd.training intake run --yes     # stages the missing workspaces on the drive, runs the store, the lake, the datasets
+    python -m dclab_rnd.training intake run --yes     # stages the missing workspaces on this Mac, runs the store, the lake, the datasets
 Done when every step says ok. Stops by itself under 2 GB free on the Mac.
 
 ## Phase 1: the check (the 8 GB Mac, about 1 minute)
@@ -343,9 +344,9 @@ students sit the fresh sealed sets (each candidate its own seed block, generated
 takes it back in one change. Register every version: `python -m dclab_rnd.store.versions register ...`.
 
 ## What to send back
-Plug the drive back into the 8 GB Mac and run `python -m dclab_rnd.training collect --out <this folder>`: every
-`runs/*/*/run.json`, `train.log`, `exam_answers.jsonl` and the exam's whole exchanges come home; the adapters stay here
-(and on the drive).
+Copy this folder's `runs/` back into the bundle on the 8 GB Mac (`training_records/training_bundle/round1/runs/`, over
+the network or any disk) and run `python -m dclab_rnd.training collect --out <that folder>`: every `runs/*/*/run.json`,
+`train.log`, `exam_answers.jsonl` and the exam's whole exchanges come home; the adapters stay on the M1 Max.
 
 ## Limits said plainly
 - m5 has about 1,400 trainable rows: round 1's solver is a learning test, not a product.

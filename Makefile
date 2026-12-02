@@ -351,13 +351,13 @@ decision-gate:  ## 22.3: each classifier judged once on its sealed decisions by 
 training-check:  ## Training Round 1: the one check before any training: rights, contamination (a raw row in two splits blocks), drops, quality, a verdict per set; training_records/TRAINING_CHECK.md (refused while a store run rewrites the sets)
 	DCLAB_NO_LIVE_MODELS=1 $(PYTHON) -m dclab_rnd.training check
 
-training-intake:  ## Training Round 1: bring the data back: ARGS=plan reads the ADATA drive's tars against the store; ARGS="run --yes" stages what is missing on the drive, runs the store, lake, datasets and the check
+training-intake:  ## Training Round 1: bring the data back: ARGS=plan reads the ADATA drive's tars against the store; ARGS="run --yes" stages what is missing on this Mac (the drive is only read), runs the store, lake, datasets and the check
 	DCLAB_NO_LIVE_MODELS=1 $(PYTHON) -m dclab_rnd.training intake $(or $(ARGS),plan)
 
-training-bundle:  ## Training Round 1: the M1 Max's bundle (data with and without the providers' rows, exam questions, recipes, the pinned gate, repo.bundle, scripts, RUNBOOK.md) on the ADATA drive, then read back by its hashes; ARGS="--out DIR --limit N"
+training-bundle:  ## Training Round 1: the M1 Max's bundle (data with and without the providers' rows, exam questions, recipes, the pinned gate, repo.bundle, scripts, RUNBOOK.md) in training_records/training_bundle/round1 on this Mac, then read back by its hashes; ARGS="--out DIR --limit N"
 	DCLAB_NO_LIVE_MODELS=1 $(PYTHON) -m dclab_rnd.training bundle $(ARGS)
 
-training-collect:  ## Training Round 1: the M1 Max's runs back from the bundle: records to evidence/campaigns/training_v1/runs, exam exchanges to agent_runs/live_tests/training_round1 (adapters stay on the drive)
+training-collect:  ## Training Round 1: the M1 Max's runs back from the bundle: records to evidence/campaigns/training_v1/runs, exam exchanges to agent_runs/live_tests/training_round1 (adapters stay on the M1 Max)
 	DCLAB_NO_LIVE_MODELS=1 $(PYTHON) -m dclab_rnd.training collect $(ARGS)
 
 datasets:  ## 19.12: every training and evaluation set each workspace's consent allows, under <workspace>/datasets/ with their manifests

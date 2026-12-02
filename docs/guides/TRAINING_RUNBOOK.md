@@ -34,10 +34,10 @@ Qwen3-4B-Instruct-2507 is the fallback, and the run records which one it used.
 
 ## The phases
 
-**Phase 0: bring the data back.** Plug in the ADATA drive.
+**Phase 0: bring the data back.** Plug in the ADATA drive. It is only read: nothing is written on it (the owner, 2026-12-02).
 - `make training-intake` lists every tar without unpacking it and says what the store lacks.
 - `make training-intake ARGS="run --yes"`:
-  - stages only the missing workspaces, on the drive, each file checked against its snapshot's manifest;
+  - stages only the missing workspaces, on this Mac (`training_records/dclab_training_stage/`), each file checked against its snapshot's manifest;
   - runs the store over them;
   - then runs the testers' records, this Mac's new data, the lake, the datasets and the exams' check.
 
@@ -56,7 +56,8 @@ The report is `training_records/TRAINING_CHECK.md`.
   its requests fail, it writes no record and spends nothing.
 
 **Phase 3: the M1 Max.**
-- `make training-bundle` writes the bundle to the drive and reads it back by hash.
+- `make training-bundle` writes the bundle to `training_records/training_bundle/round1/` on this Mac and reads it back
+  by hash. Copy that folder to the M1 Max over the network or any disk, and its `runs/` back before `make training-collect`.
 - On the M1 Max, run `bash scripts/setup_m1max.sh` once. Then do a smoke run of each recipe, then the real runs. Each
   model is trained twice, with and without the commercial models' rows.
 

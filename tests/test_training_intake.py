@@ -119,9 +119,11 @@ class IntakeTests(unittest.TestCase):
                             min_free_gb=0.0, mac_runs=self.mac_runs)
         self.assertTrue(all(s["ok"] for s in report["steps"]), report["steps"])
         store_runs = [c for c in calls if c[1:4] == ["-m", "dclab_rnd.store", "run"]]
-        self.assertEqual(store_runs[0][-2:], ["--agent-runs", str(self.drive / intake.STAGE_NAME / "agent_runs")])
+        stage = Path(self.tmp.name) / "training_records" / intake.STAGE_NAME  # on the Mac by default: the drive is only read
+        self.assertEqual(store_runs[0][-2:], ["--agent-runs", str(stage / "agent_runs")])
         self.assertEqual(calls[-1][-2:], ["dclab_rnd.training", "check"])
-        self.assertTrue((self.drive / intake.STAGE_NAME / "agent_runs" / "live_tests" / "runc" / "experience").is_dir())
+        self.assertTrue((stage / "agent_runs" / "live_tests" / "runc" / "experience").is_dir())
+        self.assertFalse((self.drive / intake.STAGE_NAME).exists())
 
     def test_a_stage_folder_on_the_mac_takes_the_files_and_the_drive_gets_nothing(self):
         calls: list[list[str]] = []
