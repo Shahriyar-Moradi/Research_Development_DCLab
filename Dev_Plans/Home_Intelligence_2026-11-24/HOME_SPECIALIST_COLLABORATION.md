@@ -6,7 +6,7 @@ Home should let someone bring a problem in ordinary language and work through it
 
 The first deliverable is a working Home conversation on a business diagnosis. The second adds a prediction path. The third adds checked code and repair. All three produce examples for future DCLab models. This plan specifies proposed behavior and acceptance checks. The linked code and earlier guides describe the starting point.
 
-The [background observer and decision archive plan](BACKGROUND_OBSERVER_AND_DECISION_ARCHIVE.md) specifies the separate team that records the work, reconstructs traces and prepares training data. Begin its capture inventory alongside phase 0 and its durable receipts alongside phase 1. This lets the first live specialist run leave a verifiable record.
+The [background observer and decision archive plan](BACKGROUND_OBSERVER_AND_DECISION_ARCHIVE.md) specifies the separate team that records the work, reconstructs traces and prepares training data. Begin its capture inventory alongside phase 0 and its durable receipts alongside phase 1. In the archive phase, transfer eligible snapshots to the workspace's private S3, Google Cloud Storage or equivalent bucket and prove recovery without the original machine. [Cloud archive and restore contract](BACKGROUND_OBSERVER_AND_DECISION_ARCHIVE.md#cloud-object-storage-and-restore)
 
 ## 1. Build on the current Home
 
