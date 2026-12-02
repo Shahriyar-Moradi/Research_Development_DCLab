@@ -8,3 +8,8 @@ kept here, in the repository.
 |---|---|---|
 | 2026-12-03 | [Round 1, report 1](2026-12-03_round1_report_01.html) ([PDF](2026-12-03_round1_report_01.pdf)) | Everything from the start of Training Round 1: the data brought back from the ADATA drive, the checks, the exports, the classifiers, the GPU setup, option scoring, the first GPU tests and the decision model's run |
 | 2026-12-03 | [Round 1, report 2](2026-12-03_round1_report_02.html) ([PDF](2026-12-03_round1_report_02.pdf)) | Every model in detail: its goal, kind and use, its data and label sources, every training setting, how it is tested and what counts as useful, the classifiers' results beside the rule and the majority, and the decision LLM's run so far |
+
+**The look.** Every report shares one style, `report_style.css` (a cover, key-number cards, a contents list, numbered
+sections, framed tables, coloured notes, a dark mode on screen, A4 for print). Write a new report in plain HTML with the
+same classes, then run `python3 reports/training/restyle.py <report>.html --pdf`: it copies the style in, builds the
+cover and the contents, and prints the PDF. It never changes the report's words, and running it again is safe.

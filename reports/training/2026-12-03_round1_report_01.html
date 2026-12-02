@@ -4,54 +4,158 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Training Round 1 — Report 1</title>
+<meta name="report-style" content="v2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#1d2430; --soft:#5a6475; --line:#dfe3ea; --bg:#ffffff; --card:#f6f8fb; --ok:#1f7a4d; --okbg:#e7f5ee;
-          --warn:#8a5200; --warnbg:#fff4e0; --bad:#a3262a; --badbg:#fdeaea; --accent:#2f5bd3; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-  main { max-width:900px; margin:0 auto; padding:40px 24px 60px; }
-  h1 { font-size:32px; margin:0 0 4px; }
-  h2 { font-size:22px; margin:36px 0 10px; padding-top:12px; border-top:2px solid var(--line); }
-  h3 { font-size:17px; margin:18px 0 4px; }
-  p { margin:8px 0; }
-  .sub { color:var(--soft); margin:0 0 20px; }
-  .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px,1fr)); gap:12px; margin:18px 0; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
-  .card .k { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--soft); }
-  .card .v { font-size:24px; font-weight:650; margin-top:2px; }
-  .card .n { font-size:13px; color:var(--soft); }
-  table { width:100%; border-collapse:collapse; margin:10px 0 14px; font-size:15px; }
-  th, td { text-align:left; padding:7px 9px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { background:var(--card); font-weight:600; }
-  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .tag { display:inline-block; font-size:12px; font-weight:600; padding:1px 8px; border-radius:20px; white-space:nowrap; }
-  .ok { color:var(--ok); background:var(--okbg); }
-  .warn { color:var(--warn); background:var(--warnbg); }
-  .bad { color:var(--bad); background:var(--badbg); }
-  .box { border-left:4px solid var(--accent); background:var(--card); padding:10px 14px; border-radius:0 8px 8px 0; margin:12px 0; }
-  .box.ex { border-color:#7a5cc7; }
-  .box.warn { border-color:var(--warn); background:var(--warnbg); }
-  .box.bad { border-color:var(--bad); background:var(--badbg); }
-  .step { display:grid; grid-template-columns:120px 1fr; gap:4px 14px; margin:8px 0 4px; }
-  .step .l { font-weight:650; color:var(--soft); }
-  code { font:14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--card); padding:1px 5px; border-radius:4px; }
-  pre { font:13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--card); border:1px solid var(--line); padding:10px 12px; border-radius:8px; white-space:pre-wrap; }
-  ol, ul { margin:6px 0 10px; padding-left:22px; }
-  li { margin:3px 0; }
-  .small { font-size:14px; color:var(--soft); }
-  @media print {
-    main { padding:0; max-width:none; }
-    h2, h3 { break-after:avoid; }
-    .box, .card, pre, tr, .step { break-inside:avoid; }
-    @page { size:A4; margin:16mm 14mm; }
+/* The shared look of every training report (v2, 2026-12-03). restyle.py copies it into each page,
+   so a page and its PDF stand alone. Change the look here, then run restyle.py on the reports. */
+:root {
+  --ink:#141b2d; --soft:#5b6478; --faint:#8a93a6; --line:#e3e7ef; --bg:#f4f6fa; --paper:#ffffff; --card:#f7f9fc;
+  --accent:#3355ff; --accent2:#7a4dff; --accentbg:#eef1ff;
+  --ok:#137a4a; --okbg:#e3f6ec; --warn:#8f5600; --warnbg:#fff3dd; --bad:#b0262c; --badbg:#fde9ea; --ex:#6b45d6; --exbg:#f2edff;
+  --hero1:#0f1a3a; --hero2:#25358a; --shadow:0 1px 2px rgba(20,27,45,.05), 0 6px 20px rgba(20,27,45,.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink:#e8ecf5; --soft:#a9b2c6; --faint:#7d869a; --line:#2a3246; --bg:#0d1220; --paper:#141b2c; --card:#1a2236;
+    --accent:#7d93ff; --accent2:#a98bff; --accentbg:#1f2950;
+    --ok:#5fd39a; --okbg:#133626; --warn:#f2b45a; --warnbg:#3a2a10; --bad:#ff8a8f; --badbg:#3d1a1d; --ex:#b59bff; --exbg:#271f45;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25);
   }
+}
+* { box-sizing:border-box; }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; background:var(--bg); color:var(--ink);
+  font:16px/1.65 "Inter", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-feature-settings:"cv11","ss01"; }
+main { max-width:960px; margin:0 auto; padding:0 20px 56px; }
+.sheet { background:var(--paper); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow);
+  padding:34px 44px 40px; margin-top:-56px; position:relative; }
+
+/* Cover */
+.hero { background:radial-gradient(1200px 400px at 85% -20%, rgba(122,77,255,.45), transparent 60%),
+  linear-gradient(135deg, var(--hero1), var(--hero2)); color:#fff; padding:44px 20px 96px; }
+.hero .in { max-width:960px; margin:0 auto; padding:0 44px; }
+.eyebrow { display:inline-flex; gap:8px; align-items:center; font-size:12.5px; font-weight:600; letter-spacing:.08em;
+  text-transform:uppercase; color:#c9d3ff; }
+.eyebrow .pill { background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22); color:#fff; border-radius:99px;
+  padding:2px 10px; letter-spacing:.04em; }
+.hero h1 { font-size:40px; line-height:1.15; letter-spacing:-.02em; margin:12px 0 10px; font-weight:750; }
+.hero .sub { color:#d6ddf7; font-size:16.5px; max-width:760px; margin:0; }
+
+/* Key numbers */
+.cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px,1fr)); gap:14px; margin:0 0 8px; }
+.card { background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:16px 18px 14px; position:relative; overflow:hidden; }
+.card::before { content:""; position:absolute; inset:0 0 auto 0; height:4px; background:linear-gradient(90deg, var(--accent), var(--accent2)); }
+.card .k { font-size:11.5px; font-weight:650; text-transform:uppercase; letter-spacing:.07em; color:var(--soft); }
+.card .v { font-size:26px; font-weight:750; letter-spacing:-.01em; margin-top:4px; line-height:1.2; }
+.card .n { font-size:13px; color:var(--soft); margin-top:4px; line-height:1.4; }
+
+/* Contents */
+.toc { margin:26px 0 6px; padding:18px 22px; background:var(--card); border:1px solid var(--line); border-radius:14px; }
+.toc .t { font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--soft); margin-bottom:8px; }
+.toc ol { list-style:none; margin:0; padding:0; columns:2; column-gap:28px; }
+.toc li { margin:0; padding:3px 0; break-inside:avoid; font-size:14.5px; }
+.toc a { color:var(--ink); text-decoration:none; display:flex; gap:10px; align-items:baseline; }
+.toc a:hover { color:var(--accent); }
+.toc .tn { min-width:26px; font-size:12px; font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums; }
+
+/* Headings */
+h2 { font-size:24px; line-height:1.3; letter-spacing:-.015em; margin:46px 0 12px; padding-top:22px; border-top:1px solid var(--line);
+  display:flex; gap:12px; align-items:center; scroll-margin-top:16px; }
+h2 .no { flex:none; display:inline-grid; place-items:center; min-width:34px; height:34px; padding:0 10px; border-radius:10px;
+  background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#fff; font-size:15px; font-weight:750; letter-spacing:0; }
+h3 { font-size:17.5px; margin:26px 0 6px; letter-spacing:-.005em; }
+h3::before { content:""; display:inline-block; width:8px; height:8px; border-radius:2px; background:var(--accent); margin:0 10px 2px 0; }
+p { margin:8px 0; }
+strong { font-weight:650; }
+a { color:var(--accent); }
+ol, ul { margin:8px 0 12px; padding-left:24px; }
+li { margin:5px 0; }
+li::marker { color:var(--accent); font-weight:650; }
+.small { font-size:13.5px; color:var(--soft); }
+
+/* Tables */
+.tw { margin:12px 0 18px; border:1px solid var(--line); border-radius:12px; overflow-x:auto; background:var(--paper); }
+table { width:100%; border-collapse:collapse; font-size:14.5px; }
+th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { background:var(--card); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--soft); }
+tr:last-child td { border-bottom:0; }
+tbody tr:nth-child(even) td, table tr:nth-child(even) td { background:color-mix(in srgb, var(--card) 60%, transparent); }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+/* Status pills */
+.tag { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:650; padding:2px 10px 2px 8px; border-radius:99px; white-space:nowrap; }
+.tag::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+.ok { color:var(--ok); background:var(--okbg); }
+.warn { color:var(--warn); background:var(--warnbg); }
+.bad { color:var(--bad); background:var(--badbg); }
+
+/* Callouts */
+.box { position:relative; background:var(--accentbg); color:var(--ink); border:1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius:12px; padding:14px 18px 14px 54px; margin:16px 0; }
+.box::before { content:"i"; position:absolute; left:16px; top:14px; width:24px; height:24px; border-radius:50%; display:grid; place-items:center;
+  font:700 13px/1 Georgia, serif; color:#fff; background:var(--accent); }
+.box.ex { background:var(--exbg); border-color:color-mix(in srgb, var(--ex) 25%, transparent); }
+.box.ex::before { content:"e.g."; font:700 9.5px/1 "Inter", sans-serif; background:var(--ex); }
+.box.warn { background:var(--warnbg); border-color:color-mix(in srgb, var(--warn) 30%, transparent); }
+.box.warn::before { content:"!"; background:var(--warn); }
+.box.bad { background:var(--badbg); border-color:color-mix(in srgb, var(--bad) 30%, transparent); }
+.box.bad::before { content:"×"; background:var(--bad); font-size:16px; }
+.box ol, .box ul { margin-bottom:2px; }
+
+/* Label / value grid */
+.step { display:grid; grid-template-columns:160px 1fr; margin:10px 0 8px; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+.step > div { padding:9px 14px; border-bottom:1px solid var(--line); }
+.step > div:nth-last-child(-n+2) { border-bottom:0; }
+.step .l { font-size:13px; font-weight:700; color:var(--soft); background:var(--card); }
+
+/* Code */
+code { font:13px/1.4 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--card); border:1px solid var(--line);
+  padding:1px 5px; border-radius:5px; overflow-wrap:break-word; }
+pre { font:12.5px/1.55 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; background:#0f1626; color:#dbe3f5;
+  padding:14px 16px; border-radius:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
+pre code { background:none; border:0; padding:0; color:inherit; }
+
+/* Footer */
+.foot { margin-top:40px; padding-top:16px; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:12px;
+  flex-wrap:wrap; font-size:12.5px; color:var(--faint); }
+
+@media (max-width:700px) {
+  main { padding:0 12px 40px; }
+  .sheet { padding:22px 18px 28px; border-radius:14px; }
+  .hero { padding:32px 16px 84px; } .hero .in { padding:0 4px; } .hero h1 { font-size:30px; }
+  .toc ol { columns:1; }
+  .step { grid-template-columns:1fr; } .step .l { border-bottom:0; padding-bottom:2px; }
+  h2 { font-size:21px; }
+}
+@media print {
+  :root { --bg:#fff; }
+  * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body { background:#fff; font-size:13.5px; }
+  main { max-width:none; padding:0; }
+  .hero { padding:30px 0 70px; border-radius:0; } .hero .in { padding:0 10mm; } .hero h1 { font-size:32px; }
+  .sheet { box-shadow:none; border:0; margin-top:-48px; padding:20px 10mm 0; border-radius:16px 16px 0 0; }
+  .cards { grid-template-columns:repeat(auto-fit, minmax(140px,1fr)); gap:10px; } .card .v { font-size:22px; }
+  table { font-size:12.5px; } th, td { padding:6px 9px; }
+  h2 { break-after:avoid; margin-top:30px; } h3 { break-after:avoid; }
+  .box, .card, pre, tr, .step, .toc { break-inside:avoid; }
+  .toc a { color:var(--ink); }
+  @page { size:A4; margin:12mm 0 14mm; }
+  @page :first { margin-top:0; }
+}
 </style>
 </head>
 <body>
-<main>
-
+<header class="hero">
+<div class="in">
+<div class="eyebrow">DCLab R&amp;D · Training Round 1<span class="pill">Report 1</span></div>
 <h1>Training Round 1 — Report 1</h1>
 <p class="sub">DCLab R&amp;D · 3 December 2026, 00:30 · everything from the start of training until now</p>
+</div>
+</header>
+<main>
+<div class="sheet">
 
 <div class="cards">
   <div class="card"><div class="k">Data back on the Mac</div><div class="v">123.8 GB</div><div class="n">all copied and checked</div></div>
@@ -60,7 +164,28 @@
   <div class="card"><div class="k">Decision model</div><div class="v">Training</div><div class="n">ready to test in the morning</div></div>
 </div>
 
-<h2>The short version</h2>
+<nav class="toc">
+<div class="t">In this report</div>
+<ol>
+<li><a href="#the-short-version"><span class="tn">·</span><span>The short version</span></a></li>
+<li><a href="#words-used-in-this-report"><span class="tn">·</span><span>Words used in this report</span></a></li>
+<li><a href="#bring-the-data-back-from-the-adata-drive"><span class="tn">1</span><span>Bring the data back from the ADATA drive</span></a></li>
+<li><a href="#check-the-data-is-safe-to-train-on"><span class="tn">2</span><span>Check the data is safe to train on</span></a></li>
+<li><a href="#the-qwen-decision-and-a-new-comparison"><span class="tn">3</span><span>The Qwen decision, and a new comparison</span></a></li>
+<li><a href="#prepare-a-training-set-for-every-model"><span class="tn">4</span><span>Prepare a training set for every model</span></a></li>
+<li><a href="#train-the-small-models-on-the-cpu"><span class="tn">5</span><span>Train the small models (on the CPU)</span></a></li>
+<li><a href="#get-the-gpu-ready"><span class="tn">6</span><span>Get the GPU ready</span></a></li>
+<li><a href="#test-2-a-model-that-gives-a-probability-for-ever"><span class="tn">7</span><span>Test 2: a model that gives a probability for every option</span></a></li>
+<li><a href="#first-short-tests-of-the-big-models"><span class="tn">8</span><span>First short tests of the big models</span></a></li>
+<li><a href="#the-owner-s-new-rule-and-a-tool-to-test-the-mode"><span class="tn">9</span><span>The owner's new rule, and a tool to test the model yourself</span></a></li>
+<li><a href="#the-decision-model-is-training-now"><span class="tn">10</span><span>The decision model is training now</span></a></li>
+<li><a href="#what-is-not-good-yet"><span class="tn">·</span><span>What is not good yet</span></a></li>
+<li><a href="#what-happens-next"><span class="tn">·</span><span>What happens next</span></a></li>
+<li><a href="#where-everything-is"><span class="tn">·</span><span>Where everything is</span></a></li>
+</ol>
+</nav>
+
+<h2 id="the-short-version">The short version</h2>
 <ol>
   <li>We brought all of DCLab's data back from the ADATA drive to the Mac. Every file was checked. The drive is now
   only a backup.</li>
@@ -76,8 +201,8 @@
   <li>Nothing is pushed. All work is saved in local commits.</li>
 </ol>
 
-<h2>Words used in this report</h2>
-<table>
+<h2 id="words-used-in-this-report">Words used in this report</h2>
+<div class="tw"><table>
 <tr><th style="width:24%">Word</th><th>Meaning, in plain words</th></tr>
 <tr><td><strong>Decision</strong></td><td>A small choice DCLab makes while it builds a model. Example: "Is the column
 <code>customer_id</code> an identifier?" The answer is yes or no.</td></tr>
@@ -104,9 +229,9 @@ the answer and gets worse. Too small: it learns very slowly.</td></tr>
 slower, so a lot of swap makes everything slow.</td></tr>
 <tr><td><strong>Calibration</strong></td><td>Making the model's "how sure am I" honest. After calibration, when the model
 says "90% sure", it is right about 90 times out of 100.</td></tr>
-</table>
+</table></div>
 
-<h2>Step 1. Bring the data back from the ADATA drive</h2>
+<h2 id="bring-the-data-back-from-the-adata-drive"><span class="no">Step 1</span>Bring the data back from the ADATA drive</h2>
 <div class="step">
   <div class="l">What</div><div>We copied all DCLab data from the ADATA drive back to the Mac.</div>
   <div class="l">Why</div><div>The training data had been moved to the drive earlier to free space. Training needs it
@@ -125,7 +250,7 @@ minutes</strong>.</div>
 <p><strong>Now:</strong> nothing is written to the drive. It can be unplugged (eject it first). A list of where every
 item is: <code>training_records/RESTORE_INDEX.md</code>.</p>
 
-<h2>Step 2. Check the data is safe to train on</h2>
+<h2 id="check-the-data-is-safe-to-train-on"><span class="no">Step 2</span>Check the data is safe to train on</h2>
 <div class="step">
   <div class="l">What</div><div>One check before any training. It looks at four things:
     <ol>
@@ -139,7 +264,7 @@ item is: <code>training_records/RESTORE_INDEX.md</code>.</p>
   kept out</strong> of every training set.</div>
 </div>
 
-<h2>Step 3. The Qwen decision, and a new comparison</h2>
+<h2 id="the-qwen-decision-and-a-new-comparison"><span class="no">Step 3</span>The Qwen decision, and a new comparison</h2>
 <p>Many training rows were written by <strong>Qwen</strong>, an open model we used in earlier tests. We could not train
 on them until the owner checked Qwen's licence. On 2 December the owner wrote: <em>"I checked the licence, there is no
 problem, we can experiment with them."</em> This is saved in <code>dclab_rnd/store/owner_decisions.json</code>.</p>
@@ -149,9 +274,9 @@ just copy them, mistakes included. So we train the same model twice: once with a
 the second one is as good, Qwen's rows did not help. There is already a second comparison: without the paid models'
 rows (Claude and others, called "providers").</div>
 
-<h2>Step 4. Prepare a training set for every model</h2>
+<h2 id="prepare-a-training-set-for-every-model"><span class="no">Step 4</span>Prepare a training set for every model</h2>
 <p>We have 8 models. Each one learns a different kind of decision:</p>
-<table>
+<div class="tw"><table>
 <tr><th>Model</th><th>What it decides (example)</th><th>Kind</th></tr>
 <tr><td>m1</td><td>Small technical decisions. "Is <code>customer_id</code> an identifier?"</td><td>small</td></tr>
 <tr><td>m3</td><td>Machine-learning decisions. "Does <code>final_fare</code> leak the answer?"</td><td>small</td></tr>
@@ -161,10 +286,10 @@ rows (Claude and others, called "providers").</div>
 <tr><td>decision model</td><td>All of m1 and m3's decisions, asked as a question with options</td><td>big</td></tr>
 <tr><td>workflow model (m4)</td><td>Understands the problem and the data, makes a plan, writes a report</td><td>big</td></tr>
 <tr><td>solver model (m5)</td><td>Solves a machine-learning problem step by step</td><td>big</td></tr>
-</table>
+</table></div>
 
 <h3>How much data each model has</h3>
-<table>
+<div class="tw"><table>
 <tr><th>Model</th><th class="num">Training examples</th><th>Note</th></tr>
 <tr><td>m1</td><td class="num">216,562</td><td></td></tr>
 <tr><td>m3</td><td class="num">148,244</td><td></td></tr>
@@ -175,13 +300,13 @@ rows (Claude and others, called "providers").</div>
 <tr><td>workflow model, all rows</td><td class="num">20,770</td><td>7,026 written by Qwen, 4,083 by Claude, <strong>only 401 by DCLab</strong></td></tr>
 <tr><td>workflow model, without Qwen</td><td class="num">11,654</td><td>the owner's new comparison</td></tr>
 <tr><td>workflow model, without paid models</td><td class="num">12,448</td><td></td></tr>
-</table>
+</table></div>
 <div class="box warn"><strong>A risk to know:</strong> only 401 of the workflow model's examples were written by DCLab
 itself. Most came from other models. That is why the comparisons matter.</div>
 <p>Everything the big models need (data, settings, scripts, exams) is in one folder, the <strong>bundle</strong>:
 <code>training_records/training_bundle/round1/</code>. It is 1.26 GB, checked, and on the Mac only.</p>
 
-<h2>Step 5. Train the small models (on the CPU)</h2>
+<h2 id="train-the-small-models-on-the-cpu"><span class="no">Step 5</span>Train the small models (on the CPU)</h2>
 <p>The small models started at 21:53. Five ran at the same time; the owner chose to let them finish that way. Each
 decision gets its own small model. We try two kinds of small model for each decision and keep the better one.</p>
 
@@ -227,7 +352,7 @@ decision gets its own small model. We try two kinds of small model for each deci
 <h3>Results so far</h3>
 <p><strong>m2 (workflow decisions), finished.</strong> How often the small model gives the right answer on the practice
 questions, next to the hand-written rule:</p>
-<table>
+<div class="tw"><table>
 <tr><th>Decision</th><th class="num">Small model</th><th class="num">Rule</th><th>Verdict</th></tr>
 <tr><td>Which tool to use (request.tool)</td><td class="num">100%</td><td class="num">99.4%</td><td><span class="tag ok">as good or better</span></td></tr>
 <tr><td>Next experiment, map size, ready, exit, template</td><td class="num">99–100%</td><td class="num">99–100%</td><td><span class="tag ok">as good</span></td></tr>
@@ -238,7 +363,7 @@ questions, next to the hand-written rule:</p>
 <tr><td>What the person wants (request.intent)</td><td class="num">71%</td><td class="num">99%</td><td><span class="tag bad">much worse</span></td></tr>
 <tr><td>Which tool an agent picks (agent.tool_choice)</td><td class="num">61%</td><td class="num">100%</td><td><span class="tag bad">much worse</span></td></tr>
 <tr><td>Which workflow move (workflow.move)</td><td class="num">8.5%</td><td class="num">100%</td><td><span class="tag bad">fails</span></td></tr>
-</table>
+</table></div>
 <p class="small">6 more decisions had too few examples to train. The version without the paid models' rows gives almost
 the same numbers.</p>
 <div class="box warn"><strong>Important: why the rule often shows 100%.</strong> For many of these decisions, the
@@ -253,7 +378,7 @@ step 91%, graph next step 65%, job next step 54%. These decisions have no rule t
 <strong>24%</strong>, which is poor: there is little routing data.</p>
 <p><strong>m1 and m3, still training.</strong> m1: 44 of 55 decisions done. m3: 30 of 32. Their results go in report 2.</p>
 
-<h2>Step 6. Get the GPU ready</h2>
+<h2 id="get-the-gpu-ready"><span class="no">Step 6</span>Get the GPU ready</h2>
 <ul>
   <li>We installed the training tools (MLX, Apple's tool for training on the Mac's GPU) at fixed versions, so a run can
   be repeated exactly.</li>
@@ -262,7 +387,7 @@ step 91%, graph next step 65%, job next step 54%. These decisions have no rule t
   19 GB, with two small routing models.</li>
 </ul>
 
-<h2>Step 7. Test 2: a model that gives a probability for every option</h2>
+<h2 id="test-2-a-model-that-gives-a-probability-for-ever"><span class="no">Step 7</span>Test 2: a model that gives a probability for every option</h2>
 <div class="step">
   <div class="l">The idea</div><div>The owner shared an Unsloth notebook. Normally a big model <em>writes</em> its answer,
   for example <code>{"answer": "no"}</code>. Unsloth's idea: instead, give a <strong>probability for each
@@ -291,9 +416,9 @@ step 91%, graph next step 65%, job next step 54%. These decisions have no rule t
   scores a little. Now each option is scored on its own.</li>
 </ol>
 
-<h2>Step 8. First short tests of the big models</h2>
+<h2 id="first-short-tests-of-the-big-models"><span class="no">Step 8</span>First short tests of the big models</h2>
 <p>Before a long run, we did 20–40 training steps of each model to see if everything works.</p>
-<table>
+<div class="tw"><table>
 <tr><th>Test</th><th>What happened</th><th>What it means</th></tr>
 <tr><td>Decision model, learning rate 0.0001 (the plan)</td><td><span class="tag bad">loss went up</span> from 1.34 to 3.62</td><td>The
 model got worse while learning. The steps were too big.</td></tr>
@@ -304,11 +429,11 @@ model got worse while learning. The steps were too big.</td></tr>
 but slow: 20 seconds per step.</td></tr>
 <tr><td>Decision model, learning rate 0.00001, Qwen3-4B-Instruct</td><td><span class="tag ok">loss went down</span> 7.13 → 0.026</td><td>Works
 and is <strong>3.3× faster</strong>: 6 seconds per step.</td></tr>
-</table>
+</table></div>
 <p><strong>Choice:</strong> Qwen3-4B-Instruct with the smaller learning rate. It is faster, and its loss ended a little
 lower.</p>
 
-<h2>Step 9. The owner's new rule, and a tool to test the model yourself</h2>
+<h2 id="the-owner-s-new-rule-and-a-tool-to-test-the-mode"><span class="no">Step 9</span>The owner's new rule, and a tool to test the model yourself</h2>
 <div class="box"><strong>The owner's rule (2 December, 23:05):</strong> train the models one by one. No two-day non-stop
 training. The owner tests each model, sees its results and reviews it before the next one starts.</div>
 <p>What we changed because of it:</p>
@@ -333,15 +458,15 @@ model is ready:</p>
 <pre>training_records/training_bundle/round1/.venv-train/bin/python -m dclab_rnd.training try-decision \
   --run training_records/training_bundle/round1/runs/decision_llm/20261202T192733Z</pre>
 
-<h2>Step 10. The decision model is training now</h2>
-<table>
+<h2 id="the-decision-model-is-training-now"><span class="no">Step 10</span>The decision model is training now</h2>
+<div class="tw"><table>
 <tr><th>Setting</th><th>Value</th><th>Why</th></tr>
 <tr><td>Starting model</td><td>Qwen3-4B-Instruct</td><td>3.3× faster than Qwen3.5 on this Mac</td></tr>
 <tr><td>Learning rate</td><td>0.00001 (the plan said 0.0001)</td><td>0.0001 made it worse</td></tr>
 <tr><td>Steps</td><td>1,500 (the plan said 2,000)</td><td>about 3 hours, as the owner asked</td></tr>
 <tr><td>Training examples</td><td>39,672</td><td>65 were too long and were left out</td></tr>
 <tr><td>Practice (dev) questions</td><td>12,644</td><td>to check its learning</td></tr>
-</table>
+</table></div>
 <p><strong>Loss on the practice questions so far</strong> (lower is better): 0.046 → 0.047 → 0.042 → 0.036 →
 <strong>0.021</strong> at step 375. It is going down. Training started at 23:27 and ends at about 03:00. Then option
 scoring runs, until about 04:00.</p>
@@ -349,7 +474,7 @@ scoring runs, until about 04:00.</p>
 like <code>{"answer": "</code> and <code>"}</code>, which is easy to learn. Only the option in the middle is the real
 decision. The option scoring after training measures exactly that. That is the number to judge the model by.</div>
 
-<h2>What is not good yet</h2>
+<h2 id="what-is-not-good-yet">What is not good yet</h2>
 <ol>
   <li><strong>Many m2 small models are worse than the rules</strong> (step 5). They should not replace the rules for
   those decisions.</li>
@@ -364,7 +489,7 @@ decision. The option scoring after training measures exactly that. That is the n
   yes, after the practice results look good.</li>
 </ol>
 
-<h2>What happens next</h2>
+<h2 id="what-happens-next">What happens next</h2>
 <ol>
   <li><strong>Morning:</strong> the decision model's results page. It shows:
     <ul>
@@ -381,8 +506,8 @@ decision. The option scoring after training measures exactly that. That is the n
   <li><strong>Report 2:</strong> the decision model's results and the m1, m3 and m6 small models.</li>
 </ol>
 
-<h2>Where everything is</h2>
-<table>
+<h2 id="where-everything-is">Where everything is</h2>
+<div class="tw"><table>
 <tr><th>What</th><th>Where</th></tr>
 <tr><td>Training code</td><td><code>dclab_rnd/training/</code></td></tr>
 <tr><td>Small models and their results</td><td><code>training_records/exports/round1/&lt;model&gt;/models/</code> (each has a <code>SUMMARY.json</code>); m1 in <code>research/llm-fine-tuning/experiments/decisions/models_round1</code></td></tr>
@@ -390,10 +515,10 @@ decision. The option scoring after training measures exactly that. That is the n
 <tr><td>Logs of every job</td><td><code>agent_runs/training_round1/</code></td></tr>
 <tr><td>Training reports</td><td><code>reports/training/</code> (this report)</td></tr>
 <tr><td>Where the restored data is</td><td><code>training_records/RESTORE_INDEX.md</code></td></tr>
-</table>
+</table></div>
 
 <h3>Saved work (local commits, not pushed)</h3>
-<table>
+<div class="tw"><table>
 <tr><th>Commit</th><th>What it saved</th></tr>
 <tr><td><code>f803e540</code></td><td>Restore from the drive, Qwen decision, comparison without Qwen</td></tr>
 <tr><td><code>d3e35431</code></td><td>The data store's lists after the intake</td></tr>
@@ -403,10 +528,12 @@ decision. The option scoring after training measures exactly that. That is the n
 <tr><td><code>b07060e4</code></td><td>The test-it-yourself tool; one setting per run</td></tr>
 <tr><td><code>566cf11d</code></td><td>Fix for bug 4</td></tr>
 <tr><td><code>6e71b262</code></td><td>The reports folder and this report</td></tr>
-</table>
+</table></div>
 <p class="small">All new and changed tests pass (31 + 13). No paid AI model was used in this training round. All
 training and scoring ran on this Mac.</p>
 
+<footer class="foot"><span>DCLab R&amp;D · Training Round 1 — Report 1</span><span>3 December 2026 · dev scores only, no sealed set used</span></footer>
+</div>
 </main>
 </body>
 </html>
