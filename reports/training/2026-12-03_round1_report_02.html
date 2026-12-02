@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training Round 1 — Report 2</title>
+<style>
+  :root { --ink:#1d2430; --soft:#5a6475; --line:#dfe3ea; --bg:#ffffff; --card:#f6f8fb; --ok:#1f7a4d; --okbg:#e7f5ee;
+          --warn:#8a5200; --warnbg:#fff4e0; --bad:#a3262a; --badbg:#fdeaea; --accent:#2f5bd3; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:40px 24px 60px; }
+  h1 { font-size:32px; margin:0 0 4px; }
+  h2 { font-size:22px; margin:36px 0 10px; padding-top:12px; border-top:2px solid var(--line); }
+  h3 { font-size:17px; margin:18px 0 4px; }
+  p { margin:8px 0; }
+  .sub { color:var(--soft); margin:0 0 20px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px,1fr)); gap:12px; margin:18px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card .k { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--soft); }
+  .card .v { font-size:24px; font-weight:650; margin-top:2px; }
+  .card .n { font-size:13px; color:var(--soft); }
+  table { width:100%; border-collapse:collapse; margin:10px 0 14px; font-size:14.5px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:var(--card); font-weight:600; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .tag { display:inline-block; font-size:12px; font-weight:600; padding:1px 8px; border-radius:20px; white-space:nowrap; }
+  .ok { color:var(--ok); background:var(--okbg); }
+  .warn { color:var(--warn); background:var(--warnbg); }
+  .bad { color:var(--bad); background:var(--badbg); }
+  .box { border-left:4px solid var(--accent); background:var(--card); padding:10px 14px; border-radius:0 8px 8px 0; margin:12px 0; }
+  .box.ex { border-color:#7a5cc7; }
+  .box.warn { border-color:var(--warn); background:var(--warnbg); }
+  .box.bad { border-color:var(--bad); background:var(--badbg); }
+  .step { display:grid; grid-template-columns:140px 1fr; gap:4px 14px; margin:8px 0 4px; }
+  .step .l { font-weight:650; color:var(--soft); }
+  code { font:13.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--card); padding:1px 5px; border-radius:4px; }
+  pre { font:12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--card); border:1px solid var(--line); padding:10px 12px; border-radius:8px; white-space:pre-wrap; }
+  ol, ul { margin:6px 0 10px; padding-left:22px; }
+  li { margin:3px 0; }
+  .small { font-size:14px; color:var(--soft); }
+  @media print {
+    main { padding:0; max-width:none; }
+    h2, h3 { break-after:avoid; }
+    .box, .card, pre, tr, .step { break-inside:avoid; }
+    @page { size:A4; margin:16mm 14mm; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Training Round 1 — Report 2</h1>
+<p class="sub">DCLab R&amp;D · 3 December 2026, 00:45 · every model: its goal, its data, its exact training settings, how
+it is tested, and its results so far</p>
+
+<div class="cards">
+  <div class="card"><div class="k">Models in round 1</div><div class="v">8</div><div class="n">5 small (CPU), 3 big (GPU)</div></div>
+  <div class="card"><div class="k">Small models trained</div><div class="v">98</div><div class="n">one per decision, 4 types finished</div></div>
+  <div class="card"><div class="k">Training now (GPU)</div><div class="v">Decision LLM</div><div class="n">step ~440 of 1,500, ends ~03:00</div></div>
+  <div class="card"><div class="k">Clearly better than the rule</div><div class="v">2 decisions</div><div class="n">identifier, leakage suspect</div></div>
+</div>
+
+<h2>The short version</h2>
+<ol>
+  <li>DCLab makes many small <strong>decisions</strong> while it builds a model (example: "is <code>customer_id</code>
+  an identifier?"). Today a hand-written <strong>rule</strong> makes each one. Round 1 trains models that could make
+  them instead, or check the rule.</li>
+  <li><strong>Small models (classifiers)</strong>: one per decision. 98 are trained. Most only <em>copy</em> the rule,
+  because the rule wrote most of their labels. Two are measurably better than the rule:
+  <strong>identifier</strong> and <strong>leakage suspect</strong>. Several are much worse.</li>
+  <li><strong>The decision LLM</strong> (Qwen3-4B-Instruct + LoRA) is training on the GPU now. It learns from
+  <strong>true</strong> labels (planted on purpose, or from real public tables), not from the rule. Its test runs at
+  about 03:00–04:00.</li>
+  <li>The <strong>workflow LLM</strong>, the <strong>solver LLM</strong> and the <strong>routing model</strong> have
+  not trained yet. They wait for your review, one at a time.</li>
+  <li>Nothing has passed the final gate yet. No model serves. A model that passes can only <em>shadow</em> (answer
+  beside the rule, never used) until you switch it on.</li>
+</ol>
+
+<h2>Words used in this report</h2>
+<table>
+<tr><th style="width:24%">Word</th><th>Meaning, in plain words</th></tr>
+<tr><td><strong>Decision point</strong></td><td>One kind of decision, with a name. Example: <code>column.is_identifier</code>.
+DCLab has about 60 of them in this round.</td></tr>
+<tr><td><strong>State</strong></td><td>What the model is shown for one decision. Never a cell of the user's table: only
+facts about it, cut into <strong>bands</strong> (ranges). Example: "share of distinct values: 95–100%", "storage type:
+text", "name tokens: customer, id".</td></tr>
+<tr><td><strong>Label</strong></td><td>The right answer for one row, and <strong>who gave it</strong>: the rule, a
+measurement, a benchmark (planted truth), a person, or a teacher model (Claude or Qwen).</td></tr>
+<tr><td><strong>Group</strong></td><td>The table, project or draft a row came from. Rows of one group stay together:
+all in training or all in testing. Otherwise the model could "remember" the table instead of learning.</td></tr>
+<tr><td><strong>Dev / sealed</strong></td><td>Dev: practice test, used many times. Sealed: the final exam, used
+<strong>once</strong>, only with your yes.</td></tr>
+<tr><td><strong>Baseline</strong></td><td>What we compare against. <em>Rule</em>: today's hand-written answer.
+<em>Majority</em>: always give the most common answer; a model must beat this to have learned anything.</td></tr>
+<tr><td><strong>LoRA</strong></td><td>A cheap way to fine-tune a big model. The 4 billion original weights stay frozen.
+We add small extra matrices (here 14.7 million numbers, 0.37%) and train only those. The result is a small
+<strong>adapter</strong> file that sits on top of the base model.</td></tr>
+<tr><td><strong>Rank</strong></td><td>The size of the LoRA matrices. Bigger rank = more room to learn, more memory.</td></tr>
+<tr><td><strong>Step / batch / epoch</strong></td><td>A step updates the weights once, from a <em>batch</em> of examples
+(here 4). An <em>epoch</em> is one pass over all training examples.</td></tr>
+<tr><td><strong>Prompt masking</strong></td><td>The model is graded only on the answer it writes, not on the question
+text. So the loss measures the answer only.</td></tr>
+<tr><td><strong>Accuracy and its interval</strong></td><td>Share of right answers. The interval (95%) is the range where
+the true value likely is. We draw it by <em>group</em>, so one big table cannot make a model look better than it is.</td></tr>
+<tr><td><strong>ECE (calibration error)</strong></td><td>How honest the model's "I am 90% sure" is. 0 = perfectly honest.
+0.05 = on average 5 points off.</td></tr>
+<tr><td><strong>Abstain curve</strong></td><td>If the model answers only when it is at least X% sure: what share it answers,
+and how often it is right then. The rest goes to the rule or a person.</td></tr>
+</table>
+
+<h2>1. The eight models at a glance</h2>
+<table>
+<tr><th>Model</th><th>Goal: what it decides</th><th>Kind</th><th>How it helps DCLab</th><th>Status</th></tr>
+<tr><td><strong>m1</strong> students</td><td>Every small technical decision (columns, data, split, model, report)</td>
+<td>classifier per decision, CPU</td><td>Answers in milliseconds, free, on the Mac. Can check the rule and flag
+disagreements.</td><td><span class="tag ok">trained</span> 46 of 55</td></tr>
+<tr><td><strong>m3</strong> ML decisions</td><td>The machine-learning part of m1 (leakage, identifiers, split, metric, model family)</td>
+<td>classifier per decision, CPU</td><td>Same, focused on the decisions where a mistake breaks a model (leakage).</td>
+<td><span class="tag ok">trained</span> 29 of 32</td></tr>
+<tr><td><strong>m2</strong> workflow decisions</td><td>What happens next in a conversation or a project (next question, route, tool)</td>
+<td>classifier per decision, CPU</td><td>Could steer Home and the agents without a paid model call.</td>
+<td><span class="tag ok">trained</span> 17 of 23</td></tr>
+<tr><td><strong>m6</strong> step-by-step</td><td>"After this step, which step comes next?" in recorded runs</td>
+<td>classifier per decision, CPU</td><td>Predicts the next move of a job or agent; a base for planning and for spotting
+odd runs.</td><td><span class="tag warn">retraining</span> 4 of 5 + fix</td></tr>
+<tr><td><strong>m7</strong> routing</td><td>What the person wants and where Home sends it</td>
+<td>classifier now; GLiNER2 later</td><td>Routes a request without a model call.</td><td><span class="tag bad">poor</span> 2 of 6</td></tr>
+<tr><td><strong>Decision LLM</strong></td><td>All of m1 and m3's decisions in one model, as a question with options</td>
+<td>4B language model + LoRA, GPU</td><td>Reads column <em>names</em> as words, so it can handle tables unlike any seen
+before. Gives a probability per option, so it can step aside when unsure.</td><td><span class="tag warn">training</span></td></tr>
+<tr><td><strong>Workflow LLM</strong> (m4)</td><td>Understands the problem and data, plans, writes the report</td>
+<td>4B language model + LoRA, GPU</td><td>A local model for Home and the agents: no cost per call, data stays on the Mac.</td>
+<td>waiting</td></tr>
+<tr><td><strong>Solver LLM</strong> (m5)</td><td>Solves an ML problem step by step with code</td>
+<td>4B language model + LoRA, GPU</td><td>Round 1 is only a learning test: too little data for a real solver.</td>
+<td>waiting</td></tr>
+</table>
+
+<h2>2. The machine and the tools</h2>
+<table>
+<tr><th style="width:28%">Item</th><th>Value</th></tr>
+<tr><td>Computer</td><td>Apple M1 Max, 64 GB shared memory (CPU and GPU use the same memory), macOS 27.2</td></tr>
+<tr><td>Small models</td><td>scikit-learn in <code>.venv</code> (Python 3.12), code in <code>dclab_core/decision_models.py</code> and
+<code>dclab_rnd/training/classifiers.py</code></td></tr>
+<tr><td>Big models</td><td>MLX 0.32.5 and mlx-lm 0.32.2 (Apple's GPU training library) in <code>.venv-train</code>, pinned</td></tr>
+<tr><td>Base models</td><td>Qwen3.5-4B (rev <code>851bf6e8</code>) and Qwen3-4B-Instruct-2507 (rev <code>cdbee75f</code>), both
+Apache-2.0, each locked to an exact revision in <code>bases.lock.json</code></td></tr>
+<tr><td>Paid models used</td><td>None. Every step ran on this Mac.</td></tr>
+</table>
+
+<h2>3. The data</h2>
+<h3>Where the rows come from</h3>
+<p>Every row was recorded by DCLab itself: its tests, its replicas (invented tables with planted traps), public
+tables, self-play runs, and live tests with Claude and Qwen. Each row carries <strong>who wrote its label</strong>.
+That matters a lot, as you will see.</p>
+
+<h3>What was removed before training (the check of report 1)</h3>
+<ul>
+  <li>Sealed rows: <strong>never exported</strong> (18,550 for the decision LLM alone).</li>
+  <li>Rows whose group appears in a frozen exam: removed (m1: 2,609 train and 913 dev).</li>
+  <li>Rows with the same words as a sealed, exam or dev row: removed (m4: 835 + 395 + 258 + 111 + 27).</li>
+  <li>Paid-model rows (Claude) are kept with weight 0.5: half of them, chosen at random by a fixed seed, are dropped.</li>
+</ul>
+
+<h3>Size and label source of each set</h3>
+<table>
+<tr><th>Set</th><th class="num">Train</th><th class="num">Dev</th><th>Who wrote the labels</th></tr>
+<tr><td>m1 students (55 points)</td><td class="num">216,562</td><td class="num">67,256</td><td>rule 96.0%, benchmark 2.1%, measured 1.8%, teacher 0.2%, person 45 rows</td></tr>
+<tr><td>m3 ML decisions (32 points)</td><td class="num">148,244</td><td class="num">46,228</td><td>rule 95.5%, benchmark 2.2%, measured 2.2%, teacher 0.1%</td></tr>
+<tr><td>m2 workflow (23 points)</td><td class="num">22,310</td><td class="num">7,902</td><td>rule 99.1%, measured 0.6%, person 36 rows</td></tr>
+<tr><td>m6 step-by-step (5 points)</td><td class="num">145,441</td><td class="num">46,030</td><td>recorded: the step that really came next (100%)</td></tr>
+<tr><td>m7 routing (6 points)</td><td class="num">784</td><td class="num">468</td><td>written requests 92%, silver (a model's) 7%, real people 9 rows</td></tr>
+<tr><td>Decision LLM (22 points in training)</td><td class="num">39,737</td><td class="num">12,667</td><td><strong>no rule labels</strong>: planted truth 39%, real public tables 60%, measured outcomes 0.8%</td></tr>
+<tr><td>Workflow LLM (m4)</td><td class="num">20,770</td><td class="num">10,932</td><td>written by Qwen 61%, Claude 35%, <strong>DCLab itself 3.5%</strong> (401 rows)</td></tr>
+<tr><td>Solver LLM (m5)</td><td class="num">8,295</td><td class="num">2,574</td><td>DCLab's own runs 81%, Claude 18% (from 1,063 recorded trajectories)</td></tr>
+</table>
+<div class="box warn"><strong>The most important fact in this report.</strong> The small models (m1, m2, m3) learn
+from labels the <strong>rule</strong> wrote, 95–99% of the time. So on the practice test they can at best
+<em>copy</em> the rule. They can only beat it on rows whose labels came from somewhere else (benchmark, measured,
+person). The decision LLM is different: its labels are true answers, never the rule's.</div>
+
+<h3>What one row looks like</h3>
+<p>Decision LLM, one training example (shortened). The system message explains the task; the user message holds the
+decision, its options and the state; the model must answer with one option.</p>
+<pre>user:      {"point": "column.semantic_role", "question": "Which role does the column play?",
+            "options": ["numeric", "categorical_code", "identifier", "datetime", "free_text", "other"],
+            "state": {"name_tokens": [...], "cardinality": "...", "missing": "...", ...}}
+assistant: {"answer": "identifier"}</pre>
+<p class="small">Length: median 1,732 characters (about 450 tokens), longest 12,521. 65 training examples were longer
+than 2,048 tokens and were left out.</p>
+
+<h2>4. The small models (classifiers)</h2>
+<h3>How each one is trained</h3>
+<div class="step">
+  <div class="l">Input</div><div>The state, turned into numbers: each band becomes a yes/no column
+  (<code>cardinality=95-100% → 1</code>), each name token a yes/no column, each number kept as is.</div>
+  <div class="l">Two kinds tried</div><div><strong>Logistic regression</strong> (numbers scaled; <code>C</code> = 0.1, 1 or 10;
+  up to 1,000 iterations) and <strong>gradient-boosted trees</strong> (scikit-learn HistGradientBoosting; tree depth 2, 3
+  or 12). Six candidates per decision.</div>
+  <div class="l">Choosing</div><div>5-fold cross-validation, <strong>grouped by table</strong>
+  (<code>GroupKFold</code>). The candidate with the best out-of-fold accuracy wins. On a tie the simpler one wins.</div>
+  <div class="l">Calibration</div><div>The winner is refitted on all training rows and calibrated with Platt scaling
+  (a sigmoid) on the same grouped folds, so its confidence is honest.</div>
+  <div class="l">Test</div><div>On dev: accuracy with a 95% interval (1,000 bootstrap draws by group), per-class precision
+  and recall, ECE, and the rule's accuracy on the <strong>same rows</strong>.</div>
+  <div class="l">Guards</div><div>Fewer than 20 rows, 2 groups or 2 answers: not trained. Answers that look like ids
+  (more than 50 and more than a fifth of the rows): refused. An answer seen in one group only, or under 10 times on a
+  decision of 1,000+ rows: set aside and counted.</div>
+  <div class="l">Run</div><div>Five lanes at once on the CPU. Total compute: m1 2.6 h, m3 1.9 h, m2 5 min, m6 8 min.
+  The slowest decision was <code>column.semantic_role</code> (85 min, 29,691 rows).</div>
+</div>
+<p>What won: logistic regression on 28 of m1's 46 decisions, boosted trees on 18. Simple models are enough for most
+decisions, which fits: the states are short lists of bands.</p>
+
+<h3>Results: m1 (the same pattern holds for m3)</h3>
+<table>
+<tr><th>Group of decisions</th><th class="num">Count</th><th>What it means</th></tr>
+<tr><td>As good as the rule (within 0.5 points)</td><td class="num">27</td><td>The model copies the rule well. Useful only as a cheap check, not as an improvement.</td></tr>
+<tr><td>Worse than the rule</td><td class="num">17</td><td>Not useful. The rule stays.</td></tr>
+<tr><td>No dev rows to test on</td><td class="num">2</td><td><code>data.more_rows</code>, <code>model.promote</code></td></tr>
+<tr><td>Not trained</td><td class="num">9</td><td>Too few rows (2 to 10), one answer only, or no usable features</td></tr>
+</table>
+
+<h3>Where a small model is better than the rule</h3>
+<table>
+<tr><th>Decision</th><th class="num">Model</th><th class="num">Rule</th><th>Labels</th><th>Verdict</th></tr>
+<tr><td><code>column.is_identifier</code> (m1)</td><td class="num">99.94% [99.89–99.97]</td><td class="num">99.77% [99.67–99.84]</td>
+<td>1,542 benchmark rows</td><td><span class="tag ok">better</span></td></tr>
+<tr><td><code>feature.leakage_suspect</code> (m1)</td><td class="num">99.17% [99.0–99.3]</td><td class="num">98.40% [98.2–98.6]</td>
+<td>2,686 benchmark + 1,177 measured rows</td><td><span class="tag ok">better</span></td></tr>
+<tr><td><code>column.is_identifier</code> (m3)</td><td class="num">99.95%</td><td class="num">99.86%</td><td>same kind</td><td><span class="tag ok">better</span></td></tr>
+<tr><td><code>feature.leakage_suspect</code> (m3)</td><td class="num">99.06%</td><td class="num">98.61%</td><td>same kind</td><td><span class="tag ok">better</span></td></tr>
+<tr><td><code>model.first</code></td><td class="num">80.4% [75.2–84.7]</td><td class="num">80.0%</td><td>414 measured</td><td><span class="tag warn">same</span></td></tr>
+<tr><td><code>request.tool</code></td><td class="num">100% [97.6–100]</td><td class="num">99.4%</td><td>rule</td><td><span class="tag warn">same</span> (intervals overlap)</td></tr>
+</table>
+<div class="box"><strong>Why this matters:</strong> leakage is DCLab's top risk. On the leakage decision the model
+makes about half as many mistakes as the rule (0.83% wrong instead of 1.60%). That is the first real sign a learned
+model can add value. <strong>Not yet proven:</strong> the intervals above do not overlap, but the gate's own test (a
+paired difference, drawn by group) has not been run, and nor has the sealed set.</div>
+
+<h3>Where a small model is much worse</h3>
+<table>
+<tr><th>Decision</th><th class="num">Model</th><th class="num">Rule</th><th>Likely reason</th></tr>
+<tr><td><code>workflow.move</code></td><td class="num">8.5%</td><td class="num">100%</td><td>The state does not hold what the move depends on. Not yet investigated.</td></tr>
+<tr><td><code>threshold.operating_point</code></td><td class="num">5.1%</td><td class="num">55%</td><td>The answer is a number (767 values), not a choice. Needs a regression model. Now refused.</td></tr>
+<tr><td><code>agent.tool_choice</code></td><td class="num">61%</td><td class="num">100%</td><td>Only 43 groups; some answers are never predicted right (recall 0)</td></tr>
+<tr><td><code>features.recipe</code>, <code>problem.family</code>, <code>model.family</code>, team decisions</td><td class="num">75–79%</td><td class="num">~100%</td><td>The rule reads facts the state does not contain</td></tr>
+</table>
+
+<h3>m2, m6 and m7</h3>
+<table>
+<tr><th>Decision</th><th class="num">Model</th><th class="num">Baseline</th><th>Verdict</th></tr>
+<tr><td>m2: 8 of 17 decisions</td><td class="num">≈ rule</td><td class="num">rule</td><td><span class="tag warn">copies</span></td></tr>
+<tr><td>m2: 9 of 17 decisions</td><td class="num">8–97%</td><td class="num">rule 99–100%</td><td><span class="tag bad">worse</span></td></tr>
+<tr><td>m6 <code>team/orchestra.next_step</code></td><td class="num">96.0%</td><td class="num">majority 27.8%</td><td><span class="tag ok">learned</span></td></tr>
+<tr><td>m6 <code>dclab_code.next_step</code></td><td class="num">90.7%</td><td class="num">majority 23.3%</td><td><span class="tag ok">learned</span> (86 dev rows)</td></tr>
+<tr><td>m6 <code>graph.next_step</code></td><td class="num">65.4%</td><td class="num">majority 15.8%</td><td><span class="tag ok">learned</span>, room to improve</td></tr>
+<tr><td>m6 <code>job.next_step</code></td><td class="num">54.4%</td><td class="num">majority 18.1%</td><td><span class="tag ok">learned</span>, room to improve</td></tr>
+<tr><td>m6 <code>walk.next_step</code></td><td class="num">—</td><td class="num">majority 47.2%</td><td>retraining now with the id fix</td></tr>
+<tr><td>m7 <code>request.intent</code></td><td class="num">23.8%</td><td class="num">majority 26.6%</td><td><span class="tag bad">worse than guessing</span></td></tr>
+<tr><td>m7 <code>request.exit</code></td><td class="num">100%</td><td class="num">majority 25.9%</td><td><span class="tag ok">learned</span> (27 dev rows)</td></tr>
+</table>
+<p>m6 has no rule, so its baseline is the majority answer. Its models clearly learn: 3 to 4 times the
+majority. m7's intent model is worse than always guessing the most common answer: 668 rows are too few.</p>
+
+<h3>With and without the paid models' rows</h3>
+<p>For m3, the version without Claude's rows has almost the same scores (they were only 357 of 148,244 rows). For the
+small models, the paid rows make no difference. For m7, removing them leaves 5 rows, so that comparison means nothing.</p>
+
+<h2>5. The decision LLM (training now)</h2>
+<div class="step">
+  <div class="l">Goal</div><div>One model for all of m1 and m3's decisions. Given a decision, its options and the state,
+  it picks one option and gives a probability for every option.</div>
+  <div class="l">Why a language model</div><div>The classifiers see a column name only as known tokens. A language model
+  understands words it never saw in training (<code>buyer_ref</code>, <code>refund_amount</code>), so it may handle new
+  tables better. And its labels are the truth, not the rule.</div>
+  <div class="l">Data</div><div>39,672 training examples (65 too long), 12,644 dev, 22 decisions in training (a few more only in dev). Biggest:
+  <code>column.is_identifier</code> 14,128, <code>column.semantic_role</code> 13,902, <code>feature.leakage_suspect</code>
+  2,921, <code>column.time</code> 2,248, <code>column.group</code> 2,229.</div>
+</div>
+
+<h3>Every setting</h3>
+<table>
+<tr><th>Setting</th><th>Value</th><th>Why</th></tr>
+<tr><td>Base model</td><td>Qwen3-4B-Instruct-2507 (4.02 B weights)</td><td>3.3× faster than Qwen3.5-4B here (6 s vs 20 s a step); loss ended lower in the short test</td></tr>
+<tr><td>Method</td><td>LoRA, rank 16, scale 20, dropout 0</td><td>The recipe's setting</td></tr>
+<tr><td>Where LoRA sits</td><td>Last 16 of 36 layers; all 7 linear layers of each (q, k, v, o, gate, up, down)</td><td>14.68 M trainable weights (0.365%)</td></tr>
+<tr><td>Optimizer</td><td>Adam, learning rate 1e-5, constant (no warm-up, no decay)</td><td>1e-4 (the plan) made the loss rise from 1.34 to 3.62 in 20 steps</td></tr>
+<tr><td>Batch / steps</td><td>4 examples, 1,500 steps, no gradient accumulation</td><td>About 3.5 hours, your limit</td></tr>
+<tr><td>Max length</td><td>2,048 tokens</td><td>Covers 99.8% of examples</td></tr>
+<tr><td>Loss on</td><td>The answer only (prompt masked)</td><td>The model is graded on its choice, not on copying the question</td></tr>
+<tr><td>Memory saving</td><td>Gradient checkpointing on</td><td>Fits easily: about 11 GB at peak in the short test</td></tr>
+<tr><td>Checks during training</td><td>Dev loss every 75 steps on 25 batches (100 examples); adapter saved every 150 steps</td><td>A cheap early warning</td></tr>
+<tr><td>Seed</td><td>0</td><td>Repeatable</td></tr>
+</table>
+
+<h3>Progress so far</h3>
+<table>
+<tr><th class="num">Step</th><th class="num">Dev loss</th><th class="num">Train loss (that step)</th></tr>
+<tr><td class="num">1 (before training)</td><td class="num">6.810</td><td class="num">—</td></tr>
+<tr><td class="num">75</td><td class="num">0.046</td><td class="num">0.050</td></tr>
+<tr><td class="num">150</td><td class="num">0.047</td><td class="num">0.062</td></tr>
+<tr><td class="num">225</td><td class="num">0.042</td><td class="num">0.013</td></tr>
+<tr><td class="num">300</td><td class="num">0.036</td><td class="num">0.011</td></tr>
+<tr><td class="num">375</td><td class="num">0.021</td><td class="num">0.020</td></tr>
+</table>
+
+<div class="box warn"><strong>Four honest limits of this run.</strong>
+<ol>
+  <li><strong>It sees only 15% of its data.</strong> 1,500 steps × 4 = 6,000 examples, out of 39,672. A full epoch
+  would take about 23 hours. We chose the short run because of your rule; if the result is promising, a longer run is
+  the obvious next step.</li>
+  <li><strong>The loss is learned fast and says little.</strong> With the prompt masked, each example trains only
+  about 9 answer tokens (<code>{"answer": "identifier"}</code>). Most are fixed text. The loss fell from 6.8 to 0.05 in 75
+  steps, mostly by learning the format.</li>
+  <li><strong>The dev loss is noisy:</strong> 100 examples each time, and the train loss jumps between 0.011 and 0.043.</li>
+  <li><strong>No learning-rate schedule.</strong> A warm-up and a decay would be normal; mlx-lm's default is constant.</li>
+</ol>
+The real test is the option scoring below, not the loss.</div>
+
+<h3>How it will be tested, and what counts as useful</h3>
+<table>
+<tr><th>Test</th><th>How</th><th>Useful if</th></tr>
+<tr><td>Accuracy per decision</td><td>Option scoring on up to 100 dev rows per decision: the model's probability for each option, the highest wins</td>
+<td>Above the majority answer, and above the untrained base on the same rows (the untrained Qwen3.5 scored 59% on 58 rows)</td></tr>
+<tr><td>Against the rule</td><td>Same rows, the rule's answer (pinned gate <code>training_gate_v1</code>, section <code>decision_llm</code>)</td>
+<td>The lower end of the 95% interval of the paired difference (drawn by group) is above 0</td></tr>
+<tr><td>Against the small models</td><td>Same decisions, the classifiers' dev scores</td><td>Better on at least the decisions that matter (identifier, leakage, role)</td></tr>
+<tr><td>Calibration</td><td>One temperature, fitted on one half of the rows and tested on the other (and the other way round); ECE</td>
+<td>ECE low enough that "90% sure" means about 90% right</td></tr>
+<tr><td>Abstain curve</td><td>Answered share and accuracy at 50–95% confidence</td><td>A threshold exists where it answers most rows at rule-level accuracy</td></tr>
+<tr><td>Your own test</td><td><code>try-decision</code>: pick a decision, change a fact, see the probabilities</td><td>Your judgement</td></tr>
+<tr><td>Final exam</td><td>Sealed set once, <code>decision_gate_v1</code></td><td>Passes; only with your yes</td></tr>
+</table>
+
+<h2>6. The workflow LLM (m4): next, after your review</h2>
+<div class="step">
+  <div class="l">Goal</div><div>The model behind Home and the agents: understand the problem and the data, design a
+  solution, plan, write the report, call tools. It learns the whole conversation, including the recorded thinking
+  (<code>reasoning_content</code>).</div>
+  <div class="l">Data</div><div>20,770 training turns from 11,510 recorded conversations and records; 10,932 dev. Largest parts: Qwen's
+  reasoning turns (5,389), solution design (1,969), exam simulations (878), problem understanding, plans, reports, case
+  files. A turn is cut to 24,576 characters (about 6,000 tokens); 5,254 turns were too long even alone and were left
+  out.</div>
+  <div class="l">Settings (plan)</div><div>LoRA rank 32 on 24 layers, learning rate 5e-5, batch 2 × gradient accumulation
+  8 (16 per step), max 8,192 tokens, 1 epoch (≈1,300 steps), loss on every assistant turn.</div>
+  <div class="l">Problem</div><div><span class="tag bad">out of GPU memory</span> in the short test with these settings.</div>
+  <div class="l">Before its turn</div><div>A smaller setting (max 4,096 tokens or fewer layers), and a short
+  learning-rate test: 1e-4 failed for the decision model, so 5e-5 may also be too high.</div>
+  <div class="l">Tested by</div><div>Dev loss; the frozen exam, against the untrained base (no section forgotten,
+  including tool calls, code, Persian, refusals; at most 5% unanswered); <code>make harness-eval</code> and the dev
+  journeys with it serving.</div>
+  <div class="l">Risk</div><div>Only 3.5% of its rows were written by DCLab itself. It will learn Qwen's and Claude's
+  style. That is why it will also be trained without them, if you want that comparison.</div>
+</div>
+
+<h2>7. The solver LLM (m5) and the routing model</h2>
+<p><strong>Solver LLM.</strong> Goal: solve an ML problem step by step, writing and running code. Data: 8,295 turns
+from 1,063 trajectories (self-play 801, development 179, failed 60), at most 8 turns per row, up to 49,152 characters.
+Plan: LoRA rank 16 on 16 layers, learning rate 5e-5, batch 1 × 8, max 16,384 tokens, 2 epochs. Honest view: about
+1,000 trajectories are too few for a real solver. Round 1 only checks whether it learns anything; test on the solver
+campaign's dev tasks, scored by code.</p>
+<p><strong>Routing model (GLiNER2.5-Decide).</strong> Goal: replace the m7 classifier for Home's routing. Plan: LoRA
+rank 16, 3 epochs, batch 8, encoder learning rate 1e-5, head 5e-4, on the CPU (gliner2 has no Apple GPU path). Not
+started. With 784 training rows, mostly written requests, I expect little; it should wait until more real requests
+are recorded.</p>
+
+<h2>8. What I think, critically</h2>
+<ol>
+  <li><strong>The small models mostly copy the rule.</strong> That is expected from their labels, not a failure of the
+  method. To be useful they need labels the rule did not write: benchmark, measured outcomes, people. Where those exist
+  (identifier, leakage), the model already wins.</li>
+  <li><strong>A test against rule-written labels cannot show a model is better than the rule.</strong> For the
+  decisions where the rule scores 100%, we should measure on benchmark or measured labels only, or not train them.</li>
+  <li><strong>The replicas are invented tables.</strong> A good dev score shows the model reads the planted kinds, not
+  that it works on a real company's table.</li>
+  <li><strong>The decision LLM is the most promising</strong>, because its labels are true. But 15% of an epoch may be
+  too little. Its result decides if a longer run is worth it.</li>
+  <li><strong>The workflow LLM's data is mostly other models' text.</strong> The comparison without Qwen's and Claude's
+  rows is the honest test of what DCLab's own data teaches.</li>
+</ol>
+
+<h2>9. What happens next</h2>
+<ol>
+  <li>~03:00: the decision LLM finishes. ~04:00: its option scoring finishes. I also score the untrained base on the
+  same rows, so "before vs after" is fair.</li>
+  <li>Morning: its results page and report 3, and the command for you to try it.</li>
+  <li>You review. Only then: the workflow LLM, with smaller settings and a short learning-rate test first.</li>
+  <li>m6 <code>walk.next_step</code> and m1 without paid rows finish tonight; their numbers go in report 3.</li>
+  <li>Not without your yes: any sealed test, any push, any model serving.</li>
+</ol>
+
+<h2>Where everything is</h2>
+<table>
+<tr><th style="width:30%">What</th><th>Where</th></tr>
+<tr><td>Recipes (all settings)</td><td><code>training_records/training_bundle/round1/recipes/*.json</code></td></tr>
+<tr><td>Decision LLM run</td><td><code>training_records/training_bundle/round1/runs/decision_llm/20261202T192733Z/</code> (<code>run.json</code>, <code>config.yaml</code>, <code>train.log</code>, <code>adapter/</code>)</td></tr>
+<tr><td>Small models' results</td><td><code>SUMMARY.json</code> and one card per decision in <code>research/llm-fine-tuning/experiments/decisions/models_round1/</code> (m1) and <code>training_records/exports/round1/&lt;type&gt;/models/</code></td></tr>
+<tr><td>The pinned gate</td><td><code>dclab_rnd/training/gate.py</code> (<code>training_gate_v1</code>)</td></tr>
+<tr><td>Data sets</td><td><code>training_records/exports/round1/</code> (small) and <code>training_records/training_bundle/round1/data/</code> (big), each with a <code>MANIFEST.json</code></td></tr>
+</table>
+<p class="small">All numbers in this report are read from those files. Dev scores only; no sealed set was used.</p>
+
+</main>
+</body>
+</html>
