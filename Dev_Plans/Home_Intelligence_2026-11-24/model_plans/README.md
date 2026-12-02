@@ -17,6 +17,12 @@ Use these plans when assigning the next dataset, experiment or evaluation to an 
 
 ## Execution order
 
+Use the [agentic episode collection plan](../AGENTIC_EPISODE_COLLECTION_PLAN.md) to collect shared, verifiable specialist trajectories for these learners.
+
+The [multitask consolidation plan](../MULTITASK_MODEL_CONSOLIDATION_PLAN.md) identifies which targets can train a common model and records the overlap measured in the current exports.
+
+The [physical science and simulation roadmap](../PHYSICAL_SCIENCE_AND_SIMULATION_ROADMAP.md) extends collection to measured observations, numerical trajectories and live science-agent experiments.
+
 1. **Establish the baseline.** Freeze case IDs, source rights and the eval manifest. Start with the Decision LLM checkpoint. In parallel, compare M1 and M3 on independent labels and review M2 and M6 errors. Reuse existing fits where their data lineage matches.
 2. **Collect missing supervision.** Start M5 repair fixtures, M7 routing requests, judge adjudication and M8 passage labels while CPU evaluations run. Sample across fraud, churn, segmentation, retention, market sizing and marketing. Count independent projects alongside turns and rows.
 3. **Use one GPU training slot at a time.** Review the Decision LLM results first. Run an M4 smoke and review its evidence before longer M4 training. Queue M5 after M4 review. The GLiNER routing recipe uses CPU. Judges and retrieval need new pilot recipes and a gate before promotion.
