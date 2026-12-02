@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training Round 1 — Report 1</title>
+<style>
+  :root { --ink:#1d2430; --soft:#5a6475; --line:#dfe3ea; --bg:#ffffff; --card:#f6f8fb; --ok:#1f7a4d; --okbg:#e7f5ee;
+          --warn:#9a5b00; --warnbg:#fff4e0; --bad:#a3262a; --badbg:#fdeaea; --accent:#2f5bd3; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:40px 24px 60px; }
+  h1 { font-size:30px; margin:0 0 4px; letter-spacing:-0.01em; }
+  h2 { font-size:21px; margin:38px 0 10px; padding-top:10px; border-top:2px solid var(--line); }
+  h3 { font-size:16px; margin:22px 0 6px; }
+  p { margin:8px 0; }
+  .sub { color:var(--soft); margin:0 0 22px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:12px; margin:18px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card .k { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--soft); }
+  .card .v { font-size:24px; font-weight:650; margin-top:2px; }
+  .card .n { font-size:13px; color:var(--soft); }
+  table { width:100%; border-collapse:collapse; margin:10px 0 14px; font-size:14px; }
+  th, td { text-align:left; padding:7px 9px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:var(--card); font-weight:600; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .tag { display:inline-block; font-size:12px; font-weight:600; padding:1px 8px; border-radius:20px; white-space:nowrap; }
+  .ok { color:var(--ok); background:var(--okbg); }
+  .warn { color:var(--warn); background:var(--warnbg); }
+  .bad { color:var(--bad); background:var(--badbg); }
+  .box { border-left:4px solid var(--accent); background:var(--card); padding:10px 14px; border-radius:0 8px 8px 0; margin:12px 0; }
+  .box.warn { border-color:var(--warn); background:var(--warnbg); color:var(--ink); }
+  .box.bad { border-color:var(--bad); background:var(--badbg); color:var(--ink); }
+  code { font:13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--card); padding:1px 5px; border-radius:4px; }
+  pre { font:12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--card); border:1px solid var(--line); padding:10px 12px; border-radius:8px; overflow-x:auto; white-space:pre-wrap; }
+  ol, ul { margin:6px 0 10px; padding-left:22px; }
+  li { margin:3px 0; }
+  .small { font-size:13px; color:var(--soft); }
+  @media print {
+    main { padding:0; max-width:none; }
+    h2 { break-after:avoid; }
+    .box, .card, pre, tr { break-inside:avoid; }
+    thead { display:table-header-group; }
+    @page { size:A4; margin:16mm 14mm; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Training Round 1 — Report 1</h1>
+<p class="sub">DCLab R&amp;D · written 3 December 2026, 00:30 (Mac time) · covers everything from the start of Training Round 1 on 2 December 2026 until the time of writing</p>
+
+<div class="cards">
+  <div class="card"><div class="k">Data back on the Mac</div><div class="v">123.8 GB</div><div class="n">1,173,257 files, every hash checked</div></div>
+  <div class="card"><div class="k">Training check</div><div class="v">Passed</div><div class="n">260 data sets; 4,529 exam rows kept out</div></div>
+  <div class="card"><div class="k">Classifier models</div><div class="v">4 of 10 done</div><div class="n">m2 ×2, m7 ×2 done; m1, m3, m6 training</div></div>
+  <div class="card"><div class="k">Decision language model</div><div class="v">Training</div><div class="n">step 390 of 1,500; ready about 03:00–04:00</div></div>
+</div>
+
+<div class="box">
+<strong>In one paragraph.</strong> All DCLab data was copied back from the ADATA drive to the Mac and checked; the drive is now a
+backup only. The data was prepared and checked, and every model's training set was written. The small classifier
+models are training on the CPU; four bugs found on the way were fixed. On the GPU, short tests found that the
+recipe's learning rate was too high and that one model ran out of memory, so the plan changed: one model at a time,
+each run a few hours, then the owner tests and reviews it before the next one starts. The first such model, the
+decision language model, is training now. Nothing has been pushed; all work is in local commits.
+</div>
+
+<h2>1. What Training Round 1 is for</h2>
+<p>DCLab makes many small decisions while it helps build a machine-learning model (for example: "is this column an
+identifier?", "does this column leak the answer?", "which step comes next?"). Today, rules written by hand make most of
+them. Training Round 1 trains DCLab's own models on the records we have collected, so we can measure whether a model
+makes these decisions better than the rules. A model is only used after it is measured; a trained model is never used
+just because it was trained.</p>
+<p>There are two kinds of model:</p>
+<ul>
+  <li><strong>Classifiers</strong> — small, fast models that pick one answer from a list using simple facts (counts,
+  bands, flags). They train on the CPU in minutes to hours. Two families are tried for each decision: logistic
+  regression and boosted trees; the better one on grouped folds is kept.</li>
+  <li><strong>Language models (LLMs)</strong> — Qwen models of about 4 billion parameters that read text and write an
+  answer. They are fine-tuned with LoRA (a small add-on trained on top of a frozen model) using MLX on the Mac's GPU.</li>
+</ul>
+
+<table>
+<tr><th>Model</th><th>What it decides</th><th>Kind</th></tr>
+<tr><td>m1 students</td><td>the many small technical decisions (column roles, identifiers, leakage, splits)</td><td>classifiers</td></tr>
+<tr><td>m2 workflow decisions</td><td>workflow choices (next question, route, which tool, which agent)</td><td>classifiers</td></tr>
+<tr><td>m3 ML decisions</td><td>the machine-learning decisions (a subset of m1's points)</td><td>classifiers</td></tr>
+<tr><td>m6 step-wise decisions</td><td>"what is the next step" in a run, a job, a graph or a team</td><td>classifiers</td></tr>
+<tr><td>m7 routing</td><td>what the person's request is and where it should go</td><td>classifiers (and a GLiNER model later)</td></tr>
+<tr><td>decision_llm</td><td>every decision above, asked as a question with options</td><td>language model</td></tr>
+<tr><td>workflow_llm (m4)</td><td>understanding the problem and the data, planning, reporting</td><td>language model</td></tr>
+<tr><td>solver_llm (m5)</td><td>solving an ML problem step by step</td><td>language model</td></tr>
+</table>
+
+<h2>2. Timeline</h2>
+<table>
+<tr><th>When (2 Dec unless said)</th><th>What happened</th></tr>
+<tr><td>morning</td><td>Intake started onto the ADATA drive; stopped after 4.5 h because the drive writes small files very slowly</td></tr>
+<tr><td>midday</td><td>Owner: bring everything back to the Mac; the drive is only a backup. Restore of all 54 archives to the Mac</td></tr>
+<tr><td>afternoon</td><td>Intake on the Mac; training check passed; owner closed the Qwen licence review; a comparison without Qwen's rows added</td></tr>
+<tr><td>evening</td><td>Exports for every model; training bundle built and checked on the Mac</td></tr>
+<tr><td>21:53</td><td>Classifier training started (five lanes on the CPU); GPU setup started (packages and Qwen downloads)</td></tr>
+<tr><td>~22:00</td><td>Owner shared Unsloth's decision-model notebook; option scoring chosen as the Mac version ("test 2")</td></tr>
+<tr><td>22:05</td><td>Swap reached 50 GB: one classifier was using 91 GB. Stopped; cause found and fixed</td></tr>
+<tr><td>22:20</td><td>GPU setup finished (19 GB of base models)</td></tr>
+<tr><td>22:40–23:00</td><td>Option scoring checked on the real model; first GPU tests: decision_llm loss rose, workflow_llm out of memory</td></tr>
+<tr><td>23:05</td><td>Owner: one model at a time, short runs, owner reviews each model before the next</td></tr>
+<tr><td>23:05–23:25</td><td>Learning-rate tests on two base models; Qwen3-4B-Instruct chosen</td></tr>
+<tr><td>23:27</td><td>decision_llm training started (1,500 steps)</td></tr>
+<tr><td>3 Dec 00:15</td><td>walk.next_step fixed for good (1,708 answer kinds reduced to 23); m6 retraining</td></tr>
+</table>
+
+<h2>3. Data brought back from the ADATA drive</h2>
+<p>The training records had been moved to the ADATA drive earlier to free space. The owner asked to bring all DCLab data
+back to the Mac, to copy and never delete from the drive, and to keep the drive only as a backup.</p>
+<ul>
+  <li><strong>How:</strong> a new script, <code>scripts/restore_from_adata.py</code>, reads each archive once. It checks
+  the archive's SHA-256 fingerprint against its record, checks each file as it is written, and never overwrites a file
+  already on the Mac.</li>
+  <li><strong>Result:</strong> 54 jobs, <strong>1,173,257 files, 123.8 GB</strong>. Every archive's hash matched. Every
+  snapshot matched its manifest. Only 4 differences were found, all macOS <code>.DS_Store</code> files. The drive's 120
+  files are unchanged in size and date.</li>
+  <li><strong>A correction:</strong> the "never overwrite" rule first kept some older copies, from an older archive and
+  from the intake's stand-in marks. A sorted fix-up replaced <strong>218 files</strong> with the right ones, each checked
+  by hash.</li>
+  <li><strong>Why the Mac:</strong> the drive's file system (exFAT, 128 KB blocks) took 4.5 hours for about 10 GB of
+  small files. The Mac took about 40 minutes for all 124 GB.</li>
+  <li><strong>Now:</strong> nothing is written to the drive. The two temporary stage folders were deleted with the
+  owner's yes. The drive can be unplugged (eject it first). Where every item lives is in
+  <code>training_records/RESTORE_INDEX.md</code>.</li>
+</ul>
+
+<h2>4. Intake and the training check</h2>
+<ul>
+  <li>The intake read the restored records into DCLab's training store. It was staged on the Mac with a new
+  <code>--stage</code> option, and all its steps passed.</li>
+  <li>The training check is the one check before any training. It looks at:
+    <ul>
+      <li>rights: who wrote each row, and may it be trained on;</li>
+      <li>contamination: is any exam row also in training;</li>
+      <li>splits, near duplicates and quality.</li>
+    </ul>
+    It <span class="tag ok">PASSED</span>: 260 data sets were checked, and 4,529 exam rows were guarded (kept out of
+    every training set).</li>
+</ul>
+
+<h2>5. The Qwen licence decision and the second comparison</h2>
+<p>Many rows were written by Qwen models (open-weights models served through OpenRouter). Until the owner reviewed
+Qwen's licence, these rows could not be trained on. On 2 December the owner wrote: "i checked the licence there is no
+problem we can experiment with them". This is recorded in <code>dclab_rnd/store/owner_decisions.json</code>, and the
+rows are now allowed for round 1 experiments, kept apart by who wrote them.</p>
+<p>The owner then asked for a comparison <strong>without Qwen's rows</strong>. It sits beside the existing comparison
+without the paid models' rows (Claude and other "providers"). Each comparison trains the same model on less data, so we
+can see whether those rows help or hurt. Both are built (<code>--no-providers</code> and the new
+<code>--no-open-weights</code>). A run takes one of them at a time.</p>
+
+<h2>6. The training data</h2>
+<h3>Language model data (m4, the workflow LLM)</h3>
+<table>
+<tr><th>Version</th><th class="num">Training examples</th><th>Note</th></tr>
+<tr><td>All rows</td><td class="num">20,770</td><td>7,026 written by Qwen, 4,083 by Claude, 401 by DCLab itself</td></tr>
+<tr><td>Without Qwen's rows</td><td class="num">11,654</td><td>the owner's new comparison</td></tr>
+<tr><td>Without the providers' rows</td><td class="num">12,448</td><td>Claude and other paid models left out</td></tr>
+</table>
+<div class="box warn"><strong>Risk:</strong> only 401 of m4's training examples were written by DCLab itself. Most of
+what the workflow model would learn comes from other models' answers (Qwen about 61%). This is why the two comparisons
+matter.</div>
+
+<h3>Classifier data</h3>
+<table>
+<tr><th>Model</th><th class="num">Training rows (all)</th><th class="num">Without providers</th></tr>
+<tr><td>m1 students</td><td class="num">216,562</td><td class="num">216,177</td></tr>
+<tr><td>m3 ML decisions</td><td class="num">148,244</td><td class="num">148,068</td></tr>
+<tr><td>m6 step-wise decisions</td><td class="num">144,725</td><td class="num">144,520</td></tr>
+<tr><td>m2 workflow decisions</td><td class="num">22,310</td><td class="num">22,279</td></tr>
+<tr><td>m7 routing</td><td class="num">784</td><td class="num">5</td></tr>
+</table>
+<p class="small">The m7 comparison without providers has only 5 rows, so it means nothing. Almost all routing rows came
+from a paid model.</p>
+
+<h3>The training bundle</h3>
+<p>The bundle is one folder with everything the GPU training needs: data, scripts, recipes, the pinned gate and the
+exams. It is <code>training_records/training_bundle/round1/</code>: 73 files, 1.26 GB, verified. Exams: 807 questions
+for m4 and 675 for m5. It is written on the Mac only.</p>
+
+<h2>7. Classifier training (CPU)</h2>
+<p>The classifiers started at 21:53, in five lanes at once (the owner later chose to let them finish that way). Each
+decision point is trained on its own. The model is chosen on folds grouped by table or project, so a fold never tests
+on a table it trained on. The model is then measured on the dev rows beside the rule.</p>
+
+<h3>Problems found and fixed</h3>
+<table>
+<tr><th>#</th><th>Problem</th><th>Cause</th><th>Fix</th></tr>
+<tr><td>1</td><td>One job (m6) grew to <strong>91 GB</strong>; swap reached 50 GB</td>
+<td>The answers of <code>walk.next_step</code> held ids (for example <code>draft_event:ccb4bcc8171d:1</code>), so
+125,660 of 134,173 rows were each their own answer. One model per answer filled memory.</td>
+<td>Ids are removed from step answers. A decision whose answers look like ids (more answers than a fifth of its rows)
+is refused before training.</td></tr>
+<tr><td>2</td><td>A decision failed: "the least populated class has only 1 member"</td>
+<td>Some answers appear in only one project, and grouped folds need each answer in two groups.</td>
+<td>Such answers are set aside and counted in the summary.</td></tr>
+<tr><td>3</td><td><code>team/orchestra.next_step</code> was read as a decision called "team" with 0 rows</td>
+<td>The decision's folder sits one level deeper.</td>
+<td>Every folder that holds training rows is now found.</td></tr>
+<tr><td>4</td><td><code>walk.next_step</code> still failed after fix 1</td>
+<td>Ids in other shapes slipped past it (<code>agent_run:coordinator-469d…</code>, <code>task_175c…</code>, dated
+ids): there were still 1,708 answer kinds. A few real kinds occur only once, which breaks the boosted trees' own check
+split.</td>
+<td>A named id keeps only its name (<code>agent_run:coordinator</code>), and a dated id is dropped: <strong>23 answer
+kinds</strong>. On a decision with 1,000+ rows, an answer with fewer than 10 rows is set aside. The other m6 decisions'
+answers are unchanged.</td></tr>
+</table>
+
+<h3>Results so far (dev rows)</h3>
+<p><strong>m2 workflow decisions</strong> (done). Accuracy on dev, beside the rule:</p>
+<table>
+<tr><th>Decision</th><th class="num">Classifier</th><th class="num">Rule</th><th>Reading</th></tr>
+<tr><td>request.tool</td><td class="num">1.000</td><td class="num">0.994</td><td><span class="tag ok">ties or beats</span></td></tr>
+<tr><td>experiment.next</td><td class="num">1.000</td><td class="num">1.000</td><td><span class="tag ok">ties</span></td></tr>
+<tr><td>map.size</td><td class="num">0.991</td><td class="num">0.991</td><td><span class="tag ok">ties</span></td></tr>
+<tr><td>problem.ready</td><td class="num">0.988</td><td class="num">0.988</td><td><span class="tag ok">ties</span></td></tr>
+<tr><td>request.exit</td><td class="num">1.000</td><td class="num">1.000</td><td><span class="tag ok">ties</span></td></tr>
+<tr><td>workflow.template / workflow.g4</td><td class="num">1.000</td><td class="num">1.000</td><td><span class="tag ok">ties</span></td></tr>
+<tr><td>solution.route</td><td class="num">0.975</td><td class="num">0.992</td><td><span class="tag warn">a little worse</span></td></tr>
+<tr><td>workflow.next_question</td><td class="num">0.875</td><td class="num">0.999</td><td><span class="tag warn">worse</span></td></tr>
+<tr><td>request.understand_turn</td><td class="num">0.857</td><td class="num">0.929</td><td><span class="tag warn">worse</span></td></tr>
+<tr><td>team.next_node</td><td class="num">0.777</td><td class="num">1.000</td><td><span class="tag bad">much worse</span></td></tr>
+<tr><td>team.task_owner</td><td class="num">0.776</td><td class="num">1.000</td><td><span class="tag bad">much worse</span></td></tr>
+<tr><td>problem.family</td><td class="num">0.745</td><td class="num">1.000</td><td><span class="tag bad">much worse</span></td></tr>
+<tr><td>request.intent</td><td class="num">0.712</td><td class="num">0.991</td><td><span class="tag bad">much worse</span></td></tr>
+<tr><td>agent.tool_choice</td><td class="num">0.613</td><td class="num">1.000</td><td><span class="tag bad">much worse</span></td></tr>
+<tr><td>workflow.move</td><td class="num">0.085</td><td class="num">1.000</td><td><span class="tag bad">fails</span></td></tr>
+</table>
+<p class="small">Not trained (too few rows or a single answer): critic.send_back, problem.pack (no usable facts),
+query.plan, request.options, request.suggestion, team.target_agreement. The version without providers gives nearly the
+same numbers. In it, <code>workflow.move</code> could not train, because one answer was left.</p>
+<div class="box warn"><strong>How to read "Rule 1.000".</strong> On many of these decisions, the right answer in the dev
+rows <em>is</em> the rule's own answer, because the rule wrote the label. The rule then scores 1.0 by construction. So
+this table shows how well the classifier copies the rule, not how often either is right in reality. A classifier is
+worth using only where it ties the rule here <em>and</em> beats it on labels the rule did not write (measured or
+human labels).</div>
+
+<p><strong>m6 step-wise decisions</strong> (before fix 4; retraining now):</p>
+<table>
+<tr><th>Decision</th><th class="num">Classifier (dev)</th><th class="num">Training rows</th></tr>
+<tr><td>team/orchestra.next_step</td><td class="num">0.960</td><td class="num">716</td></tr>
+<tr><td>dclab_code.next_step</td><td class="num">0.907</td><td class="num">199</td></tr>
+<tr><td>graph.next_step</td><td class="num">0.654</td><td class="num">6,914</td></tr>
+<tr><td>job.next_step</td><td class="num">0.544</td><td class="num">3,420</td></tr>
+<tr><td>walk.next_step</td><td class="num">—</td><td>failed; fixed by fix 4, retraining</td></tr>
+</table>
+<p class="small">These decisions have no rule to compare with.</p>
+
+<p><strong>m7 routing</strong> (done): <code>request.exit</code> 1.000 on dev (62 rows); <code>request.intent</code>
+<strong>0.238</strong> (668 rows), which is poor. The other routing decisions had too few rows to train.</p>
+
+<p><strong>m1 and m3</strong> (still training at the time of writing): m1 has 44 of 55 decisions done (38 without providers), and m3
+30 of 32 (29 without providers).
+Their results will be in the next report.</p>
+
+<h2>8. GPU setup</h2>
+<ul>
+  <li>A separate Python environment (<code>.venv-train</code>) holds the pinned packages: mlx 0.32.5, mlx-lm 0.32.2,
+  transformers 5.24.1, torch 2.14.1 and gliner2 2.1.0.</li>
+  <li>Downloaded with the owner's yes, each locked to an exact revision with its licence checked:
+    <ul>
+      <li><code>Qwen/Qwen3.5-4B</code> (Apache-2.0);</li>
+      <li><code>Qwen/Qwen3-4B-Instruct-2507</code> (Apache-2.0);</li>
+      <li>two GLiNER2 models for routing.</li>
+    </ul>
+    Total 19 GB, kept inside the bundle (<code>bases.lock.json</code>).</li>
+</ul>
+
+<h2>9. Test 2: option scoring (the Mac version of Unsloth's decision model)</h2>
+<p><strong>The idea.</strong> The owner shared Unsloth's "decision model" notebook and a LinkedIn post about it. A
+normal language model <em>writes</em> its answer, for example <code>{"answer": "no"}</code>, and code reads it. A
+decision model instead gives a <strong>probability for every option</strong>, for example "identifier 91%, numeric 6%,
+other 3%". It then <strong>calibrates</strong> them, so that "90% sure" is right about 90% of the time. That is what
+routing needs: when the model is unsure, the rule answers instead.</p>
+<p><strong>Why not Unsloth itself.</strong> Unsloth's notebook needs an NVIDIA GPU (CUDA, Triton, bitsandbytes). This
+Mac has none. Running it on Colab would send DCLab's rows off the Mac, against the owner's rule. The LinkedIn post has
+no numbers of its own. Unsloth's 75–78% is on their own data and says nothing about ours.</p>
+<p><strong>What was built</strong> (<code>dclab_rnd/training/option_scoring.py</code>, command
+<code>score-options</code>):</p>
+<ol>
+  <li>It takes at most N dev rows per decision. Sealed rows are never read, and a file with "sealed" in its path is
+  refused.</li>
+  <li>For each option, it asks the trained model how likely that whole answer is. The probabilities across the
+  options add up to 1.</li>
+  <li>It calibrates with one number (a "temperature"). The rows are split in two halves, and each half is calibrated
+  with the number fitted on the other half, so no row is calibrated on itself.</li>
+  <li>It reports, per decision:
+    <ul>
+      <li>accuracy;</li>
+      <li>calibration error before and after (ECE: the average gap between how sure the model says it is and how
+      often it is right);</li>
+      <li>the <strong>abstain curve</strong>. Example: "if the model answers only when at least 80% sure, it answers X%
+      of rows and is right Y% of the time."</li>
+    </ul>
+  </li>
+  <li>Every row's scores are kept for review.</li>
+</ol>
+<p><strong>Checked on the real model</strong> (untrained Qwen3.5-4B, 58 dev rows): every option got a score, and
+accuracy was 0.586. That is the "before training" number; on so few rows it says little.</p>
+<table>
+<tr><th>Problem found</th><th>Fix</th></tr>
+<tr><td>Scoring took 5.2 s per row (about 4 hours for the dev rows).</td><td>The shared question is read once, and
+only each option's few tokens are scored: <strong>1.6 s per row</strong>.</td></tr>
+<tr><td>The fast way gave wrong scores to every option after the first (−7.97 where −11.47 was right).</td><td>Qwen3.5's
+recurrent layers keep state in arrays that MLX changes in place. The state is now copied before each option. A built-in
+check compares the first three rows with the exact way, and falls back to the exact way if they differ.</td></tr>
+<tr><td>The old "exact" way padded options of different lengths into one batch, which shifted scores by up to
+0.56.</td><td>The reference now scores each option on its own. The fast way matches it within 0.19.</td></tr>
+</table>
+
+<h2>10. The first GPU tests, and the change of plan</h2>
+<table>
+<tr><th>Test (20–40 steps)</th><th>Result</th><th>Meaning</th></tr>
+<tr><td>decision_llm, learning rate 1e-4 (the recipe), Qwen3.5</td><td><span class="tag bad">loss rose</span> 1.34 → 3.62;
+dev loss 2.57 → 8.47</td><td>The model got worse while learning: the rate is too high</td></tr>
+<tr><td>workflow_llm</td><td><span class="tag bad">GPU out of memory</span></td><td>Its examples are long (up to 8,000
+tokens). It needs smaller settings before its turn</td></tr>
+<tr><td>solver_llm</td><td>stopped</td><td>Stopped under the owner's new rule (below)</td></tr>
+<tr><td>decision_llm, rate 1e-5, Qwen3.5-4B</td><td><span class="tag ok">loss fell</span> dev 2.64 → 0.034</td><td>~20 s per
+step: 2,000 steps would take about 11 hours</td></tr>
+<tr><td>decision_llm, rate 1e-5, Qwen3-4B-Instruct</td><td><span class="tag ok">loss fell</span> dev 7.13 → 0.026</td><td>~6 s
+per step: <strong>3.3× faster</strong></td></tr>
+</table>
+<div class="box"><strong>The owner's rule (2 December, 23:05):</strong> run the models one by one; no two-day non-stop
+training; the owner tests each model, sees its evaluation and reviews it before the next one starts.</div>
+<p>What changed because of it:</p>
+<ul>
+  <li><strong>One model at a time</strong> on the GPU, each run capped at a few hours.</li>
+  <li><strong>An evaluation page per model</strong> and a <strong>try-it-yourself tool</strong> (section 11) before the
+  next model.</li>
+  <li><strong>workflow_llm</strong> starts with its main version only. Its two comparisons run only if the owner wants
+  them after seeing the first. That saves two runs of 8–14 hours each.</li>
+  <li>A run can change one recipe setting with <code>--set KEY=VALUE</code>. The change is kept in the run's record
+  (<code>run.json</code>, under "overrides"), so nothing changes silently.</li>
+</ul>
+
+<h2>11. The try-it-yourself tool</h2>
+<p><code>try-decision</code> lets the owner ask the trained decision model questions directly:</p>
+<ol>
+  <li>Pick a decision from a numbered list.</li>
+  <li>It shows a real dev example: the question, its facts, its options and the right answer.</li>
+  <li>Change any fact, for example <code>column=customer_id</code> or <code>uniqueness=all</code>. A new column name also
+  rewrites the name's word pieces.</li>
+  <li>See the model's calibrated probability for every option, the option it picks and, for an unchanged example,
+  whether it is right.</li>
+</ol>
+<p>Every question and answer is saved in the run's <code>try_sessions/</code> folder for review. The command (run it
+from the repository folder when the model is ready):</p>
+<pre>training_records/training_bundle/round1/.venv-train/bin/python -m dclab_rnd.training try-decision \
+  --run training_records/training_bundle/round1/runs/decision_llm/20261202T192733Z</pre>
+
+<h2>12. The decision model's run (in progress)</h2>
+<table>
+<tr><th>Setting</th><th>Value</th><th>Why</th></tr>
+<tr><td>Base model</td><td>Qwen/Qwen3-4B-Instruct-2507</td><td>3.3× faster than Qwen3.5 here; a slightly lower loss in the test</td></tr>
+<tr><td>Learning rate</td><td>1e-5 (recipe: 1e-4)</td><td>1e-4 made the loss rise</td></tr>
+<tr><td>Steps</td><td>1,500 (recipe: 2,000)</td><td>about 3 hours, as the owner asked</td></tr>
+<tr><td>Batch size, LoRA rank, layers</td><td>4, 16, 16</td><td>the recipe's</td></tr>
+<tr><td>Training examples</td><td>39,672 (65 too long, left out)</td><td>every decision in m1 and m3</td></tr>
+<tr><td>Dev examples</td><td>12,644 (23 too long)</td><td>for the loss and for option scoring</td></tr>
+</table>
+<p><strong>Dev loss so far:</strong> 0.046 (step 75) → 0.047 (150) → 0.042 (225) → 0.036 (300) → <strong>0.021</strong>
+(375). It is falling. Started 23:27; at 00:23 it was at step 390. Training ends at about 03:00, and option scoring (at
+most 100 dev rows per decision) ends at about 04:00.</p>
+<div class="box warn"><strong>A low loss is not yet accuracy.</strong> Most of what the model learns here is the
+answer's fixed format (<code>{"answer": "</code> … <code>"}</code>), which is easy. Only the option itself is the real
+decision. Option scoring measures that, decision by decision. It is the number to judge the model by.</div>
+
+<h2>13. Problems still open</h2>
+<ol>
+  <li><strong>m2 classifiers lose to the rules</strong> on several decisions (section 7). They are not useful there
+  yet. <code>workflow.move</code> fails (0.085).</li>
+  <li><strong>m7 <code>request.intent</code></strong> scores 0.238. The routing data is small and almost all of it came
+  from a paid model.</li>
+  <li><strong><code>threshold.operating_point</code></strong> (767 different values in 1,263 rows) is a number, not a
+  category. It is now refused as a classifier decision and needs a regression or ranked choice.</li>
+  <li><strong>workflow_llm</strong> runs out of GPU memory at its recipe's settings. Before its turn it needs shorter
+  examples, a smaller batch or gradient accumulation.</li>
+  <li><strong>Pre-existing, not from this round:</strong> one test fails (<code>test_store_sets_llm</code>), because the
+  <code>exam_sit</code> purpose is missing from a stage list since an older commit.</li>
+  <li><strong>Sealed gates are not run.</strong> Each sealed test set is used once. It is run only with the owner's yes,
+  after the dev evaluation.</li>
+</ol>
+
+<h2>14. Next steps</h2>
+<ol>
+  <li><strong>Morning:</strong> the decision model's evaluation page, with:
+    <ul>
+      <li>accuracy per decision;</li>
+      <li>before training vs after;</li>
+      <li>comparison with the classifiers and the rules;</li>
+      <li>calibration and the abstain curve;</li>
+      <li>right and wrong examples.</li>
+    </ul>
+    Then the owner's own tests with <code>try-decision</code>.</li>
+  <li><strong>After the owner's review:</strong> workflow_llm, main version only, with settings that fit in memory and
+  a run of a few hours. Then its review.</li>
+  <li><strong>Then:</strong> solver_llm in the same way.</li>
+  <li>m1, m3 and m6 classifier results, in report 2.</li>
+</ol>
+
+<h2>15. Code changes and where things are</h2>
+<table>
+<tr><th>Commit (local, not pushed)</th><th>What</th></tr>
+<tr><td><code>f803e540</code></td><td>Restore from the drive, staging on the Mac, the Qwen decision, the comparison without Qwen's rows</td></tr>
+<tr><td><code>d3e35431</code></td><td>The store's catalogs as rebuilt by the intake</td></tr>
+<tr><td><code>db1ed871</code></td><td>Bundle and staging on the Mac only; the drive is read-only</td></tr>
+<tr><td><code>0d674a68</code></td><td>Option scoring; ids out of m6's step answers (the 91 GB fix)</td></tr>
+<tr><td><code>cb93f9cc</code></td><td>Answers of one group set aside; nested decision folders found</td></tr>
+<tr><td><code>b07060e4</code></td><td>The try-decision tool; <code>--set</code> for one run; refreshing a bundle's scripts</td></tr>
+<tr><td><code>566cf11d</code></td><td>Named ids reduced to their names; rare answers set aside (walk.next_step: 23 kinds)</td></tr>
+</table>
+<table>
+<tr><th>What</th><th>Where</th></tr>
+<tr><td>Training code</td><td><code>dclab_rnd/training/</code> (export, classifiers, option_scoring, try_decision, bundle)</td></tr>
+<tr><td>Classifier exports and models</td><td><code>training_records/exports/round1/&lt;model&gt;/</code> (models in <code>models/</code>, with <code>SUMMARY.json</code>)</td></tr>
+<tr><td>m1 classifier models</td><td><code>research/llm-fine-tuning/experiments/decisions/models_round1</code> (and <code>_np</code>)</td></tr>
+<tr><td>GPU bundle and runs</td><td><code>training_records/training_bundle/round1/</code> (runs in <code>runs/&lt;recipe&gt;/&lt;time&gt;/</code>)</td></tr>
+<tr><td>Logs of every job</td><td><code>agent_runs/training_round1/</code></td></tr>
+<tr><td>Development record (for training DCLab's own model)</td><td><code>research/llm-fine-tuning/experiments/dev_trajectories/records/training-round1-*.json</code></td></tr>
+<tr><td>Training reports</td><td><code>reports/training/</code> (this report)</td></tr>
+</table>
+<p class="small">Tests added or changed in this round pass: 31 in <code>test_training_round1.py</code> and 13 in
+<code>test_option_scoring.py</code>, together with the intake and check tests. No live paid model was called in any
+step of this round. The language model runs and the scoring are local, on this Mac.</p>
+
+</main>
+</body>
+</html>
