@@ -1124,7 +1124,7 @@ DC.view('home', {
         const unknowns = (c.unknowns || []).map(u => u.question).filter(Boolean);
         const subs = (mp && mp.map && mp.map.sub_problems) || [];
         hasAlert = Boolean((team && team.waiting) || subs.length || fields.length || unknowns.length || nd);
-        badge = (team && team.waiting) ? 'Planner · waiting' : nd ? 'Planner · no-data blueprint' : subs.length ? `Planner · ${subs.length} steps` : 'Planner · breakdown';
+        badge = (team && team.waiting) ? 'Planner · waiting' : nd ? 'Planner · no-data blueprint' : subs.length ? `Planner · ${subs.length} step${subs.length === 1 ? "" : "s"}` : 'Planner · breakdown';
         const hideBtn = `<button type="button" class="link-btn small" id="hp-hide">Hide</button>`;
         const buildBtn = `<button type="button" class="btn primary sm" data-build="1">Build project</button>`;
         // a model blueprint answers a prediction (or a need not chosen yet): on another kind of help the server refuses it, so the button is not drawn
@@ -1782,14 +1782,14 @@ DC.view('home', {
         loadHomePlanner();
       }
       if (d.pack) { if (S.draft) S.draft.pack = d.pack; drawPacks(); $('#home-sol-pack', el).textContent = (S.packs.find(p => p.key === d.pack.key) || {}).name || d.pack.key; loadHomePlanner(); }
-      if ('thinking' in d) setThinking(d.thinking, d.step || d.label);
+      if ('thinking' in d) setThinking(d.thinking, d.step || d.label, d.since);
       if (d.note) addSystem(d.note);
       if (d.built && S.draft) {
         S.draft.status = 'built';
         DC.client.readDraft(S.draft.id, { quiet: true }).then(dr => { S.draft = dr; loadHomePlanner(); }).catch(() => loadHomePlanner());
       }
     }
-    function setThinking(on, label) {
+    function setThinking(on, label, since) {
       S.thinking = on;
       const teamGo = $('#home-team-go', el);  // the team cannot walk a draft the agent is still answering (the server refuses it: 409)
       if (teamGo) { teamGo.disabled = !!on; teamGo.title = on ? 'The agent is answering this draft. The team can start when it is done.' : ''; }
@@ -1797,8 +1797,10 @@ DC.view('home', {
       let t = $('#home-typing', el);
       if (on) {
         const msg = label || 'Working on it…';
+        const began = since ? Date.parse(since) : NaN;  // the turn's own start: a reloaded page keeps counting from it
+        if (!Number.isNaN(began)) S.thinkAt = began;
         if (!t) {
-          S.thinkAt = Date.now();
+          if (Number.isNaN(began)) S.thinkAt = Date.now();
           $('#home-thread', el).insertAdjacentHTML('beforeend', `<div class="chat-work" id="home-typing"><span class="chat-work-spin" aria-hidden="true"></span><span id="home-typing-text">${esc(msg)}</span><span class="chat-act-meta" id="home-typing-time">0s</span></div>`);
           t = $('#home-typing', el);
           scrollThread();
@@ -2064,9 +2066,9 @@ DC.view('home', {
 
     /* ---------- the Home orchestrator's team on a built project: tables, the task board, a notebook cell, suggestions ---------- */
     const numText = (v, digits) => (typeof v === 'number' ? (Number.isInteger(v) && digits == null ? v.toLocaleString('en-US') : v.toFixed(digits != null ? digits : Math.abs(v) >= 100 ? 1 : 4)) : v == null ? '—' : String(v));
-    /* A reply's light Markdown, escaped first: paragraphs, "- " and "1. " lists, **bold** and `code`; nothing else becomes HTML. */
+    /* A reply's light Markdown, escaped first: paragraphs, "- " and "1. " lists, **bold**, *italic* and `code`; nothing else becomes HTML. */
     function mdLite(text) {
-      const inline = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+      const inline = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\s](?:[^*]*?[^*\s])?)\*(?![*\w])/g, '$1<i>$2</i>').replace(/`([^`]+)`/g, '<code>$1</code>');
       const out = []; let list = null;
       const close = () => { if (list) { out.push(`<${list.tag} class="plain-list">${list.items.join('')}</${list.tag}>`); list = null; } };
       String(text || '').split('\n').forEach(line => {

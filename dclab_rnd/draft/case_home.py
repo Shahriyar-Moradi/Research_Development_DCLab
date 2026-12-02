@@ -43,6 +43,57 @@ def table_of(store: Any, draft: dict[str, Any]) -> tuple[Optional[dict[str, Any]
     return A.table_of(str(asset.get("name") or "table"), U.columns_view(draft), len(frame)), frame
 
 
+
+# what the page says while the lead agent works: the work of the tools the model just chose (a tool's own name is never shown)
+STEP_WORDS = {"read_table": "Looking at your table", "query": "Running a query on your data", "answer": "Computing an answer from your data",
+              "dashboard": "Drawing a dashboard", "check_leakage": "Checking for leakage", "preview_step": "Previewing a step",
+              "consult": "Asking a specialist", "intelligence": "Computing what changed in your data",
+              "design_solution_without_data": "Drafting a plan without data", "ask_teams": "Asking the teams",
+              "request_build": "Preparing the build", "propose": "Preparing options"}
+THINKING = "Thinking about what it found"
+
+
+class _Steps:
+    """The lead agent's model client, unchanged, that tells the page what the turn is doing: after a reply that chose
+    tools, their work in plain words; before each later call, that it is thinking about what it found. Every other
+    attribute is the wrapped client's own (read and written), so budgets and capture are untouched."""
+
+    def __init__(self, client: Any, say: Any) -> None:
+        object.__setattr__(self, "_client", client)
+        object.__setattr__(self, "_say", say)
+        object.__setattr__(self, "_calls", 0)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(object.__getattribute__(self, "_client"), name)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        setattr(object.__getattribute__(self, "_client"), name, value)
+
+    def _tell(self, text: str) -> None:
+        try:
+            object.__getattribute__(self, "_say")(text)
+        except Exception:  # noqa: BLE001 - a progress note never stops the turn
+            pass
+
+    def complete(self, messages: list[dict[str, Any]], *args: Any, **kwargs: Any) -> Any:
+        calls = object.__getattribute__(self, "_calls") + 1
+        object.__setattr__(self, "_calls", calls)
+        if calls > 1:
+            self._tell(f"Step {calls} · {THINKING}")
+        reply = object.__getattribute__(self, "_client").complete(messages, *args, **kwargs)
+        work = step_work(reply)
+        if work:
+            self._tell(f"Step {calls} · {work}")
+        return reply
+
+
+def step_work(reply: Any) -> str:
+    """"Looking at your table, asking a specialist": the work of the tools a reply chose, or "" when it chose none we name."""
+    calls = (reply or {}).get("tool_calls") or [] if isinstance(reply, dict) else []
+    names = [str((c or {}).get("name") or ((c or {}).get("function") or {}).get("name") or "").removeprefix("case_") for c in calls]  # the registry's scope prefix
+    done = [STEP_WORDS[n] for n in dict.fromkeys(names) if n in STEP_WORDS]
+    return ", ".join([done[0], *(d[0].lower() + d[1:] for d in done[1:])]) if done else ""
+
 class CaseHome(HomeAgent):
     """Home whose conversation is the lead agent's (``DCLAB_CASE_AGENT``)."""
 
@@ -244,14 +295,17 @@ class CaseHome(HomeAgent):
         """One turn, said to the page as thinking from its start to its end (2026-11-20: a turn of one to two minutes that never
         said so left the page's send and the team walk open, and the server refused both with 409). The end is said whatever
         happens: a reply, a silent turn, or an error."""
-        self.store.emit(draft_id, "status", {"thinking": True})
+        since = now()  # when the turn started: a page opened later counts its time from here
+        self.store.emit(draft_id, "status", {"thinking": True, "since": since, "step": "Reading your message"})
         try:
-            self._turn(draft_id, words, pick)
+            self._turn(draft_id, words, pick, since=since)
         finally:
             self.store.emit(draft_id, "status", {"thinking": False})
 
-    def _turn(self, draft_id: str, words: str, pick: Optional[str] = None) -> None:
+    def _turn(self, draft_id: str, words: str, pick: Optional[str] = None, since: Optional[str] = None) -> None:
         client = self._client(draft_id)
+        if client is not None:  # 2026-12-02: each model call says its step, so a slow (local) model never looks stuck
+            client = _Steps(client, lambda step: self.store.emit(draft_id, "status", {"thinking": True, "since": since, "step": step}))
         draft = self.store.get(draft_id)
         state = self._state(draft)
         state.build = None  # the review of 37.11: a yes counts in the turn it is said (a second yes after a refusal builds again)

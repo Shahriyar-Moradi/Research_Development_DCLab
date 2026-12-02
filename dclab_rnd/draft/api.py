@@ -974,6 +974,17 @@ def register(app: FastAPI, drafts: DraftStore, projects, models, jobs: dict[str,
         uri = text_field(body, "uri", required=True, limit=1100)
         return await connect(draft_id, "cloud", uri, lambda directory: cloud.fetch(uri, directory))
 
+    def _close_cut_turn(draft_id: str, history: list[dict[str, Any]]) -> None:
+        """2026-12-02: a turn whose server stopped (a restart, Ctrl-C) never said it ended, so every later page showed
+        "Working on it" for ever and kept the person's message from being sent. When the history's last word on thinking is
+        "thinking" and no turn holds the draft, the end is written once, with a note."""
+        said = [e["data"]["thinking"] for e in history if e.get("kind") == "status" and "thinking" in (e.get("data") or {})]
+        if not said or said[-1] is not True:
+            return
+        if answering(draft_id) or ((draft_id + ":agent") in jobs and not jobs[draft_id + ":agent"].done()):
+            return
+        drafts.emit(draft_id, "status", {"thinking": False, "note": "The last answer was cut off before it finished (the server stopped). Send your message again."})
+
     @router.get("/api/drafts/{draft_id}/events", response_class=StreamingResponse, responses={200: {"content": {"text/event-stream": {}}, "description": "The draft's events, as server-sent events"}})
     async def events(draft_id: str, request: Request, after: int = 0, wait: float = STREAM_SECONDS):
         get(draft_id)
@@ -990,6 +1001,7 @@ def register(app: FastAPI, drafts: DraftStore, projects, models, jobs: dict[str,
             yield "retry: 1500\n\n"
             # subscribed before the first read: an event committed between a read and the wait still wakes the stream
             woken = listening.subscribe(draft_id) if listening is not None else None
+            replay = start == 0  # a page reading the whole history: a turn cut off earlier is closed before it is shown
             try:
                 first = True
                 while first or loop.time() - began < limit:
@@ -999,6 +1011,10 @@ def register(app: FastAPI, drafts: DraftStore, projects, models, jobs: dict[str,
                     if woken is not None:
                         woken.clear()
                     new = await asyncio.to_thread(drafts.events, draft_id, seq)
+                    if replay:
+                        replay = False
+                        await asyncio.to_thread(_close_cut_turn, draft_id, new)
+                        new += await asyncio.to_thread(drafts.events, draft_id, new[-1]["seq"] if new else seq)
                     for event in new:
                         seq = event["seq"]
                         if event["kind"] == "chat" and isinstance(event.get("data"), dict) and event["data"].get("team") \

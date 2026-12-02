@@ -948,6 +948,36 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(proposal.status_code, 200, proposal.text)
         self.assertEqual(proposal.json()["task"], "binary")
 
+    def test_a_turn_cut_off_by_a_stopped_server_is_closed_when_the_chat_is_opened(self):
+        """2026-12-02: the owner stopped make dev in the middle of an answer; the draft's history ended on "thinking", so every
+        later page showed "Working on it" for ever and would not send. Opening the chat closes such a turn once, with a note;
+        a turn that still holds the draft is left alone."""
+        c = self.client
+        d = c.post("/api/drafts", json={"problem": "Which support tickets get escalated?"}, headers=self.h).json()
+        store = c.app.state.drafts
+        wait(lambda: [e for e in store.events(d["id"]) if e["kind"] == "chat"] or None)  # the opening turn has answered
+        from dclab_rnd.draft.api import turn_held
+        wait(lambda: not turn_held(store, d["id"]) or None)
+        store.emit(d["id"], "status", {"thinking": True})  # a turn that started and whose server then stopped
+
+        def thinking_said():
+            with c.stream("GET", f"/api/drafts/{d['id']}/events?wait=0") as s:
+                text = "\n".join(s.iter_lines())
+            return text
+
+        text = thinking_said()
+        self.assertIn('"thinking": false', text)
+        self.assertIn("cut off", text)
+        last = [e["data"]["thinking"] for e in store.events(d["id"]) if e["kind"] == "status" and "thinking" in e["data"]]
+        self.assertIs(last[-1], False)
+        self.assertEqual(thinking_said().count("cut off"), 1)  # written once: a second page does not add another note
+
+        store.emit(d["id"], "status", {"thinking": True})
+        with store.turn(d["id"]):  # a turn that holds the draft now: never closed from outside
+            with c.stream("GET", f"/api/drafts/{d['id']}/events?wait=0") as s:
+                text = "\n".join(s.iter_lines())
+        self.assertEqual(text.count("cut off"), 1)
+
     def test_upload_and_events_stream(self):
         c = self.client
         d = c.post("/api/drafts", json={"problem": "Which support tickets get escalated?"}, headers=self.h).json()

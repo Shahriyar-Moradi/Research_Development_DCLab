@@ -141,6 +141,30 @@ class CaseHomeTests(unittest.TestCase):
                 self.assertTrue(said and said[0] is True, said)
                 self.assertIs(said[-1], False, said)
 
+    def test_a_turn_says_each_step_and_when_it_started(self):
+        """2026-12-02, the owner on a local model: a turn of several minutes showed only "Working on it". Each model call after
+        the first says its step in plain words (never a tool's own name), with the turn's start time, and the model client's
+        replies and attributes pass through unchanged."""
+        script = Script(("", [("read_table", {})]), ("Done.", []))
+        home = CaseHome(self.store, Models(script))
+        d = self.store.create("why did my sales fall?")
+
+        def two_calls(state, client, words):
+            first = client.complete([{"role": "user", "content": words}])
+            client.note_for_test = "kept"  # an attribute written through the wrapper lands on the real client
+            client.complete([{"role": "user", "content": words}, first["assistant_message"]])
+            return {"text": "Done."}
+
+        with mock.patch.object(A, "turn", two_calls):
+            home.reply(d["id"], "why did my sales fall?")
+        status = [e["data"] for e in self.store.events(d["id"]) if e["kind"] == "status" and e["data"].get("thinking")]
+        steps = [s.get("step") for s in status]
+        self.assertEqual(steps, ["Reading your message", "Step 1 · Looking at your table", "Step 2 · Thinking about what it found"])
+        self.assertFalse(any("read_table" in (s or "") for s in steps), steps)
+        self.assertEqual(len({s.get("since") for s in status}), 1)  # one start time for the whole turn
+        self.assertEqual(getattr(script, "note_for_test", None), "kept")
+        self.assertEqual(len(script.seen), 2)
+
     def _home_with_builds(self, *results):
         calls = []
 
