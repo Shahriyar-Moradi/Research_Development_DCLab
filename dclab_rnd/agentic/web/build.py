@@ -22,6 +22,8 @@ import re
 import sys
 from pathlib import Path
 
+from . import worked
+
 HERE = Path(__file__).resolve().parent
 SRC = HERE / "src"
 OUT = HERE.parent / "static" / "app"
@@ -58,9 +60,14 @@ def css_of(name: str) -> str:
 def assemble() -> dict[str, str]:
     """Return {relative output path: content} for the whole app."""
     files: dict[str, str] = {}
+    cases = json.loads((SRC / "data" / "worked_cases.json").read_text(encoding="utf-8"))
+    files["worked-cases.html"] = worked.standalone(cases)
+    files["worked-cases.css"] = css_of("worked-cases.css")
     markup, view_scripts = [], []
     for name in VIEWS:
         text = (SRC / "views" / f"{name}.html").read_text(encoding="utf-8")
+        if name == "home":
+            text = text.replace("<!--WORKED-CASES-->", worked.gallery(cases, home=True))
         scripts = [s.strip() for s in re.findall(r"<script>(.*?)</script>", text, flags=re.S)]
         markup.append(re.sub(r"<script>.*?</script>", "", text, flags=re.S).strip())
         if scripts:
@@ -73,7 +80,7 @@ def assemble() -> dict[str, str]:
     files["js/core.js"] = (SRC / "core.js").read_text(encoding="utf-8")
     files["js/evaluation.js"] = (SRC / "evaluation.js").read_text(encoding="utf-8")
     files["js/api.js"] = (SRC / "api.js").read_text(encoding="utf-8") if (SRC / "api.js").exists() else ""
-    files["app.css"] = "\n".join(f"/* ===== {name} ===== */\n" + css_of(name) for name in CSS)
+    files["app.css"] = "\n".join(f"/* ===== {name} ===== */\n" + css_of(name) for name in (*CSS, "worked-cases.css"))
 
     shell = (SRC / "shell.html").read_text(encoding="utf-8")
     shell = re.sub(r"<style>\s*/\*STYLES\*/\s*</style>", '<link rel="stylesheet" href="/static/app/app.css">', shell)

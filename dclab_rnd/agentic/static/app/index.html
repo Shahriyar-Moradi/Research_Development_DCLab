@@ -60,7 +60,247 @@
     </div>
   </header>
 
+  <dialog id="home-worked-dialog" aria-labelledby="home-worked-title">
+    <div class="spread"><h2 id="home-worked-title">Worked decisions</h2><form method="dialog"><button class="btn" type="submit">Close</button></form></div>
+  </dialog>
   <div class="pane" data-pane="overview" data-label="Overview">
+    <details class="panel wc-home"><summary>Worked decisions · Fraud, churn, segmentation, retention, sizing and marketing</summary><div class="wc-gallery"><p>Six worked decisions on invented data. Open a case to follow the lead’s plan, the team’s checks and the final recommendation.</p><details class="wc-case" name="worked-case">
+<summary><span><strong>Fraud detection</strong><span>Which delivery orders should investigators review within their capacity?</span></span></summary>
+<div class="wc-body"><p class="wc-type">Published experiment · guided handoffs</p>
+<h3>Lead’s plan</h3><p>Agree on the review budget, rank eligible orders by expected gain, then check the locked quota on rides from held-out bikers.</p>
+<dl class="wc-metrics"><div><dt>Orders evaluated</dt><dd>3,443</dd></div><div><dt>Sent to review</dt><dd>17</dd></div><div><dt>Known cases found</dt><dd>6</dd></div></dl><h3>Specialist handoffs</h3><ol><li><strong>Business · Define the decision and the comparison</strong><p>Agree on the review budget, rank eligible orders by expected gain, then check the locked quota on rides from held-out bikers.</p></li><li><strong>Data investigator · Check the population, inputs and timing</strong><p>At the daily audit, link the known-fraud sample to rides. Unlabelled rides can include undetected cases. Capacity is 0.5%; each review costs 25,000 fare units.</p></li><li><strong>Machine learning · Compare the feasible approaches</strong><p>The positive–unlabelled model ranks by expected gain. The selected quota was 0.49%; the alternative is to review no orders.</p></li><li><strong>Reviewer · Check the result against the decision rule</strong><p>On 3,443 held-out orders the quota flagged 17 and found 6 known cases. The run recorded one holdout use and stayed within capacity.</p></li></ol>
+<div class="wc-decision"><h3>Lead’s decision</h3><p>Send the 17 highest-ranked eligible orders to manual review in this replay.</p><p>The labels are partial. Missed fraud and the actual value recovered need independent follow-up.</p></div>
+<details class="wc-more"><summary>Inspect inputs and results</summary><p>evidence/campaigns/fraud_decision_v3/results/FDC-038_seed38.json</p>
+<pre>{
+  &quot;model&quot;: &quot;pu_bagging&quot;,
+  &quot;decision_status&quot;: &quot;operating_point&quot;,
+  &quot;chosen_share&quot;: 0.004939,
+  &quot;holdout_rows&quot;: 3443,
+  &quot;holdout_actions&quot;: 17,
+  &quot;holdout_cases_found&quot;: 6,
+  &quot;within_capacity&quot;: true,
+  &quot;holdout_uses&quot;: 1,
+  &quot;split&quot;: &quot;Whole bikers held out&quot;,
+  &quot;review_policy&quot;: {
+    &quot;action&quot;: &quot;act&quot;,
+    &quot;what&quot;: &quot;review the ride&quot;,
+    &quot;value_column&quot;: &quot;biker_fare&quot;,
+    &quot;cost_per_action&quot;: 25000.0,
+    &quot;capacity_share&quot;: 0.005,
+    &quot;notes&quot;: &quot;a fraud caught saves the ride&#x27;s fare; a review costs 25,000 (a tenth of a typical fare); the team reviews at most 0.5% of the rides&quot;
+  }
+}</pre></details><button type="button" class="btn dev-only" data-help-mode="prediction" data-example="Which delivery orders should investigators review within their capacity?
+
+DCLab worked example on invented data.
+At the daily audit, link the known-fraud sample to rides. Unlabelled rides can include undetected cases. Capacity is 0.5%; each review costs 25,000 fare units.
+On 3,443 held-out orders the quota flagged 17 and found 6 known cases. The run recorded one holdout use and stayed within capacity.
+Send the 17 highest-ranked eligible orders to manual review in this replay.
+The labels are partial. Missed fraud and the actual value recovered need independent follow-up.
+Evidence: evidence/campaigns/fraud_decision_v3/results/FDC-038_seed38.json">Continue this example with Lead</button></div></details><details class="wc-case" name="worked-case">
+<summary><span><strong>Churn prediction</strong><span>Which accounts are most likely to miss renewal, seven days before expiry?</span></span></summary>
+<div class="wc-body"><p class="wc-type">Recorded Scenario Room team run · invented accounts</p>
+<h3>Lead’s plan</h3><p>Define non-renewal, compare risk scores, then apply the eligibility and outreach limits.</p>
+<dl class="wc-metrics"><div><dt>Training contracts</dt><dd>900</dd></div><div><dt>Validation contracts</dt><dd>300</dd></div><div><dt>Funded calls</dt><dd>12</dd></div></dl><h3>Specialist handoffs</h3><ol><li><strong>Business · Define the decision and the comparison</strong><p>Define non-renewal, compare risk scores, then apply the eligibility and outreach limits.</p></li><li><strong>Data investigator · Check the population, inputs and timing</strong><p>The renewal outcome is available after expiry. Cancellation reasons cannot enter the scoring inputs.</p></li><li><strong>Machine learning · Compare the feasible approaches</strong><p>On 300 validation contracts, probability error (Brier score, lower is better) was 0.2304 for a constant rate, 0.1721 for usage alone and 0.1577 after adding support history.</p></li><li><strong>Reviewer · Check the result against the decision rule</strong><p>96 accounts qualified. Sales had 18 slots and the funding covered 12 calls.</p></li></ol>
+<div class="wc-decision"><h3>Lead’s decision</h3><p>Queue 12 eligible accounts for outreach. Start with R-094, R-004, R-044.</p><p>This ranks risk. A separate randomized contact trial is needed to estimate how many renewals a call saves.</p></div>
+<details class="wc-more"><summary>Recorded team conversation</summary><ol><li><strong>Business · Send the decision brief to Data Science, Sales and Marketing</strong><p>Which accounts should Sales call this week?</p><p>Risk scores must be available seven days before contract expiry, because that is the lead time Sales needs to act on the calling list.</p></li><li><strong>Data Science · Verify the outcome and exclude information known too late</strong><p>Cancellation reason appears after the decision. Non-renewal and explicit cancellation are different outcomes.</p><p>Non-renewal (contract lapses at expiry) and explicit cancellation are different outcomes; the model must target only non-renewal by expiry, not conflated churn events.</p></li><li><strong>Machine Learning · Fit a usage-only risk model</strong><p>Fit a usage-only risk model</p><p>The usage-only model beats the baseline (Brier 0.1721 vs 0.2304), but a high risk score only indicates elevated probability of non-renewal by expiry; it does not establish that a Sales call will prevent that outcome.</p></li><li><strong>Machine Learning · Test whether earlier support tickets improve the risk model</strong><p>Test whether earlier support tickets improve the risk model</p><p>Adding earlier support tickets as a second feature reduced the Brier score from 0.1721 to 0.1577, a modest improvement over the usage-only model, though both remain well above the baseline of 0.2304.</p><p><strong>Verification</strong> · Checked against the run: both model errors (0.1721 and 0.1577) are below the baseline (0.2304). The last comparison in this recorded handoff is reversed.</p></li><li><strong>Sales · Confirm weekly calling capacity</strong><p>Sales confirmed the operating limit.</p><p>Sales has confirmed a weekly calling capacity of 18 slots, which matches the enriched model&#x27;s top-12 highest-risk eligible accounts plus remaining headroom from the 96 eligible accounts.</p></li><li><strong>Marketing · Reserve retention credit</strong><p>Marketing can reserve €120 at €10 per offer.</p><p>Marketing can reserve €120 in retention credits (€10 per offer), but the risk model only flags elevated probability of non-renewal—it does not establish that an offer will prevent churn. A €10 credit given to a genuinely at-risk account may not change the outcome, so the spend cannot be justified by model scores alone.</p></li><li><strong>Business · Return a decision with evidence and limits to the business owner</strong><p>A high risk score does not establish that a call will prevent churn.</p><p>The enriched model ranks 12 accounts for this week&#x27;s list, fully funded by the €120 credit budget, but the model only predicts elevated probability of non-renewal by expiry—it does not establish that a Sales call will prevent that outcome. Teams should not treat a high risk score as proof that intervention works.</p></li><li><strong>Data Science · Answer the owner&#x27;s question</strong><p>Can the evidence tell us which customers will be persuaded by a call?</p><p>The enriched model predicts the probability of non-renewal by expiry seven days before contract end. It does not estimate whether a Sales call changes that probability for any individual account.</p></li><li><strong>Business owner · Record the simulated owner&#x27;s choice</strong><p>Approved the simulated plan.</p><p></p></li></ol></details><details class="wc-more"><summary>Inspect inputs and results</summary><p>docs/ui-demos/retention-simulation/scenario-replays.js</p>
+<pre>{
+  &quot;model&quot;: &quot;qwen/qwen3.8-flash&quot;,
+  &quot;call_queue&quot;: [
+    &quot;R-094&quot;,
+    &quot;R-004&quot;,
+    &quot;R-044&quot;,
+    &quot;R-027&quot;,
+    &quot;R-120&quot;,
+    &quot;R-065&quot;,
+    &quot;R-086&quot;,
+    &quot;R-069&quot;,
+    &quot;R-100&quot;,
+    &quot;R-073&quot;,
+    &quot;R-029&quot;,
+    &quot;R-021&quot;
+  ],
+  &quot;validation&quot;: 0.1577
+}</pre></details><button type="button" class="btn dev-only" data-help-mode="prediction" data-example="Which accounts are most likely to miss renewal, seven days before expiry?
+
+DCLab worked example on invented data.
+The renewal outcome is available after expiry. Cancellation reasons cannot enter the scoring inputs.
+96 accounts qualified. Sales had 18 slots and the funding covered 12 calls.
+Queue 12 eligible accounts for outreach. Start with R-094, R-004, R-044.
+This ranks risk. A separate randomized contact trial is needed to estimate how many renewals a call saves.
+Evidence: docs/ui-demos/retention-simulation/scenario-replays.js">Continue this example with Lead</button></div></details><details class="wc-case" name="worked-case">
+<summary><span><strong>Customer segmentation</strong><span>Can merchandising design distinct customer playbooks from buying behaviour?</span></span></summary>
+<div class="wc-body"><p class="wc-type">DCLab segmentation engine · guided handoffs</p>
+<h3>Lead’s plan</h3><p>Profile shopping behaviour, compare two through four groups, and check whether the grouping survives resampling.</p>
+<dl class="wc-metrics"><div><dt>Customers</dt><dd>750</dd></div><div><dt>Candidate group counts</dt><dd>2, 3, 4</dd></div><div><dt>Selected groups</dt><dd>3</dd></div></dl><h3>Specialist handoffs</h3><ol><li><strong>Business · Define the decision and the comparison</strong><p>Profile shopping behaviour, compare two through four groups, and check whether the grouping survives resampling.</p></li><li><strong>Data investigator · Check the population, inputs and timing</strong><p>One row per customer. Use monthly orders, basket value, discount share and days since last order. Exclude customer IDs and future renewal.</p></li><li><strong>Data science · Compare the feasible approaches</strong><p>Group 0: 220 customers, 0.9 monthly orders and an average basket of 44. Group 1: 286 customers, 7.0 monthly orders and an average basket of 21. Group 2: 244 customers, 4.4 monthly orders and an average basket of 100.</p></li><li><strong>Reviewer · Check the result against the decision rule</strong><p>the best separated (silhouette 0.518, against 0.255 on data with no groups) of the stable choices.</p></li></ol>
+<div class="wc-decision"><h3>Lead’s decision</h3><p>Give merchandising 3 behaviour profiles for a controlled messaging pilot.</p><p>Resampling measures grouping stability. Incremental sales from tailored messages require a campaign test.</p></div>
+<details class="wc-more"><summary>Inspect inputs and results</summary><p>dclab_core/segment.py · customer_behaviours replica, seed 7</p>
+<pre>{
+  &quot;chosen&quot;: {
+    &quot;method&quot;: &quot;kmeans&quot;,
+    &quot;k&quot;: 3,
+    &quot;stability&quot;: {
+      &quot;mean&quot;: 0.993,
+      &quot;ci90&quot;: [
+        0.985,
+        0.998
+      ]
+    },
+    &quot;silhouette&quot;: 0.518,
+    &quot;null_silhouette&quot;: 0.255,
+    &quot;davies_bouldin&quot;: 0.696,
+    &quot;calinski_harabasz&quot;: 943.6,
+    &quot;inertia&quot;: 849.55,
+    &quot;mean_assignment_confidence&quot;: 0.645
+  },
+  &quot;sizes&quot;: {
+    &quot;0&quot;: 220,
+    &quot;1&quot;: 286,
+    &quot;2&quot;: 244
+  },
+  &quot;profiles&quot;: {
+    &quot;0&quot;: {
+      &quot;orders_per_month&quot;: 0.9494,
+      &quot;avg_basket&quot;: 43.5748,
+      &quot;discount_share&quot;: 0.3114,
+      &quot;days_since_last_order&quot;: 78.6498
+    },
+    &quot;1&quot;: {
+      &quot;orders_per_month&quot;: 6.9991,
+      &quot;avg_basket&quot;: 20.7467,
+      &quot;discount_share&quot;: 0.6599,
+      &quot;days_since_last_order&quot;: 4.4551
+    },
+    &quot;2&quot;: {
+      &quot;orders_per_month&quot;: 4.3556,
+      &quot;avg_basket&quot;: 99.9092,
+      &quot;discount_share&quot;: 0.0983,
+      &quot;days_since_last_order&quot;: 7.089
+    }
+  }
+}</pre></details><button type="button" class="btn dev-only" data-help-mode="analysis" data-example="Can merchandising design distinct customer playbooks from buying behaviour?
+
+DCLab worked example on invented data.
+One row per customer. Use monthly orders, basket value, discount share and days since last order. Exclude customer IDs and future renewal.
+the best separated (silhouette 0.518, against 0.255 on data with no groups) of the stable choices.
+Give merchandising 3 behaviour profiles for a controlled messaging pilot.
+Resampling measures grouping stability. Incremental sales from tailored messages require a campaign test.
+Evidence: dclab_core/segment.py · customer_behaviours replica, seed 7">Continue this example with Lead</button></div></details><details class="wc-case" name="worked-case">
+<summary><span><strong>Retention strategy</strong><span>Should we call, email or leave subscribers alone?</span></span></summary>
+<div class="wc-body"><p class="wc-type">Calculated randomized experiment · guided handoffs</p>
+<h3>Lead’s plan</h3><p>Compare randomized assignment policies on contribution per customer and carry uncertainty into the rollout decision.</p>
+<dl class="wc-metrics"><div><dt>Randomized customers</dt><dd>24,000</dd></div><div><dt>Control customers</dt><dd>9,574</dd></div><div><dt>Policies compared</dt><dd>3</dd></div></dl><h3>Specialist handoffs</h3><ol><li><strong>Business · Define the decision and the comparison</strong><p>Compare randomized assignment policies on contribution per customer and carry uncertainty into the rollout decision.</p></li><li><strong>Data investigator · Check the population, inputs and timing</strong><p>Include every assigned customer, even without a response. The control group contains 9,574 customers.</p></li><li><strong>Data science · Compare the feasible approaches</strong><p>Value a retained account at twelve monthly fees. Deduct €15 for each call or €0.50 for each email.</p></li><li><strong>Reviewer · Check the result against the decision rule</strong><p>email: €+11.544 versus control per assigned customer (interval €2.73 to €20.36). call: €+11.730 versus control per assigned customer (interval €3.04 to €20.42). The extra value of calling over email was €0.19 (interval €-9.06 to €9.43).</p></li></ol>
+<div class="wc-decision"><h3>Lead’s decision</h3><p>Pilot email for eligible accounts, retaining a control group.</p><p>Simulated unit economics. Measure realized margin in a new pilot. Population averages do not establish the best action for each individual.</p></div>
+<details class="wc-more"><summary>Inspect inputs and results</summary><p>dclab_core/replicas/retention_actions.py · seed 7</p>
+<pre>{
+  &quot;control_n&quot;: 9574,
+  &quot;control_outcomes&quot;: 6980,
+  &quot;control_mean_net_eur&quot;: 298.8669,
+  &quot;comparisons&quot;: {
+    &quot;email&quot;: {
+      &quot;n&quot;: 7155,
+      &quot;outcomes&quot;: 5449,
+      &quot;mean_net_eur&quot;: 310.4113,
+      &quot;delta&quot;: 11.544,
+      &quot;low&quot;: 2.733,
+      &quot;high&quot;: 20.356
+    },
+    &quot;call&quot;: {
+      &quot;n&quot;: 7271,
+      &quot;outcomes&quot;: 5774,
+      &quot;mean_net_eur&quot;: 310.5972,
+      &quot;delta&quot;: 11.73,
+      &quot;low&quot;: 3.044,
+      &quot;high&quot;: 20.416
+    },
+    &quot;call_minus_email&quot;: {
+      &quot;delta&quot;: 0.186,
+      &quot;low&quot;: -9.062,
+      &quot;high&quot;: 9.434
+    }
+  },
+  &quot;family_confidence&quot;: 0.95
+}</pre></details><button type="button" class="btn dev-only" data-help-mode="business" data-example="Should we call, email or leave subscribers alone?
+
+DCLab worked example on invented data.
+Include every assigned customer, even without a response. The control group contains 9,574 customers.
+email: €+11.544 versus control per assigned customer (interval €2.73 to €20.36). call: €+11.730 versus control per assigned customer (interval €3.04 to €20.42). The extra value of calling over email was €0.19 (interval €-9.06 to €9.43).
+Pilot email for eligible accounts, retaining a control group.
+Simulated unit economics. Measure realized margin in a new pilot. Population averages do not establish the best action for each individual.
+Evidence: dclab_core/replicas/retention_actions.py · seed 7">Continue this example with Lead</button></div></details><details class="wc-case" name="worked-case">
+<summary><span><strong>Market sizing</strong><span>How much annual revenue could our first market support?</span></span></summary>
+<div class="wc-body"><p class="wc-type">Calculated business scenario · guided handoffs</p>
+<h3>Lead’s plan</h3><p>Count distinct accounts by tier, filter for product fit, then stress-test attainable penetration.</p>
+<dl class="wc-metrics"><div><dt>Total annual market</dt><dd>€11,400,000</dd></div><div><dt>Serviceable annually</dt><dd>€3,240,000</dd></div><div><dt>Base penetration</dt><dd>5%</dd></div></dl><h3>Specialist handoffs</h3><ol><li><strong>Business · Define the decision and the comparison</strong><p>Count distinct accounts by tier, filter for product fit, then stress-test attainable penetration.</p></li><li><strong>Data investigator · Check the population, inputs and timing</strong><p>The invented account census has mutually exclusive tiers. Each tier uses annual contract value in euros.</p></li><li><strong>Business analyst · Compare the feasible approaches</strong><p>Multiply accounts by annual value for the total market, then multiply each tier by its own fit rate before adding tiers.</p></li><li><strong>Reviewer · Check the result against the decision rule</strong><p>At 2%, 5% and 8% penetration of the serviceable market the annual scenarios are €64,800, €162,000 and €259,200.</p></li></ol>
+<div class="wc-decision"><h3>Lead’s decision</h3><p>Use €162,000 as the base planning scenario. Validate fit and conversion with a pilot before committing sales capacity.</p><p>These are sensitivity scenarios based on invented inputs. They are neither observed revenue nor probability intervals.</p></div>
+<details class="wc-more"><summary>Inspect inputs and results</summary><p>Bottom-up scenario assumptions in dclab_rnd/scenario_room/worked_cases.py</p>
+<pre>{
+  &quot;tiers&quot;: [
+    {
+      &quot;tier&quot;: &quot;Small&quot;,
+      &quot;accounts&quot;: 8000,
+      &quot;fit&quot;: 0.25,
+      &quot;annual_eur&quot;: 600
+    },
+    {
+      &quot;tier&quot;: &quot;Mid-market&quot;,
+      &quot;accounts&quot;: 1500,
+      &quot;fit&quot;: 0.4,
+      &quot;annual_eur&quot;: 2400
+    },
+    {
+      &quot;tier&quot;: &quot;Enterprise&quot;,
+      &quot;accounts&quot;: 250,
+      &quot;fit&quot;: 0.2,
+      &quot;annual_eur&quot;: 12000
+    }
+  ],
+  &quot;penetration&quot;: [
+    0.02,
+    0.05,
+    0.08
+  ],
+  &quot;annual_scenarios_eur&quot;: [
+    64800,
+    162000,
+    259200
+  ]
+}</pre></details><button type="button" class="btn dev-only" data-help-mode="business" data-example="How much annual revenue could our first market support?
+
+DCLab worked example on invented data.
+The invented account census has mutually exclusive tiers. Each tier uses annual contract value in euros.
+At 2%, 5% and 8% penetration of the serviceable market the annual scenarios are €64,800, €162,000 and €259,200.
+Use €162,000 as the base planning scenario. Validate fit and conversion with a pilot before committing sales capacity.
+These are sensitivity scenarios based on invented inputs. They are neither observed revenue nor probability intervals.
+Evidence: Bottom-up scenario assumptions in dclab_rnd/scenario_room/worked_cases.py">Continue this example with Lead</button></div></details><details class="wc-case" name="worked-case">
+<summary><span><strong>Marketing incrementality</strong><span>Does a discount earn enough incremental margin to fund a broad campaign?</span></span></summary>
+<div class="wc-body"><p class="wc-type">Calculated randomized experiment · guided handoffs</p>
+<h3>Lead’s plan</h3><p>Compare randomized assignment policies on contribution per customer and carry uncertainty into the rollout decision.</p>
+<dl class="wc-metrics"><div><dt>Randomized customers</dt><dd>20,000</dd></div><div><dt>Control customers</dt><dd>10,008</dd></div><div><dt>Policies compared</dt><dd>2</dd></div></dl><h3>Specialist handoffs</h3><ol><li><strong>Business · Define the decision and the comparison</strong><p>Compare randomized assignment policies on contribution per customer and carry uncertainty into the rollout decision.</p></li><li><strong>Data investigator · Check the population, inputs and timing</strong><p>Include every assigned customer, even without a response. The control group contains 10,008 customers.</p></li><li><strong>Data science · Compare the feasible approaches</strong><p>Assume €25 margin per purchase and a €3 discount on each treated purchase. Keep non-buyers at zero.</p></li><li><strong>Reviewer · Check the result against the decision rule</strong><p>Discount: €-0.004 versus control per assigned customer (interval €-0.28 to €0.27).</p></li></ol>
+<div class="wc-decision"><h3>Lead’s decision</h3><p>Keep standard pricing for broad outreach and test a narrower audience separately.</p><p>Simulated unit economics. Measure realized margin in a new pilot. Population averages do not establish the best action for each individual.</p></div>
+<details class="wc-more"><summary>Inspect inputs and results</summary><p>dclab_core/replicas/campaign_uplift.py · seed 7</p>
+<pre>{
+  &quot;control_n&quot;: 10008,
+  &quot;control_outcomes&quot;: 2118,
+  &quot;control_mean_net_eur&quot;: 5.2908,
+  &quot;comparisons&quot;: {
+    &quot;1&quot;: {
+      &quot;n&quot;: 9992,
+      &quot;outcomes&quot;: 2401,
+      &quot;mean_net_eur&quot;: 5.2864,
+      &quot;delta&quot;: -0.004,
+      &quot;low&quot;: -0.276,
+      &quot;high&quot;: 0.268
+    }
+  },
+  &quot;family_confidence&quot;: 0.95
+}</pre></details><button type="button" class="btn dev-only" data-help-mode="business" data-example="Does a discount earn enough incremental margin to fund a broad campaign?
+
+DCLab worked example on invented data.
+Include every assigned customer, even without a response. The control group contains 10,008 customers.
+Discount: €-0.004 versus control per assigned customer (interval €-0.28 to €0.27).
+Keep standard pricing for broad outreach and test a narrower audience separately.
+Simulated unit economics. Measure realized margin in a new pilot. Population averages do not establish the best action for each individual.
+Evidence: dclab_core/replicas/campaign_uplift.py · seed 7">Continue this example with Lead</button></div></details></div></details>
     <div class="stats" data-f="home.kpis">
       <div class="stat"><span class="v">9</span><span class="l">leaky columns blocked before training · duration, final fares, PageValues…</span></div>
       <div class="stat"><span class="v ok">6 <small>/ 6</small></span><span class="l">holdouts opened exactly once · no reuse for selection</span></div>
@@ -273,6 +513,7 @@
     <div class="grid g-chat" id="home-lanes">
     <div class="panel" id="home-chat" hidden data-f="home.chat">
       <span id="home-chat-sub" hidden></span>
+      <a class="wc-chat-link" href="/static/app/worked-cases.html" target="_blank" rel="noopener">Explore worked decisions</a>
       <div class="panel-foot bar" id="home-intent" hidden data-f="home.intent">
         <span class="small"><span class="muted">Type of help:</span> <b id="home-intent-label"></b> <span class="muted" id="home-intent-why"></span></span>
         <span class="chips" id="home-intent-change" role="group" aria-label="Change the type of help"></span>

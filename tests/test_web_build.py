@@ -70,6 +70,20 @@ class ServeTests(unittest.TestCase):
             self.skipTest(f"Studio dependencies not installed: {error}")
         self.client = TestClient(create_app(Path(tempfile.mkdtemp())))
 
+    def test_worked_cases_are_accessible_from_home_and_an_active_chat(self):
+        page = self.client.get("/").text
+        self.assertIn('id="home-worked-dialog"', page)
+        link = re.search(r'class="wc-chat-link" href="([^"]+)"', page)
+        self.assertIsNotNone(link)
+        standalone = self.client.get(link.group(1))
+        self.assertEqual(standalone.status_code, 200)
+        self.assertEqual(standalone.text.count('class="wc-case"'), 6)
+        self.assertEqual(page.count('class="wc-case"'), 6)
+        self.assertEqual(page.count("Continue this example with Lead"), 6)
+        self.assertIn('data-help-mode="business" data-example="How much annual revenue', page)
+        self.assertIn("The last comparison in this recorded handoff is reversed.", standalone.text)
+        self.assertEqual(self.client.get("/static/app/worked-cases.css").status_code, 200)
+
     def test_root_serves_the_product_and_the_old_ui_is_gone(self):
         page = self.client.get("/")
         self.assertEqual(page.status_code, 200)

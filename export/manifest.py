@@ -20,6 +20,7 @@ INCLUDE = [
 ]
 
 EXCLUDE = [
+    "dclab_rnd/scenario_room/worked_cases.py",  # rebuilds Home examples from full-edition experiment records
     "dclab_rnd/pitfalls.py",  # the research that measured the pitfalls (on the private delivery table too); the open tree ships its records
     "dclab_rnd/retrieval/questions_v1.json",  # the measured questions' answers cite research records the open tree does not ship
     "dclab_rnd/agentic/web/src/views/lab.html", "dclab_rnd/agentic/web/src/views/benchmark.html",

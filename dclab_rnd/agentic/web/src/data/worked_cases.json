@@ -1,0 +1,579 @@
+[
+  {
+    "key": "fraud",
+    "title": "Fraud detection",
+    "question": "Which delivery orders should investigators review within their capacity?",
+    "plan": "Agree on the review budget, rank eligible orders by expected gain, then check the locked quota on rides from held-out bikers.",
+    "audit": "At the daily audit, link the known-fraud sample to rides. Unlabelled rides can include undetected cases. Capacity is 0.5%; each review costs 25,000 fare units.",
+    "analysis": "The positive–unlabelled model ranks by expected gain. The selected quota was 0.49%; the alternative is to review no orders.",
+    "checks": "On 3,443 held-out orders the quota flagged 17 and found 6 known cases. The run recorded one holdout use and stayed within capacity.",
+    "decision": "Send the 17 highest-ranked eligible orders to manual review in this replay.",
+    "limit": "The labels are partial. Missed fraud and the actual value recovered need independent follow-up.",
+    "metrics": {
+      "Orders evaluated": "3,443",
+      "Sent to review": "17",
+      "Known cases found": "6"
+    },
+    "source": "evidence/campaigns/fraud_decision_v3/results/FDC-038_seed38.json",
+    "evidence": {
+      "model": "pu_bagging",
+      "decision_status": "operating_point",
+      "chosen_share": 0.004939,
+      "holdout_rows": 3443,
+      "holdout_actions": 17,
+      "holdout_cases_found": 6,
+      "within_capacity": true,
+      "holdout_uses": 1,
+      "split": "Whole bikers held out",
+      "review_policy": {
+        "action": "act",
+        "what": "review the ride",
+        "value_column": "biker_fare",
+        "cost_per_action": 25000.0,
+        "capacity_share": 0.005,
+        "notes": "a fraud caught saves the ride's fare; a review costs 25,000 (a tenth of a typical fare); the team reviews at most 0.5% of the rides"
+      }
+    },
+    "mode": "Published experiment · guided handoffs",
+    "assignments": [
+      {
+        "owner": "business",
+        "task": "Define the decision and the comparison",
+        "result": "Agree on the review budget, rank eligible orders by expected gain, then check the locked quota on rides from held-out bikers.",
+        "id": "fraud.plan@r1",
+        "parent": "fraud"
+      },
+      {
+        "owner": "data_investigator",
+        "task": "Check the population, inputs and timing",
+        "result": "At the daily audit, link the known-fraud sample to rides. Unlabelled rides can include undetected cases. Capacity is 0.5%; each review costs 25,000 fare units.",
+        "id": "fraud.audit@r1",
+        "parent": "fraud"
+      },
+      {
+        "owner": "machine_learning",
+        "task": "Compare the feasible approaches",
+        "result": "The positive–unlabelled model ranks by expected gain. The selected quota was 0.49%; the alternative is to review no orders.",
+        "id": "fraud.analysis@r1",
+        "parent": "fraud"
+      },
+      {
+        "owner": "reviewer",
+        "task": "Check the result against the decision rule",
+        "result": "On 3,443 held-out orders the quota flagged 17 and found 6 known cases. The run recorded one holdout use and stayed within capacity.",
+        "id": "fraud.checks@r1",
+        "parent": "fraud"
+      }
+    ],
+    "team_report": {
+      "id": "fraud@r1",
+      "status": "complete",
+      "simulated": true,
+      "child_reports": [
+        "fraud.plan@r1",
+        "fraud.audit@r1",
+        "fraud.analysis@r1",
+        "fraud.checks@r1"
+      ]
+    }
+  },
+  {
+    "key": "churn",
+    "title": "Churn prediction",
+    "question": "Which accounts are most likely to miss renewal, seven days before expiry?",
+    "plan": "Define non-renewal, compare risk scores, then apply the eligibility and outreach limits.",
+    "audit": "The renewal outcome is available after expiry. Cancellation reasons cannot enter the scoring inputs.",
+    "analysis": "On 300 validation contracts, probability error (Brier score, lower is better) was 0.2304 for a constant rate, 0.1721 for usage alone and 0.1577 after adding support history.",
+    "checks": "96 accounts qualified. Sales had 18 slots and the funding covered 12 calls.",
+    "decision": "Queue 12 eligible accounts for outreach. Start with R-094, R-004, R-044.",
+    "limit": "This ranks risk. A separate randomized contact trial is needed to estimate how many renewals a call saves.",
+    "metrics": {
+      "Training contracts": "900",
+      "Validation contracts": "300",
+      "Funded calls": "12"
+    },
+    "source": "docs/ui-demos/retention-simulation/scenario-replays.js",
+    "evidence": {
+      "model": "qwen/qwen3.8-flash",
+      "call_queue": [
+        "R-094",
+        "R-004",
+        "R-044",
+        "R-027",
+        "R-120",
+        "R-065",
+        "R-086",
+        "R-069",
+        "R-100",
+        "R-073",
+        "R-029",
+        "R-021"
+      ],
+      "validation": 0.1577
+    },
+    "recorded": [
+      {
+        "role": "Business",
+        "task": "Send the decision brief to Data Science, Sales and Marketing",
+        "result": "Which accounts should Sales call this week?",
+        "handoff": "Risk scores must be available seven days before contract expiry, because that is the lead time Sales needs to act on the calling list.",
+        "verification": ""
+      },
+      {
+        "role": "Data Science",
+        "task": "Verify the outcome and exclude information known too late",
+        "result": "Cancellation reason appears after the decision. Non-renewal and explicit cancellation are different outcomes.",
+        "handoff": "Non-renewal (contract lapses at expiry) and explicit cancellation are different outcomes; the model must target only non-renewal by expiry, not conflated churn events.",
+        "verification": ""
+      },
+      {
+        "role": "Machine Learning",
+        "task": "Fit a usage-only risk model",
+        "result": "Fit a usage-only risk model",
+        "handoff": "The usage-only model beats the baseline (Brier 0.1721 vs 0.2304), but a high risk score only indicates elevated probability of non-renewal by expiry; it does not establish that a Sales call will prevent that outcome.",
+        "verification": ""
+      },
+      {
+        "role": "Machine Learning",
+        "task": "Test whether earlier support tickets improve the risk model",
+        "result": "Test whether earlier support tickets improve the risk model",
+        "handoff": "Adding earlier support tickets as a second feature reduced the Brier score from 0.1721 to 0.1577, a modest improvement over the usage-only model, though both remain well above the baseline of 0.2304.",
+        "verification": "Checked against the run: both model errors (0.1721 and 0.1577) are below the baseline (0.2304). The last comparison in this recorded handoff is reversed."
+      },
+      {
+        "role": "Sales",
+        "task": "Confirm weekly calling capacity",
+        "result": "Sales confirmed the operating limit.",
+        "handoff": "Sales has confirmed a weekly calling capacity of 18 slots, which matches the enriched model's top-12 highest-risk eligible accounts plus remaining headroom from the 96 eligible accounts.",
+        "verification": ""
+      },
+      {
+        "role": "Marketing",
+        "task": "Reserve retention credit",
+        "result": "Marketing can reserve €120 at €10 per offer.",
+        "handoff": "Marketing can reserve €120 in retention credits (€10 per offer), but the risk model only flags elevated probability of non-renewal—it does not establish that an offer will prevent churn. A €10 credit given to a genuinely at-risk account may not change the outcome, so the spend cannot be justified by model scores alone.",
+        "verification": ""
+      },
+      {
+        "role": "Business",
+        "task": "Return a decision with evidence and limits to the business owner",
+        "result": "A high risk score does not establish that a call will prevent churn.",
+        "handoff": "The enriched model ranks 12 accounts for this week's list, fully funded by the €120 credit budget, but the model only predicts elevated probability of non-renewal by expiry—it does not establish that a Sales call will prevent that outcome. Teams should not treat a high risk score as proof that intervention works.",
+        "verification": ""
+      },
+      {
+        "role": "Data Science",
+        "task": "Answer the owner's question",
+        "result": "Can the evidence tell us which customers will be persuaded by a call?",
+        "handoff": "The enriched model predicts the probability of non-renewal by expiry seven days before contract end. It does not estimate whether a Sales call changes that probability for any individual account.",
+        "verification": ""
+      },
+      {
+        "role": "Business owner",
+        "task": "Record the simulated owner's choice",
+        "result": "Approved the simulated plan.",
+        "handoff": "",
+        "verification": ""
+      }
+    ],
+    "mode": "Recorded Scenario Room team run · invented accounts",
+    "assignments": [
+      {
+        "owner": "business",
+        "task": "Define the decision and the comparison",
+        "result": "Define non-renewal, compare risk scores, then apply the eligibility and outreach limits.",
+        "id": "churn.plan@r1",
+        "parent": "churn"
+      },
+      {
+        "owner": "data_investigator",
+        "task": "Check the population, inputs and timing",
+        "result": "The renewal outcome is available after expiry. Cancellation reasons cannot enter the scoring inputs.",
+        "id": "churn.audit@r1",
+        "parent": "churn"
+      },
+      {
+        "owner": "machine_learning",
+        "task": "Compare the feasible approaches",
+        "result": "On 300 validation contracts, probability error (Brier score, lower is better) was 0.2304 for a constant rate, 0.1721 for usage alone and 0.1577 after adding support history.",
+        "id": "churn.analysis@r1",
+        "parent": "churn"
+      },
+      {
+        "owner": "reviewer",
+        "task": "Check the result against the decision rule",
+        "result": "96 accounts qualified. Sales had 18 slots and the funding covered 12 calls.",
+        "id": "churn.checks@r1",
+        "parent": "churn"
+      }
+    ],
+    "team_report": {
+      "id": "churn@r1",
+      "status": "complete",
+      "simulated": true,
+      "child_reports": [
+        "churn.plan@r1",
+        "churn.audit@r1",
+        "churn.analysis@r1",
+        "churn.checks@r1"
+      ]
+    }
+  },
+  {
+    "key": "segmentation",
+    "title": "Customer segmentation",
+    "question": "Can merchandising design distinct customer playbooks from buying behaviour?",
+    "plan": "Profile shopping behaviour, compare two through four groups, and check whether the grouping survives resampling.",
+    "audit": "One row per customer. Use monthly orders, basket value, discount share and days since last order. Exclude customer IDs and future renewal.",
+    "analysis": "Group 0: 220 customers, 0.9 monthly orders and an average basket of 44. Group 1: 286 customers, 7.0 monthly orders and an average basket of 21. Group 2: 244 customers, 4.4 monthly orders and an average basket of 100.",
+    "checks": "the best separated (silhouette 0.518, against 0.255 on data with no groups) of the stable choices.",
+    "decision": "Give merchandising 3 behaviour profiles for a controlled messaging pilot.",
+    "limit": "Resampling measures grouping stability. Incremental sales from tailored messages require a campaign test.",
+    "metrics": {
+      "Customers": "750",
+      "Candidate group counts": "2, 3, 4",
+      "Selected groups": "3"
+    },
+    "source": "dclab_core/segment.py · customer_behaviours replica, seed 7",
+    "evidence": {
+      "chosen": {
+        "method": "kmeans",
+        "k": 3,
+        "stability": {
+          "mean": 0.993,
+          "ci90": [
+            0.985,
+            0.998
+          ]
+        },
+        "silhouette": 0.518,
+        "null_silhouette": 0.255,
+        "davies_bouldin": 0.696,
+        "calinski_harabasz": 943.6,
+        "inertia": 849.55,
+        "mean_assignment_confidence": 0.645
+      },
+      "sizes": {
+        "0": 220,
+        "1": 286,
+        "2": 244
+      },
+      "profiles": {
+        "0": {
+          "orders_per_month": 0.9494,
+          "avg_basket": 43.5748,
+          "discount_share": 0.3114,
+          "days_since_last_order": 78.6498
+        },
+        "1": {
+          "orders_per_month": 6.9991,
+          "avg_basket": 20.7467,
+          "discount_share": 0.6599,
+          "days_since_last_order": 4.4551
+        },
+        "2": {
+          "orders_per_month": 4.3556,
+          "avg_basket": 99.9092,
+          "discount_share": 0.0983,
+          "days_since_last_order": 7.089
+        }
+      }
+    },
+    "mode": "DCLab segmentation engine · guided handoffs",
+    "assignments": [
+      {
+        "owner": "business",
+        "task": "Define the decision and the comparison",
+        "result": "Profile shopping behaviour, compare two through four groups, and check whether the grouping survives resampling.",
+        "id": "segmentation.plan@r1",
+        "parent": "segmentation"
+      },
+      {
+        "owner": "data_investigator",
+        "task": "Check the population, inputs and timing",
+        "result": "One row per customer. Use monthly orders, basket value, discount share and days since last order. Exclude customer IDs and future renewal.",
+        "id": "segmentation.audit@r1",
+        "parent": "segmentation"
+      },
+      {
+        "owner": "data_science",
+        "task": "Compare the feasible approaches",
+        "result": "Group 0: 220 customers, 0.9 monthly orders and an average basket of 44. Group 1: 286 customers, 7.0 monthly orders and an average basket of 21. Group 2: 244 customers, 4.4 monthly orders and an average basket of 100.",
+        "id": "segmentation.analysis@r1",
+        "parent": "segmentation"
+      },
+      {
+        "owner": "reviewer",
+        "task": "Check the result against the decision rule",
+        "result": "the best separated (silhouette 0.518, against 0.255 on data with no groups) of the stable choices.",
+        "id": "segmentation.checks@r1",
+        "parent": "segmentation"
+      }
+    ],
+    "team_report": {
+      "id": "segmentation@r1",
+      "status": "complete",
+      "simulated": true,
+      "child_reports": [
+        "segmentation.plan@r1",
+        "segmentation.audit@r1",
+        "segmentation.analysis@r1",
+        "segmentation.checks@r1"
+      ]
+    }
+  },
+  {
+    "key": "retention",
+    "title": "Retention strategy",
+    "question": "Should we call, email or leave subscribers alone?",
+    "plan": "Compare randomized assignment policies on contribution per customer and carry uncertainty into the rollout decision.",
+    "audit": "Include every assigned customer, even without a response. The control group contains 9,574 customers.",
+    "analysis": "Value a retained account at twelve monthly fees. Deduct €15 for each call or €0.50 for each email.",
+    "checks": "email: €+11.544 versus control per assigned customer (interval €2.73 to €20.36). call: €+11.730 versus control per assigned customer (interval €3.04 to €20.42). The extra value of calling over email was €0.19 (interval €-9.06 to €9.43).",
+    "decision": "Pilot email for eligible accounts, retaining a control group.",
+    "limit": "Simulated unit economics. Measure realized margin in a new pilot. Population averages do not establish the best action for each individual.",
+    "metrics": {
+      "Randomized customers": "24,000",
+      "Control customers": "9,574",
+      "Policies compared": "3"
+    },
+    "source": "dclab_core/replicas/retention_actions.py · seed 7",
+    "evidence": {
+      "control_n": 9574,
+      "control_outcomes": 6980,
+      "control_mean_net_eur": 298.8669,
+      "comparisons": {
+        "email": {
+          "n": 7155,
+          "outcomes": 5449,
+          "mean_net_eur": 310.4113,
+          "delta": 11.544,
+          "low": 2.733,
+          "high": 20.356
+        },
+        "call": {
+          "n": 7271,
+          "outcomes": 5774,
+          "mean_net_eur": 310.5972,
+          "delta": 11.73,
+          "low": 3.044,
+          "high": 20.416
+        },
+        "call_minus_email": {
+          "delta": 0.186,
+          "low": -9.062,
+          "high": 9.434
+        }
+      },
+      "family_confidence": 0.95
+    },
+    "mode": "Calculated randomized experiment · guided handoffs",
+    "assignments": [
+      {
+        "owner": "business",
+        "task": "Define the decision and the comparison",
+        "result": "Compare randomized assignment policies on contribution per customer and carry uncertainty into the rollout decision.",
+        "id": "retention.plan@r1",
+        "parent": "retention"
+      },
+      {
+        "owner": "data_investigator",
+        "task": "Check the population, inputs and timing",
+        "result": "Include every assigned customer, even without a response. The control group contains 9,574 customers.",
+        "id": "retention.audit@r1",
+        "parent": "retention"
+      },
+      {
+        "owner": "data_science",
+        "task": "Compare the feasible approaches",
+        "result": "Value a retained account at twelve monthly fees. Deduct €15 for each call or €0.50 for each email.",
+        "id": "retention.analysis@r1",
+        "parent": "retention"
+      },
+      {
+        "owner": "reviewer",
+        "task": "Check the result against the decision rule",
+        "result": "email: €+11.544 versus control per assigned customer (interval €2.73 to €20.36). call: €+11.730 versus control per assigned customer (interval €3.04 to €20.42). The extra value of calling over email was €0.19 (interval €-9.06 to €9.43).",
+        "id": "retention.checks@r1",
+        "parent": "retention"
+      }
+    ],
+    "team_report": {
+      "id": "retention@r1",
+      "status": "complete",
+      "simulated": true,
+      "child_reports": [
+        "retention.plan@r1",
+        "retention.audit@r1",
+        "retention.analysis@r1",
+        "retention.checks@r1"
+      ]
+    }
+  },
+  {
+    "key": "sizing",
+    "title": "Market sizing",
+    "question": "How much annual revenue could our first market support?",
+    "plan": "Count distinct accounts by tier, filter for product fit, then stress-test attainable penetration.",
+    "audit": "The invented account census has mutually exclusive tiers. Each tier uses annual contract value in euros.",
+    "analysis": "Multiply accounts by annual value for the total market, then multiply each tier by its own fit rate before adding tiers.",
+    "checks": "At 2%, 5% and 8% penetration of the serviceable market the annual scenarios are €64,800, €162,000 and €259,200.",
+    "decision": "Use €162,000 as the base planning scenario. Validate fit and conversion with a pilot before committing sales capacity.",
+    "limit": "These are sensitivity scenarios based on invented inputs. They are neither observed revenue nor probability intervals.",
+    "metrics": {
+      "Total annual market": "€11,400,000",
+      "Serviceable annually": "€3,240,000",
+      "Base penetration": "5%"
+    },
+    "source": "Bottom-up scenario assumptions in dclab_rnd/scenario_room/worked_cases.py",
+    "evidence": {
+      "tiers": [
+        {
+          "tier": "Small",
+          "accounts": 8000,
+          "fit": 0.25,
+          "annual_eur": 600
+        },
+        {
+          "tier": "Mid-market",
+          "accounts": 1500,
+          "fit": 0.4,
+          "annual_eur": 2400
+        },
+        {
+          "tier": "Enterprise",
+          "accounts": 250,
+          "fit": 0.2,
+          "annual_eur": 12000
+        }
+      ],
+      "penetration": [
+        0.02,
+        0.05,
+        0.08
+      ],
+      "annual_scenarios_eur": [
+        64800,
+        162000,
+        259200
+      ]
+    },
+    "mode": "Calculated business scenario · guided handoffs",
+    "assignments": [
+      {
+        "owner": "business",
+        "task": "Define the decision and the comparison",
+        "result": "Count distinct accounts by tier, filter for product fit, then stress-test attainable penetration.",
+        "id": "sizing.plan@r1",
+        "parent": "sizing"
+      },
+      {
+        "owner": "data_investigator",
+        "task": "Check the population, inputs and timing",
+        "result": "The invented account census has mutually exclusive tiers. Each tier uses annual contract value in euros.",
+        "id": "sizing.audit@r1",
+        "parent": "sizing"
+      },
+      {
+        "owner": "business_analyst",
+        "task": "Compare the feasible approaches",
+        "result": "Multiply accounts by annual value for the total market, then multiply each tier by its own fit rate before adding tiers.",
+        "id": "sizing.analysis@r1",
+        "parent": "sizing"
+      },
+      {
+        "owner": "reviewer",
+        "task": "Check the result against the decision rule",
+        "result": "At 2%, 5% and 8% penetration of the serviceable market the annual scenarios are €64,800, €162,000 and €259,200.",
+        "id": "sizing.checks@r1",
+        "parent": "sizing"
+      }
+    ],
+    "team_report": {
+      "id": "sizing@r1",
+      "status": "complete",
+      "simulated": true,
+      "child_reports": [
+        "sizing.plan@r1",
+        "sizing.audit@r1",
+        "sizing.analysis@r1",
+        "sizing.checks@r1"
+      ]
+    }
+  },
+  {
+    "key": "marketing",
+    "title": "Marketing incrementality",
+    "question": "Does a discount earn enough incremental margin to fund a broad campaign?",
+    "plan": "Compare randomized assignment policies on contribution per customer and carry uncertainty into the rollout decision.",
+    "audit": "Include every assigned customer, even without a response. The control group contains 10,008 customers.",
+    "analysis": "Assume €25 margin per purchase and a €3 discount on each treated purchase. Keep non-buyers at zero.",
+    "checks": "Discount: €-0.004 versus control per assigned customer (interval €-0.28 to €0.27).",
+    "decision": "Keep standard pricing for broad outreach and test a narrower audience separately.",
+    "limit": "Simulated unit economics. Measure realized margin in a new pilot. Population averages do not establish the best action for each individual.",
+    "metrics": {
+      "Randomized customers": "20,000",
+      "Control customers": "10,008",
+      "Policies compared": "2"
+    },
+    "source": "dclab_core/replicas/campaign_uplift.py · seed 7",
+    "evidence": {
+      "control_n": 10008,
+      "control_outcomes": 2118,
+      "control_mean_net_eur": 5.2908,
+      "comparisons": {
+        "1": {
+          "n": 9992,
+          "outcomes": 2401,
+          "mean_net_eur": 5.2864,
+          "delta": -0.004,
+          "low": -0.276,
+          "high": 0.268
+        }
+      },
+      "family_confidence": 0.95
+    },
+    "mode": "Calculated randomized experiment · guided handoffs",
+    "assignments": [
+      {
+        "owner": "business",
+        "task": "Define the decision and the comparison",
+        "result": "Compare randomized assignment policies on contribution per customer and carry uncertainty into the rollout decision.",
+        "id": "marketing.plan@r1",
+        "parent": "marketing"
+      },
+      {
+        "owner": "data_investigator",
+        "task": "Check the population, inputs and timing",
+        "result": "Include every assigned customer, even without a response. The control group contains 10,008 customers.",
+        "id": "marketing.audit@r1",
+        "parent": "marketing"
+      },
+      {
+        "owner": "data_science",
+        "task": "Compare the feasible approaches",
+        "result": "Assume €25 margin per purchase and a €3 discount on each treated purchase. Keep non-buyers at zero.",
+        "id": "marketing.analysis@r1",
+        "parent": "marketing"
+      },
+      {
+        "owner": "reviewer",
+        "task": "Check the result against the decision rule",
+        "result": "Discount: €-0.004 versus control per assigned customer (interval €-0.28 to €0.27).",
+        "id": "marketing.checks@r1",
+        "parent": "marketing"
+      }
+    ],
+    "team_report": {
+      "id": "marketing@r1",
+      "status": "complete",
+      "simulated": true,
+      "child_reports": [
+        "marketing.plan@r1",
+        "marketing.audit@r1",
+        "marketing.analysis@r1",
+        "marketing.checks@r1"
+      ]
+    }
+  }
+]

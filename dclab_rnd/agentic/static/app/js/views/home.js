@@ -8,6 +8,16 @@ DC.view('home', {
       .replace(/\$\{chip:([A-Z0-9_-]+)\}/g, (m, id) => chip(id))
       .replace(/\$\{icon:([a-z]+)\}/g, (m, n) => icon(n))
       .replace('${spark}', charts.spark([2.1, 3.4, 4.0, 6.2, 7.9, 9.4, 12.6, 14.1, 16.0, 18.4], { width: 110, height: 22 }));
+    const workedHome = $('.wc-home', el);
+    const workedGallery = $('.wc-gallery', workedHome);
+    const workedDialog = $('#home-worked-dialog', el);
+    $('.wc-chat-link', el).addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !workedDialog.showModal) return;
+      e.preventDefault();
+      workedDialog.append(workedGallery);
+      workedDialog.showModal();
+    });
+    workedDialog.addEventListener('close', () => workedHome.append(workedGallery));
     const KEY = 'dclab-home-draft';
     const DEN_KEY = 'dclab-home-density';
     const S = { draft: null, close: null, packs: [], pack: null, analysis: {}, assets: {}, samples: null, thinking: false, projects: [], here: null, hereDoc: null, density: 'minimal', specs: { target: '', cv: 'Leakage-safe (auto)', metric: 'Auto', leak: 'Strict' }, inspectOpen: false, inspectTab: 'data', inspectCards: [] };
@@ -1118,6 +1128,14 @@ DC.view('home', {
       }
       const ex = e.target.closest('[data-example]');
       if (ex) {
+        if (workedDialog.contains(ex)) {
+          const reply = $('#home-reply', el);
+          workedDialog.close();
+          reply.value = [reply.value.trimEnd(), ex.dataset.example].filter(Boolean).join('\n\n');
+          reply.dispatchEvent(new Event('input', { bubbles: true }));
+          reply.focus();
+          return;
+        }
         if (ex.dataset.helpMode) {
           el.querySelectorAll('.help-kind').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.help === ex.dataset.helpMode)));
         }
