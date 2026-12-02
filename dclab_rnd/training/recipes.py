@@ -45,7 +45,8 @@ class Recipe:
     gate: str  # the section of training_gate_v1 that judges it
     base: Optional[Base] = None
     settings: dict[str, Any] = field(default_factory=dict)
-    ablation: str = "trained twice: with every allowed row, and without the commercial models' rows (--no-providers)"
+    ablation: str = ("trained with every allowed row, without the commercial models' rows (--no-providers) and, when the "
+                     "data has them, without the open-weights models' rows (--no-open-weights)")
     limits: tuple[str, ...] = ()
 
     def doc(self) -> dict[str, Any]:

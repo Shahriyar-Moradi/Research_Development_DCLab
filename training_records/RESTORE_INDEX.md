@@ -8,6 +8,17 @@ Every item was copied, checked file by file against the Mac copy, indexed on bot
 was removed. A restore test on 2026-11-20 (snapshot `20261112T162722Z`) brought back 136 of 136 files with matching
 SHA-256.
 
+## 0. 2026-12-02: everything is back on the Mac; the drive is the backup
+
+The owner asked to bring every DCLab record back and keep the drive only as a backup. `scripts/restore_from_adata.py`
+copied 54 jobs (1,173,257 files, 123.8 GB) without changing the drive: every snapshot tar and the disk image into
+`training_records/snapshots/`; the moved record folders to their places in `agent_runs/` and `research/`; the older
+backups (store 11-03, agent_runs and research 11-03, database 10-16, the `DCLab/` copy, the 10-22 zips) into
+`training_records/restored_from_adata/` so they never mix with newer files. Every tar's SHA-256 matched its
+`.verify.json`; every snapshot was checked against its `MANIFEST.json` (only `.DS_Store` files differ). Report:
+`training_records/RESTORE_FROM_ADATA_20261202.json`. Still only on the drive: Docker's disk and the unused Ollama models
+(sections 3 and 4). The commands below still work if the Mac copy is ever lost.
+
 ## 1. Training snapshots (`make archive`), 54 of them, and one incomplete one
 
 - Detailed list, one row per snapshot with its file and its check: `training_records/snapshots/SNAPSHOT_LOCATIONS.md`

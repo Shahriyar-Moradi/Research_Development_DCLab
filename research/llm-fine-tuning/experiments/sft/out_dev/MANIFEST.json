@@ -716,6 +716,7 @@
     "thinking-slot-every-step",
     "tooling-fast-gates",
     "training-round1",
+    "training-round1-intake",
     "training-rules-case-and-old-rows",
     "training-rules-home-answerer",
     "training-rules-item1",
@@ -731,14 +732,14 @@
     "username-login",
     "watch-b4"
   ],
-  "total": 7777,
+  "total": 7786,
   "train": 6233,
-  "val": 1544,
+  "val": 1553,
   "by_task": {
-    "fix_finding": 4847,
-    "judge_measurement": 1033,
-    "plan_package": 721,
-    "retrospective": 710,
+    "fix_finding": 4851,
+    "judge_measurement": 1036,
+    "plan_package": 722,
+    "retrospective": 711,
     "review_change": 466
   },
   "val_packages": [
@@ -889,6 +890,7 @@
     "team-t2-correction-base-revision",
     "teamspace-store-delivery",
     "thinking every call",
+    "training-round1-intake",
     "ui-ds-claude"
   ],
   "refused": [],

@@ -123,6 +123,17 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(calls[-1][-2:], ["dclab_rnd.training", "check"])
         self.assertTrue((self.drive / intake.STAGE_NAME / "agent_runs" / "live_tests" / "runc" / "experience").is_dir())
 
+    def test_a_stage_folder_on_the_mac_takes_the_files_and_the_drive_gets_nothing(self):
+        calls: list[list[str]] = []
+        stage = Path(self.tmp.name) / "mac_stage"
+        report = intake.run(self.drive, self.layout, yes=True, mac=Path(self.tmp.name), runner=lambda a, log: calls.append(a) or 0,
+                            min_free_gb=0.0, mac_runs=self.mac_runs, stage_dir=stage)
+        self.assertTrue(all(s["ok"] for s in report["steps"]), report["steps"])
+        store_runs = [c for c in calls if c[1:4] == ["-m", "dclab_rnd.store", "run"]]
+        self.assertEqual(store_runs[0][-2:], ["--agent-runs", str(stage / "agent_runs")])
+        self.assertTrue((stage / "agent_runs" / "live_tests" / "runc" / "experience").is_dir())
+        self.assertFalse((self.drive / intake.STAGE_NAME).exists())
+
     def test_without_yes_nothing_is_staged(self):
         report = intake.run(self.drive, self.layout, yes=False, runner=lambda a, log: self.fail("ran"))
         self.assertEqual(report["steps"], [])

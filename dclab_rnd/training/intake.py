@@ -9,7 +9,8 @@ own commands rebuild or read them on this machine.
 
 ``run`` does, in order, stopping at the first failure:
 
-1. stage, onto the drive (``/Volumes/ADATA PRO/dclab_training_stage/agent_runs/``, never this Mac's disk), the workspaces
+1. stage, onto the drive (``/Volumes/ADATA PRO/dclab_training_stage/agent_runs/``) or, with ``--stage DIR``, into a folder
+   on this Mac (much faster: the drive's exFAT writes many small files slowly; the owner, 2026-12-02), the workspaces
    that hold new files, oldest tar first (a newer copy of a file replaces an older one); each file is hashed while written
    and checked against the snapshot's ``MANIFEST.json`` when the tar has one, else against the tar's size; a mismatch
    stops the run. Nothing on the drive is changed or deleted outside the stage folder;
@@ -326,7 +327,8 @@ def mirror_scripted(plan_doc: dict[str, Any], mac_runs: Path = AGENT_RUNS) -> in
 
 
 def run(drive: Path = DRIVE, layout: Optional[Layout] = None, *, yes: bool = False, mac: Path = REPO,
-        runner: Callable[[list[str], Path], int] = _command, min_free_gb: float = MIN_FREE_GB, mac_runs: Path = AGENT_RUNS) -> dict[str, Any]:
+        runner: Callable[[list[str], Path], int] = _command, min_free_gb: float = MIN_FREE_GB, mac_runs: Path = AGENT_RUNS,
+        stage_dir: Optional[Path] = None) -> dict[str, Any]:
     report: dict[str, Any] = {"plan": plan(drive, layout), "steps": [], "started": now()}
     if not yes:
         report["note"] = "the plan only: add --yes to stage and run the store"
@@ -349,12 +351,13 @@ def run(drive: Path = DRIVE, layout: Optional[Layout] = None, *, yes: bool = Fal
         made = mirror_scripted(p, mac_runs)
         step("scripted marks mirrored into agent_runs", True, added=made)
     if p.get("mounted") and p["to_stage"]:
-        stage = drive / STAGE_NAME
+        stage = Path(stage_dir) if stage_dir else drive / STAGE_NAME
+        stage.mkdir(parents=True, exist_ok=True)
         for t in p["tars"]:
             if not t["to_stage"]:
                 continue
-            if free_gb(drive) < t["new_bytes"] / 1e9 * 1.2 + 1:
-                step(f"stage {t['tar']}", False, why="not enough room on the drive")
+            if free_gb(stage) < t["new_bytes"] / 1e9 * 1.2 + 1 + (min_free_gb if stage_dir else 0):
+                step(f"stage {t['tar']}", False, why=f"not enough room for the stage ({stage})")
                 return report
             try:
                 done = stage_tar(drive / next(f for f in TAR_FOLDERS if (drive / f / t["tar"]).exists()) / t["tar"], t["to_stage"], stage)

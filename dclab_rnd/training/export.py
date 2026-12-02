@@ -5,7 +5,9 @@ latest version of each set whose verdict is ``train`` or ``pool``), keeps a trai
 
 - the :class:`check.Cleaner` does not drop it (identical to, or sharing a group or words with, a dev, sealed or exam row);
 - its rights allow training (``inventory.rights_of``: ``use == "train"``); with ``providers=False`` a commercial model's
-  rows are left out too, for round 1's ablation (every model is reported with and without them);
+  rows are left out too, for round 1's ablation (every model is reported with and without them); with
+  ``open_weights=False`` an open-weights model's rows (Qwen through OpenRouter) are left out, a second ablation: the owner
+  closed their licence check on 2026-12-02, and these rows come from a weaker teacher, so round 1 measures what they add;
 - its set's manifest says ``consent: train``.
 
 **Language models** (m4, m5): ``train.jsonl`` and ``valid.jsonl`` (the names ``mlx_lm.lora`` reads) in the chat shape of
@@ -19,7 +21,7 @@ teacher, else the rule's answer (source ``rule``: the student then imitates the 
 ``MANIFEST.json`` names every set read, what was kept, dropped (and why) and the SHA-256 of every file written. A sealed
 row is never read here except by the Cleaner, which only keeps its hashes.
 
-    python -m dclab_rnd.training export --type m4_workflow_llm --out DIR [--no-providers]
+    python -m dclab_rnd.training export --type m4_workflow_llm --out DIR [--no-providers] [--no-open-weights]
 """
 
 from __future__ import annotations
@@ -71,7 +73,7 @@ def sampled(row: dict[str, Any], weight: float, salt: str = "round1") -> bool:
 
 
 def kept_rows(layout: Layout, model_type: str, folder: str, path: Path, guard: Any, providers: bool, counts: Counter,
-              cleaner: Optional[check.Cleaner] = None) -> Iterable[tuple[str, dict[str, Any], Any]]:
+              cleaner: Optional[check.Cleaner] = None, open_weights: bool = True) -> Iterable[tuple[str, dict[str, Any], Any]]:
     """(split, row, rights) for every train and dev row an export may use; every drop counted in ``counts``. ``cleaner``:
     the model type's (``Cleaner.for_type``: every set's sealed and dev rows and the exams), else this set's alone."""
     manifest = json.loads((path / "MANIFEST.json").read_text(encoding="utf-8")) if (path / "MANIFEST.json").is_file() else {}
@@ -91,6 +93,9 @@ def kept_rows(layout: Layout, model_type: str, folder: str, path: Path, guard: A
                 continue
             if not providers and rights.source_class == "commercial_model":
                 counts[f"{split}: a commercial model's row (the ablation without providers)"] += 1
+                continue
+            if not open_weights and rights.source_class == "open_weights_model":
+                counts[f"{split}: an open-weights model's row (the ablation without open-weights models)"] += 1
                 continue
             if split == "train" and not sampled(row, rights.weight):
                 counts[f"{split}: left out by its weight ({rights.source_class}, {rights.weight})"] += 1
@@ -171,7 +176,7 @@ def per_turn(line: dict[str, Any], chars: Optional[int] = None, turns: Optional[
 
 
 def export_llm(model_type: str, out: Path, layout: Optional[Layout] = None, *, providers: bool = True,
-               records: Path = check.RECORDS, turns: bool = True, limit: Optional[int] = None) -> dict[str, Any]:
+               records: Path = check.RECORDS, turns: bool = True, limit: Optional[int] = None, open_weights: bool = True) -> dict[str, Any]:
     from ..store import exams
 
     layout = layout or Layout()
@@ -190,7 +195,7 @@ def export_llm(model_type: str, out: Path, layout: Optional[Layout] = None, *, p
     longest = 0
     try:
         for folder, version, path in _sets(layout, model_type, verdicts):
-            for split, row, rights in kept_rows(layout, model_type, folder, path, guard, providers, dropped, cleaner):
+            for split, row, rights in kept_rows(layout, model_type, folder, path, guard, providers, dropped, cleaner, open_weights):
                 if limit is not None and kept[folder][split] >= limit:
                     continue
                 line, why = next(lines_of([row], folder.startswith("reasoning/final_turn")))
@@ -210,7 +215,7 @@ def export_llm(model_type: str, out: Path, layout: Optional[Layout] = None, *, p
     finally:
         for h in [*handles.values(), *metas.values()]:
             h.close()
-    return _finish(out, {"model_type": model_type, "kind": "llm", "providers": providers, "per_turn": turns, "limit": limit,
+    return _finish(out, {"model_type": model_type, "kind": "llm", "providers": providers, "open_weights": open_weights, "per_turn": turns, "limit": limit,
                          "examples": dict(examples), "windows": dict(windows), "limits": LIMITS.get(model_type), "sets": {k: dict(v) for k, v in sorted(kept.items())},
                          "by_source": dict(by_source), "dropped": dict(dropped), "longest_line_chars": longest,
                          "shape": "tools + messages, reasoning_content on assistant turns with recorded thinking (store.export_chat)",
@@ -247,7 +252,7 @@ def classifier_rows(row: dict[str, Any], folder: str) -> list[dict[str, Any]]:
 
 
 def export_classifiers(model_type: str, out: Path, layout: Optional[Layout] = None, *, providers: bool = True,
-                       records: Path = check.RECORDS) -> dict[str, Any]:
+                       records: Path = check.RECORDS, open_weights: bool = True) -> dict[str, Any]:
     from ..store import exams
 
     layout = layout or Layout()
@@ -260,7 +265,7 @@ def export_classifiers(model_type: str, out: Path, layout: Optional[Layout] = No
     files: dict[tuple[str, str], Any] = {}
     try:
         for folder, version, path in _sets(layout, model_type, verdicts):
-            for split, row, rights in kept_rows(layout, model_type, folder, path, guard, providers, dropped, cleaner):
+            for split, row, rights in kept_rows(layout, model_type, folder, path, guard, providers, dropped, cleaner, open_weights):
                 for r in classifier_rows(row, folder):
                     point = str(r["point"])
                     key = (point, split)
@@ -273,18 +278,18 @@ def export_classifiers(model_type: str, out: Path, layout: Optional[Layout] = No
     finally:
         for h in files.values():
             h.close()
-    return _finish(out, {"model_type": model_type, "kind": "classifier", "providers": providers,
+    return _finish(out, {"model_type": model_type, "kind": "classifier", "providers": providers, "open_weights": open_weights,
                          "points": {p: {"rows": dict(c), "label_sources": dict(sources[p])} for p, c in sorted(points.items())},
                          "dropped": dict(dropped), "sealed": "never exported",
                          "weight_applied": "a train row of weight w < 1 is kept with probability w, seeded by its id (sampled())"})
 
 
 def export(model_type: str, out: Path, layout: Optional[Layout] = None, *, providers: bool = True, records: Path = check.RECORDS,
-           limit: Optional[int] = None) -> dict[str, Any]:
+           limit: Optional[int] = None, open_weights: bool = True) -> dict[str, Any]:
     if model_type in check.LLM_TYPES:
-        return export_llm(model_type, out, layout, providers=providers, records=records, limit=limit)
+        return export_llm(model_type, out, layout, providers=providers, records=records, limit=limit, open_weights=open_weights)
     if model_type in CLASSIFIER_TYPES:
-        return export_classifiers(model_type, out, layout, providers=providers, records=records)
+        return export_classifiers(model_type, out, layout, providers=providers, records=records, open_weights=open_weights)
     raise ValueError(f"{model_type}: round 1 exports no training file for it (m7_judges: its rows have no answer to learn but a score "
                      "repeated word for word in its sealed rows; m8_retrieval: too few rows)")
 

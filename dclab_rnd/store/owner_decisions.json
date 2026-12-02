@@ -41,8 +41,13 @@
       "checked": "2026-12-01",
       "by": "session (web search, secondary sources; the model card's LICENSE file was not opened)",
       "found": "qwen/qwen3.8-flash on OpenRouter is a hosted API served by Alibaba Cloud Int.; its open weights (Qwen3.8-Flash-Next, 2026-08-26) are under the Qwen Community License 1.0, not Apache-2.0. The hosted route is governed by Alibaba Cloud's and OpenRouter's terms, not verified.",
-      "status": "open: read the Qwen Community License 1.0 and Alibaba Cloud's model-service terms for training use before round 1 uses these rows; the owner's 2026-11-11 yes stands until then",
-      "bases": "the round-1 training bases (Qwen3.5-4B and its family) are Apache-2.0 per their model cards; setup_m1max.sh checks the LICENSE file of each base it downloads"
+      "status": "closed 2026-12-02 by the owner: the owner read the licence and said there is no problem; the Qwen rows may be used in training experiments (round 1), kept apart by answerer (export --no-providers leaves out only commercial models, not these rows)",
+      "bases": "the round-1 training bases (Qwen3.5-4B and its family) are Apache-2.0 per their model cards; setup_m1max.sh checks the LICENSE file of each base it downloads",
+      "owner_review": {
+        "decided": "2026-12-02",
+        "by": "owner",
+        "said": "i checked the liecence there is no problem we can experiment with them"
+      }
     }
   }
 }

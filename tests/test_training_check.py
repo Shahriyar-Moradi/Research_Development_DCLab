@@ -61,12 +61,15 @@ class RightsTests(unittest.TestCase):
         excluded = inventory.rights_of(decision(1, consent="improve"))
         self.assertEqual(excluded.use, "excluded")
         qwen_row = chat(1, "a request written by a person", answerer="openrouter:qwen/qwen3.8-flash")
-        qwen = inventory.rights_of(qwen_row)
         # the owner's 2026-11-11 yes holds after its own licence check; while that check is open the rows wait (restricted)
-        self.assertEqual((qwen.source_class, qwen.use), ("open_weights_model", "restricted"))
-        self.assertTrue(qwen.open_check)
+        with mock.patch.object(inventory, "_qwen_status", return_value="open: read the licence first"):
+            qwen = inventory.rights_of(qwen_row)
+            self.assertEqual((qwen.source_class, qwen.use), ("open_weights_model", "restricted"))
+            self.assertTrue(qwen.open_check)
         with mock.patch.object(inventory, "_qwen_status", return_value="closed 2026-12-02: the owner read the Qwen Community License"):
             self.assertEqual(inventory.rights_of(qwen_row).use, "train")
+        # the owner closed it on 2026-12-02 ("i checked the liecence there is no problem we can experiment with them")
+        self.assertEqual(inventory.rights_of(qwen_row).use, "train")
 
     def test_a_providers_row_trains_only_after_the_rights_review_and_at_silver_weight(self):
         row = chat(2, "a request", answerer="claude:claude-sonnet-5-5")

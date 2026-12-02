@@ -116,4 +116,11 @@ def keep_providers(with_providers: list[float], without: list[float], groups: li
     return {"lower": lower, "keep_providers": lower is not None and lower > 0.0}
 
 
-__all__ = ["VERSION", "THRESHOLDS", "fingerprint", "pinned", "judge", "paired_lower", "keep_providers", "PIN"]
+def keep_open_weights(with_rows: list[float], without: list[float], groups: list[Any]) -> dict[str, Any]:
+    """The second ablation (the owner, 2026-12-02): the open-weights models' rows (Qwen) are kept only under the pinned
+    ablation rule (``THRESHOLDS["ablation"]``), the same whole interval as the providers' rows; the thresholds are unchanged."""
+    out = keep_providers(with_rows, without, groups)
+    return {"lower": out["lower"], "keep_open_weights": out["keep_providers"]}
+
+
+__all__ = ["VERSION", "THRESHOLDS", "fingerprint", "pinned", "judge", "paired_lower", "keep_providers", "keep_open_weights", "PIN"]

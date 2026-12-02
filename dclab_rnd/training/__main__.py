@@ -21,12 +21,14 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--limit", type=int, default=None, help="check: rows per split (a quick look, never a pass); export, bundle: rows per set; exam-answer: questions")
     parser.add_argument("--store", default=None, help="the store's root (default DCLAB_STORE, else training_records/store)")
     parser.add_argument("--drive", default=None, help="intake: the drive's mount point (default /Volumes/ADATA PRO)")
+    parser.add_argument("--stage", default=None, help="intake run: stage into this folder (on the Mac) instead of onto the drive")
     parser.add_argument("--yes", action="store_true", help="intake run: stage and run the store (without it, the plan only)")
     parser.add_argument("--out", default=None, help="export, bundle, collect, exam-questions, exam-answer, train-classifiers: where")
     parser.add_argument("--export", default=None, help="train-classifiers: the export folder")
     parser.add_argument("--points", default="", help="train-classifiers: only these points (comma-separated)")
     parser.add_argument("--max-rows", type=int, default=None, help="train-classifiers: at most N rows per split (a dry run)")
     parser.add_argument("--no-providers", action="store_true", help="export: leave the commercial models' rows out (the ablation)")
+    parser.add_argument("--no-open-weights", action="store_true", help="export: leave the open-weights models' rows (Qwen) out (the second ablation)")
     parser.add_argument("--questions", default=None, help="exam-answer: the questions file of the bundle")
     parser.add_argument("--answers", default=None, help="exam-score: the answers file")
     parser.add_argument("--version", default=None, help="exam-answer, exam-score: the version's name")
@@ -54,7 +56,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         drive = Path(args.drive) if args.drive else intake.DRIVE
         if args.action not in ("plan", "run"):
             parser.error("intake needs plan or run")
-        report = intake.plan(drive) if args.action == "plan" else intake.run(drive, yes=args.yes)
+        report = intake.plan(drive) if args.action == "plan" else intake.run(drive, yes=args.yes, stage_dir=Path(args.stage) if args.stage else None)
         doc = report if args.action == "plan" else report["plan"]
         if not doc.get("mounted"):
             print(doc.get("note"))
@@ -75,7 +77,7 @@ def main(argv: Optional[list[str]] = None) -> int:
 
         if not (args.types and args.out):
             parser.error("export needs --type and --out")
-        doc = export(args.types[0], Path(args.out), layout, providers=not args.no_providers, limit=args.limit)
+        doc = export(args.types[0], Path(args.out), layout, providers=not args.no_providers, limit=args.limit, open_weights=not args.no_open_weights)
         print(json.dumps({k: v for k, v in doc.items() if k != "files"}, indent=1, default=str)[:4000])
         return 0
     if args.command == "train-classifiers":

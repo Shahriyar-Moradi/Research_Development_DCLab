@@ -101,6 +101,33 @@ class ExportTests(Base):
             doc = E.export("m4_workflow_llm", self.root / "out", self.layout, providers=False, records=self.records)
         self.assertEqual(doc["dropped"], {"train: a commercial model's row (the ablation without providers)": 1})
 
+    def test_the_second_ablation_leaves_the_open_weights_rows_out_and_keeps_claudes(self):  # the owner, 2026-12-02
+        from dclab_rnd.training import inventory
+        qwen = chat(4, "a request a Qwen model answered for a test run", answerer="openrouter:qwen/qwen3.8-flash")
+        claude = chat(2, "a request a written person made for a test", answerer="claude:claude-sonnet-5-5")
+        write(self.layout.sets("m4_workflow_llm", "understand_problem", "v1"),
+              {"train": [chat(1, "forecast weekly sales for each store please"), claude, qwen], "dev": [chat(3, "a dev request of enough words")]})
+        passed_check_here(self, {"m4_workflow_llm/understand_problem": "train"})
+        with mock.patch("dclab_rnd.store.provider_outputs.may_train", return_value=True), \
+                mock.patch.object(inventory, "_qwen_status", return_value="closed 2026-12-02 by the owner"), \
+                mock.patch.object(E, "sampled", return_value=True):
+            every = E.export("m4_workflow_llm", self.root / "all", self.layout, records=self.records)
+            doc = E.export("m4_workflow_llm", self.root / "out", self.layout, records=self.records, open_weights=False)
+        self.assertIn("train/open_weights_model", every["by_source"])
+        self.assertEqual(doc["dropped"], {"train: an open-weights model's row (the ablation without open-weights models)": 1})
+        self.assertIn("train/commercial_model", doc["by_source"])
+        self.assertNotIn("train/open_weights_model", doc["by_source"])
+        self.assertFalse(doc["open_weights"])
+
+    def test_while_the_licence_check_is_open_a_qwen_row_never_leaves(self):
+        from dclab_rnd.training import inventory
+        write(self.layout.sets("m4_workflow_llm", "understand_problem", "v1"),
+              {"train": [chat(4, "a request a Qwen model answered for a test run", answerer="openrouter:qwen/qwen3.8-flash")]})
+        passed_check_here(self, {"m4_workflow_llm/understand_problem": "train"})
+        with mock.patch.object(inventory, "_qwen_status", return_value="open: read the licence first"):
+            doc = E.export("m4_workflow_llm", self.root / "out", self.layout, records=self.records)
+        self.assertEqual(doc["dropped"], {"train: rights (open_weights_model/restricted)": 1})
+
     def test_without_the_rights_review_a_providers_row_never_leaves(self):
         self._chat_set()
         from dclab_rnd.training import inventory
@@ -166,6 +193,9 @@ class GateAndRecipesTests(unittest.TestCase):
         groups = [i // 10 for i in range(200)]
         self.assertTrue(gate.keep_providers([1.0] * 200, [0.0] * 100 + [1.0] * 100, groups)["keep_providers"])
         self.assertFalse(gate.keep_providers([1.0, 0.0] * 100, [0.0, 1.0] * 100, groups)["keep_providers"])
+        self.assertTrue(gate.keep_open_weights([1.0] * 200, [0.0] * 100 + [1.0] * 100, groups)["keep_open_weights"])
+        self.assertFalse(gate.keep_open_weights([1.0, 0.0] * 100, [0.0, 1.0] * 100, groups)["keep_open_weights"])
+        self.assertTrue(gate.pinned())  # a second ablation, the same pinned rule: the thresholds did not change
 
     def test_every_recipe_has_a_gate_section_a_machine_and_a_stable_hash(self):
         for r in recipes.RECIPES:
@@ -189,12 +219,34 @@ class BundleTests(Base):
         for name in ("RUNBOOK.md", "requirements-train.txt", "scripts/run_mlx.py", "scripts/eval_llm.sh", "recipes/workflow_llm.json",
                      "gate/training_gate_v1.json", "data/m4_workflow_llm/train.jsonl", "data/m4_workflow_llm__no_providers/MANIFEST.json"):
             self.assertIn(name, doc["files"])
+        self.assertNotIn("data/m4_workflow_llm__no_open_weights/MANIFEST.json", doc["files"])  # no Qwen rows here: no third set
         compile((out / "scripts" / "run_mlx.py").read_text(), "run_mlx.py", "exec")  # the scripts the M1 Max runs parse
         compile((out / "scripts" / "train_routing_gliner.py").read_text(), "g.py", "exec")
         (out / "data" / "m4_workflow_llm" / "train.jsonl").write_text("changed\n")
         self.assertEqual(bundle.verify(out)["differ"], ["data/m4_workflow_llm/train.jsonl"])
         with self.assertRaises(FileExistsError):
             bundle.build(out, layout=self.layout, records=self.records, with_repo=False)
+
+    def test_a_model_whose_data_holds_qwen_rows_gets_a_third_set_without_them(self):
+        from dclab_rnd.training import inventory
+        write(self.layout.sets("m4_workflow_llm", "understand_problem", "v1"),
+              {"train": [chat(1, "forecast weekly sales for each store"), chat(4, "a request a Qwen model answered", answerer="openrouter:qwen/qwen3.8-flash")]})
+        passed_check_here(self, {"m4_workflow_llm/understand_problem": "train"})
+        with mock.patch.object(bundle, "LLM_TYPES", ("m4_workflow_llm",)), mock.patch.object(sit, "write_questions", return_value={"items": 0}), \
+                mock.patch.object(inventory, "_qwen_status", return_value="closed 2026-12-02 by the owner"), \
+                mock.patch.object(E, "sampled", return_value=True):
+            doc = bundle.build(self.root / "bundle", layout=self.layout, records=self.records, decisions=self.root / "none",
+                               gliner=self.root / "none", with_repo=False)
+        self.assertIn("data/m4_workflow_llm__no_open_weights/train.jsonl", doc["files"])
+        man = json.loads((self.root / "bundle" / "data" / "m4_workflow_llm__no_open_weights" / "MANIFEST.json").read_text())
+        self.assertFalse(man["open_weights"])
+        self.assertNotIn("train/open_weights_model", man["by_source"])
+
+    def test_the_m1_max_script_picks_the_ablations_folder_and_refuses_both_at_once(self):
+        src = bundle.RUN_MLX
+        self.assertIn('"__no_open_weights" if no_open', src)
+        self.assertIn("one ablation a run", src)
+        compile(src, "run_mlx.py", "exec")
 
     def test_collect_brings_records_and_exchanges_home_but_not_the_weights(self):
         run = self.root / "bundle" / "runs" / "workflow_llm" / "20261201T000000Z"

@@ -2,7 +2,8 @@
 
 One folder, self-contained, written by this Mac (default ``/Volumes/ADATA PRO/dclab_training_bundle/round1``):
 
-- ``data/<model>/`` and ``data/<model>__no_providers/``: each language model's export (``export.py``: train.jsonl,
+- ``data/<model>/``, ``data/<model>__no_providers/`` and, for a model whose data holds an open-weights model's rows
+  (Qwen), ``data/<model>__no_open_weights/``: each language model's export (``export.py``: train.jsonl,
   valid.jsonl, their meta files and MANIFEST.json); ``data/decision_llm/``: the lake's decision export
   (``python -m dclab_rnd.lake export --target decisions``); ``data/routing_gliner/``: Home's routing decisions in GLiNER2's
   format (``python -m dclab_rnd.lake answers-export``);
@@ -13,7 +14,7 @@ One folder, self-contained, written by this Mac (default ``/Volumes/ADATA PRO/dc
 - ``requirements-train.txt``, ``scripts/`` (setup, train, serve, evaluate) and ``RUNBOOK.md``;
 - ``MANIFEST.json``: every file's size and SHA-256. ``verify`` reads every file back and compares.
 
-Every training run on the M1 Max writes ``runs/<recipe>[__no_providers]/<stamp>/`` there: ``run.json`` (the recipe and
+Every training run on the M1 Max writes ``runs/<recipe>[__no_providers|__no_open_weights]/<stamp>/`` there: ``run.json`` (the recipe and
 its hash, the base and its revision, the data's manifest hash, the settings, the hardware, the wall time, the loss curve),
 ``train.log``, the adapter (never overwritten), and its evaluation (exam answers; the exam exchanges whole, with their
 thinking, in the run's ``exam_vault/``). ``collect`` copies ``runs/`` back to ``evidence/campaigns/training_v1/runs/``
@@ -114,8 +115,8 @@ lock_path.write_text(json.dumps(lock, indent=1) + "\n")
 '''
 
 TRAIN_MLX = r"""#!/usr/bin/env bash
-# Training Round 1: one MLX LoRA run.  scripts/train_mlx.sh RECIPE [--no-providers] [--smoke] [--base REPO]
-# Writes runs/<recipe>[__no_providers]/<stamp>/ (run.json, train.log, adapter/); never overwrites an earlier run.
+# Training Round 1: one MLX LoRA run.  scripts/train_mlx.sh RECIPE [--no-providers | --no-open-weights] [--smoke] [--base REPO]
+# Writes runs/<recipe>[__no_providers|__no_open_weights]/<stamp>/ (run.json, train.log, adapter/); never overwrites an earlier run.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 PY="${PY:-$HERE/.venv-train/bin/python}"
@@ -129,13 +130,18 @@ from pathlib import Path
 
 here, recipe_name, *flags = Path(sys.argv[1]), sys.argv[2], *sys.argv[3:]
 recipe = json.loads((here / "recipes" / f"{recipe_name}.json").read_text())
-no_providers, smoke = "--no-providers" in flags, "--smoke" in flags
+no_providers, no_open, smoke = "--no-providers" in flags, "--no-open-weights" in flags, "--smoke" in flags
+if no_providers and no_open:
+    sys.exit("one ablation a run: --no-providers or --no-open-weights")
+suffix = "__no_providers" if no_providers else "__no_open_weights" if no_open else ""
 base_repo = flags[flags.index("--base") + 1] if "--base" in flags else recipe["base"]["repo"]
 lock = json.loads((here / "bases.lock.json").read_text()) if (here / "bases.lock.json").exists() else {}
 if not smoke and base_repo not in lock:
     sys.exit(f"{base_repo} is not in bases.lock.json: run scripts/setup_m1max.sh (a real run needs a locked revision and a read licence)")
 data_name = {"decision_llm": "decision_llm", "workflow_llm": "m4_workflow_llm", "solver_llm": "m5_solver_llm"}[recipe_name]
-data = here / "data" / (data_name + ("__no_providers" if no_providers and data_name != "decision_llm" else ""))
+data = here / "data" / (data_name + (suffix if data_name != "decision_llm" else ""))
+if not data.is_dir():
+    sys.exit(f"{data.relative_to(here)} is not in this bundle (no open-weights rows in this model's data?)")
 s = dict(recipe["settings"])
 rows = sum(1 for _ in open(data / "train.jsonl", encoding="utf-8"))
 # mlx-lm counts iters in micro-batches (an optimizer step every grad_accumulation of them): one epoch is rows / batch_size iters
@@ -143,7 +149,7 @@ iters = int(s.get("iters") or math.ceil(rows * float(s.get("epochs", 1)) / int(s
 if smoke:
     iters, s["max_seq_length"] = 20, min(int(s["max_seq_length"]), 2048)
 stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-out = here / "runs" / (recipe_name + ("__no_providers" if no_providers else "")) / stamp
+out = here / "runs" / (recipe_name + suffix) / stamp
 out.mkdir(parents=True, exist_ok=False)
 config = {"model": lock.get(base_repo, {}).get("path", base_repo), "train": True, "data": str(data), "adapter_path": str(out / "adapter"),
           "fine_tune_type": "lora", "num_layers": int(s["lora_layers"]), "batch_size": int(s["batch_size"]), "iters": iters,
@@ -185,7 +191,7 @@ import yaml
 manifest = json.loads((data / "MANIFEST.json").read_text())
 record = {"round": "round1", "recipe": recipe_name, "recipe_hash": recipe["hash"], "base": base_repo,
           "base_revision": lock.get(base_repo, {}).get("revision"), "fallback_used": base_repo != recipe["base"]["repo"],
-          "providers": not no_providers, "smoke": smoke, "data": str(data.relative_to(here)),
+          "providers": not no_providers, "open_weights": not no_open, "smoke": smoke, "data": str(data.relative_to(here)),
           "data_manifest_sha256": __import__("hashlib").sha256((data / "MANIFEST.json").read_bytes()).hexdigest(),
           "train_rows": rows, "config": config, "machine": {"platform": platform.platform(), "memory_bytes": int(subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True, text=True).stdout or 0),
           "chip": subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip()},
@@ -209,7 +215,7 @@ if any(v != v or v in (float("inf"),) for _, v in record["train_loss"] + record[
     code = code or 3
 record["peak_memory_gb"] = round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1e9, 2)  # bytes on macOS
 (out / "run.json").write_text(json.dumps(record, indent=1) + "\n")
-print(json.dumps({k: record[k] for k in ("recipe", "providers", "exit_code", "wall_seconds", "peak_memory_gb")}), str(out))
+print(json.dumps({k: record[k] for k in ("recipe", "providers", "open_weights", "exit_code", "wall_seconds", "peak_memory_gb")}), str(out))
 sys.exit(code)
 '''
 
@@ -310,7 +316,9 @@ students sit the fresh sealed sets (each candidate its own seed block, generated
    installs `requirements-train.txt`, downloads the bases at a locked revision and checks their licences).
 2. A smoke run of each (minutes): `bash scripts/train_mlx.sh decision_llm --smoke`, then `workflow_llm --smoke`,
    `solver_llm --smoke`, and `bash scripts/train_routing_gliner.sh --smoke`.
-3. The real runs, in this order (each also with `--no-providers`, except decision_llm, whose rows code made):
+3. The real runs, in this order (each also with `--no-providers`, except decision_llm, whose rows code made; and
+   `workflow_llm` a third time with `--no-open-weights`, when `data/m4_workflow_llm__no_open_weights/` exists: about
+   9,800 of its rows were written by Qwen, a weaker teacher, so round 1 measures whether they help or hurt):
    - `bash scripts/train_routing_gliner.sh` (2 to 6 hours: gliner2 2.1.0 trains on the CPU, it has no Apple GPU path)
    - `bash scripts/train_mlx.sh decision_llm` (4 to 8 hours)
    - `bash scripts/train_mlx.sh workflow_llm` (8 to 14 hours)
@@ -358,8 +366,12 @@ def build(out: Path = DEFAULT_OUT, *, limit: Optional[int] = None, layout: Any =
     out.mkdir(parents=True, exist_ok=True)
     made: dict[str, Any] = {"round": recipes.ROUND, "made": _now(), "limit": limit, "parts": {}}
     for mt in LLM_TYPES:
-        made["parts"][mt] = {"with": export(mt, out / "data" / mt, layout, providers=True, records=records, limit=limit).get("examples"),
+        with_all = export(mt, out / "data" / mt, layout, providers=True, records=records, limit=limit)
+        made["parts"][mt] = {"with": with_all.get("examples"),
                              "without": export(mt, out / "data" / f"{mt}__no_providers", layout, providers=False, records=records, limit=limit).get("examples")}
+        if any(k.endswith("/open_weights_model") for k in with_all.get("by_source") or {}):
+            made["parts"][mt]["without_open_weights"] = export(mt, out / "data" / f"{mt}__no_open_weights", layout, providers=True,
+                                                               records=records, limit=limit, open_weights=False).get("examples")
         made["parts"][f"exam:{mt}"] = sit.write_questions(mt, out / "exams" / f"{mt}.questions.jsonl", layout)
     if decisions.is_dir():
         (out / "data" / "decision_llm").mkdir(parents=True, exist_ok=True)

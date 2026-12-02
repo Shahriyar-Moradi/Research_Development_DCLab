@@ -1,0 +1,132 @@
+{
+ "package": "training-round1-intake",
+ "title": "Training Round 1: all data back from the ADATA drive onto the Mac, the intake staged on the Mac, the Qwen licence closed and a second ablation without Qwen's rows (2026-12-02)",
+ "date": "2026-12-02",
+ "request": "The owner (2026-12-02): bring back the training data from the ADATA drive and do all preprocessing; make sure it copies and never deletes from the drive; then 'i want to bring back the all data releted to my dclab data from adata drive into my mac and save only of them in the case of backup'; 'copy packed into the mac and unpack here is most efficient'; 'i checked the liecence there is no problem we can experiment with them' (Qwen); then add the comparison without Qwen's rows.",
+ "spec": "docs/guides/TRAINING_RUNBOOK.md and training-round1.json (T2 intake, T3 check, T6 bundle)",
+ "plan": [
+  "stop the intake that staged onto the exFAT drive (4.5 h for about half of 20 GB)",
+  "restore every DCLab record from the drive to the Mac, each tar's SHA-256 and every snapshot's MANIFEST checked, never overwriting a Mac file",
+  "intake run --stage on the Mac: store, lake, datasets, exams, the training check",
+  "record the owner's Qwen licence decision; re-run the check",
+  "export --no-open-weights and a third m4 set in the bundle"
+ ],
+ "decisions": [
+  {
+   "decision": "Unpack onto the Mac's disk, not the drive",
+   "why": "exFAT with 128 KB clusters writes many small files slowly: the drive took 4.5 h for about 10 GB of staging; the Mac took about 40 minutes for 124 GB (about 40 MB/s average, limited by reading the drive)"
+  },
+  {
+   "decision": "Older backups (store 11-03, agent_runs/research 11-03, database 10-16, the DCLab/ copy, the 10-22 zips) go to training_records/restored_from_adata/, not over today's files",
+   "why": "restoring them in place would mix old files into newer ones"
+  },
+  {
+   "decision": "A Mac file is never overwritten; a difference is named in the report",
+   "why": "the Mac copy is normally newer; exceptions are decided one by one"
+  },
+  {
+   "decision": "Docker's disk and the unused Ollama models stay on the drive",
+   "why": "not data; Docker's disk would replace the current one"
+  },
+  {
+   "decision": "The ablation without open-weights rows reuses the pinned ablation rule; THRESHOLDS unchanged",
+   "why": "a new threshold after the gate was pinned would change its fingerprint; the same whole-interval rule applies to any teacher's rows"
+  }
+ ],
+ "change": "scripts/restore_from_adata.py (new); dclab_rnd/training/intake.py and __main__.py (--stage); dclab_rnd/store/owner_decisions.json (openrouter_qwen.licence_check closed by the owner); dclab_rnd/training/export.py, __main__.py, bundle.py, gate.py, recipes.py (--no-open-weights, data/<model>__no_open_weights, keep_open_weights); tests/test_training_intake.py, test_training_round1.py, test_training_check.py; training_records/RESTORE_INDEX.md",
+ "findings": [
+  {
+   "verdict": "confirmed",
+   "id": "TI-1",
+   "source": "measurement",
+   "severity": "gap",
+   "defect": "The intake could only stage onto the drive, where small files are written very slowly",
+   "scenario": "make training-intake ARGS='run --yes' on 2026-12-02: after 4 h 33 min about 21 GB of the drive's space was used and staging was not finished",
+   "cause": "stage = drive / STAGE_NAME was fixed; exFAT allocates 128 KB a file",
+   "fix": "intake run --stage DIR stages into a folder on the Mac; the room check reads that folder's disk",
+   "test": "test_a_stage_folder_on_the_mac_takes_the_files_and_the_drive_gets_nothing",
+   "impact": "the whole intake then ran in about 3 hours"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "TI-2",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "Restoring tars oldest first with 'never overwrite' kept an older tar's copy and the intake's stand-in scripted marks",
+   "scenario": "agent_runs_old_records_20261102.tar restored before live_tests_20261021-20261119.tar: 2 files kept the 11-02 version; 216 scripted.json files kept the intake's {'mirrored_from': ...} marks written that morning",
+   "cause": "the no-overwrite rule cannot tell a Mac file this restore wrote, or a stand-in, from a real newer file",
+   "fix": "each difference sorted by cause (stand-in mark, older tar's copy, other); the 218 replaced by the drive's version and checked by hash; none was a real newer Mac file",
+   "test": "the restore report's fixups section (training_records/RESTORE_FROM_ADATA_20261202.json)",
+   "impact": "the written people keep their original scripted marks"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "TI-3",
+   "source": "owner",
+   "severity": "gap",
+   "defect": "No way to measure what Qwen's rows add: --no-providers leaves out only commercial models",
+   "scenario": "after the licence was closed, 7,026 of m4's 11,510 kept train rows were written by Qwen; both versions round 1 trained would contain them",
+   "cause": "the ablation tested source_class == commercial_model only",
+   "fix": "export --no-open-weights, data/<model>__no_open_weights in the bundle when the data has such rows, run_mlx.py --no-open-weights, gate.keep_open_weights",
+   "test": "test_the_second_ablation_leaves_the_open_weights_rows_out_and_keeps_claudes",
+   "impact": "round 1 can show whether a weaker teacher's rows help or hurt"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "TI-4",
+   "source": "measurement",
+   "severity": "flaky",
+   "defect": "A test read the real owner_decisions.json and expected Qwen rows to be restricted",
+   "scenario": "after the owner closed the licence check, test_each_kind_of_row_gets_its_class failed: ('open_weights_model', 'train') != ('open_weights_model', 'restricted')",
+   "cause": "the test depended on a decision file the owner changes",
+   "fix": "the open and closed cases are each set with a mock; the real file's state is asserted as the owner's decision",
+   "test": "test_each_kind_of_row_gets_its_class",
+   "impact": "a later decision no longer breaks the test silently"
+  }
+ ],
+ "measurements": [
+  {
+   "name": "restore from the drive",
+   "gate": "every tar's SHA-256 equals its verify.json and every snapshot equals its MANIFEST",
+   "fixed_before_run": true,
+   "result": "54 jobs, 1,173,257 files, 123.8 GB; every tar's hash matched; 4 differences, all .DS_Store; the drive's 120 files unchanged in size and date",
+   "verdict": "pass",
+   "cost_eur": 0.0,
+   "limits": [
+    ".DS_Store files are rewritten by Finder"
+   ]
+  },
+  {
+   "name": "training check after the intake",
+   "gate": "PASSED with no set blocked",
+   "fixed_before_run": true,
+   "result": "PASSED, 260 sets, 4,529 exam rows guarded; m4 trainable 8,605 with the licence open, 15,631 after the owner closed it",
+   "verdict": "pass",
+   "cost_eur": 0.0,
+   "limits": []
+  },
+  {
+   "name": "m4 export with and without Qwen's rows",
+   "gate": "the ablation leaves out every open-weights row and nothing else",
+   "fixed_before_run": true,
+   "result": "train examples 20,770 → 11,654; open_weights rows 7,026 train and 2,741 dev left out; commercial 4,083 and first-party 401 unchanged",
+   "verdict": "pass",
+   "cost_eur": 0.0,
+   "limits": [
+    "the dev split also changes, so validation losses of the two versions are not comparable: the frozen exam is"
+   ]
+  }
+ ],
+ "outcome": "All DCLab data is on the Mac with the drive as backup; the intake, the check and both ablations are ready for the bundle.",
+ "lessons": [
+  "Stage many small files on an internal disk, never on exFAT.",
+  "A 'never overwrite' restore must still order its own sources: newest last, and stand-ins replaced by originals.",
+  "A test must not read a decision file the owner can change.",
+  "In zsh, never name a shell variable 'path': it is PATH."
+ ],
+ "risks": [
+  "About 61% of m4's training rows were written by Qwen and only 401 by DCLab itself.",
+  "The full store run takes 3 to 4 hours."
+ ],
+ "commits": []
+}
