@@ -1,31 +1,36 @@
 {
  "name": "DCLab training lake",
  "version": "v1",
- "builder_commit": "8a370cb4",
- "workspaces_read": 1,
+ "builder_commit": "c19244ab",
+ "workspaces_read": 2,
  "workspaces_skipped": [
+  "no sets built (make datasets writes what its consent allows)",
+  "no sets built (make datasets writes what its consent allows)",
   "no sets built (make datasets writes what its consent allows)",
   "no sets built (make datasets writes what its consent allows)",
   "no sets built (make datasets writes what its consent allows)",
   "no sets built (make datasets writes what its consent allows)"
  ],
- "inputs": 4957,
+ "inputs": 4988,
  "silver_only": {
   "conversations/problem_understanding": 4,
-  "episodes/turns": 101,
-  "model_calls/kept": 130,
+  "episodes/turns": 114,
+  "model_calls/kept": 142,
   "preferences/corrections": 1,
-  "team_walks/boards": 2,
-  "trajectories/agent_runs": 178,
+  "problem_maps/brief_to_map": 1,
+  "routes/sub_problem_to_approach": 1,
+  "team_walks/boards": 4,
+  "trajectories/agent_runs": 217,
   "workflows/problem_to_pipeline": 4
  },
  "reasoning": {
-  "no reasoning for this family yet": 7412,
+  "no reasoning for this family yet": 8200,
   "reasoning kept": 15988,
   "reasoning not grounded": 162
  },
  "other_answers": {
-  "gliner2.5-decide: attached": 63136,
+  "dclab-rules: attached": 32112,
+  "gliner2.5-decide: attached": 70839,
   "claude: kept without the fingerprint of its question (not attached)": 1838
  },
  "dropped_by_source": {
@@ -45,7 +50,7 @@
    "an evaluation-only answer from a sealed partition (kept in bronze, left out of gold)": 1
   },
   "workspace:agent_runs/decisions/agent.tool_choice": {
-   "no usable label": 321
+   "no usable label": 381
   },
   "workspace:agent_runs/decisions/column.category_code": {
    "no usable label": 11
@@ -63,13 +68,13 @@
    "no usable label": 5
   },
   "workspace:agent_runs/decisions/data.cases_table": {
-   "no usable label": 12
+   "no usable label": 14
   },
   "workspace:agent_runs/decisions/data.cleaning_keep": {
-   "no usable label": 52
+   "no usable label": 73
   },
   "workspace:agent_runs/decisions/data.cleaning_step": {
-   "no usable label": 250
+   "no usable label": 325
   },
   "workspace:agent_runs/decisions/data.fit_verdict": {
    "no usable label": 4
@@ -78,7 +83,7 @@
    "no usable label": 4
   },
   "workspace:agent_runs/decisions/data.structure_format": {
-   "no usable label": 12
+   "no usable label": 14
   },
   "workspace:agent_runs/decisions/data.synthetic_shape": {
    "no usable label": 5
@@ -96,7 +101,7 @@
    "no usable label": 1
   },
   "workspace:agent_runs/decisions/map.size": {
-   "no usable label": 1
+   "no usable label": 2
   },
   "workspace:agent_runs/decisions/metric.primary": {
    "no usable label": 4
@@ -150,7 +155,7 @@
    "no usable label": 1
   },
   "workspace:agent_runs/decisions/solution.route": {
-   "no usable label": 1
+   "no usable label": 2
   },
   "workspace:agent_runs/decisions/split.folds": {
    "no usable label": 4
@@ -165,7 +170,7 @@
    "no usable label": 5
   },
   "workspace:agent_runs/decisions/team.next_node": {
-   "no usable label": 3
+   "no usable label": 7
   },
   "workspace:agent_runs/decisions/threshold.operating_point": {
    "no usable label": 2
@@ -186,22 +191,67 @@
    "no usable label": 9
   },
   "workspace:agent_runs/decisions/workflow.stop": {
-   "no usable label": 86
+   "no usable label": 101
   },
   "workspace:agent_runs/decisions/workflow.template": {
    "no usable label": 9
   },
   "workspace:agent_runs/episodes/turns": {
-   "episodes: no mapping yet": 101
+   "episodes: no mapping yet": 114
   },
   "workspace:agent_runs/model_calls/kept": {
-   "model_calls: no mapping yet": 130
+   "model_calls: no mapping yet": 142
   },
   "workspace:agent_runs/outcomes/outcome_labels": {
    "no usable label": 215
   },
   "workspace:agent_runs/preferences/corrections": {
    "preferences: no mapping yet": 1
+  },
+  "workspace:agent_runs/problem_maps/brief_to_map": {
+   "problem_maps: no mapping yet": 1
+  },
+  "workspace:agent_runs/routes/sub_problem_to_approach": {
+   "routes: no mapping yet": 1
+  },
+  "workspace:workspace/decisions/column.group": {
+   "no usable label": 9
+  },
+  "workspace:workspace/decisions/column.is_identifier": {
+   "no usable label": 12753
+  },
+  "workspace:workspace/decisions/column.semantic_role": {
+   "no usable label": 12743
+  },
+  "workspace:workspace/decisions/column.time": {
+   "no usable label": 188
+  },
+  "workspace:workspace/decisions/feature.leakage_suspect": {
+   "no usable label": 12753
+  },
+  "workspace:workspace/decisions/modifier.groups": {
+   "no usable label": 545
+  },
+  "workspace:workspace/decisions/modifier.noisy_labels": {
+   "no usable label": 545
+  },
+  "workspace:workspace/decisions/modifier.rare_positives": {
+   "no usable label": 545
+  },
+  "workspace:workspace/decisions/modifier.review_capacity": {
+   "no usable label": 545
+  },
+  "workspace:workspace/decisions/modifier.time_order": {
+   "no usable label": 545
+  },
+  "workspace:workspace/decisions/target.column": {
+   "no usable label": 545
+  },
+  "workspace:workspace/decisions/task.framing": {
+   "no usable label": 545
+  },
+  "workspace:workspace/failures/benchmark_candidates": {
+   "built for 'improve', not train": 1
   }
  },
  "sets": [
@@ -267,11 +317,11 @@
    },
    "groups": 1105,
    "dropped": {
-    "an ignored column (its role is not said)": 57,
     "a solve not verified": 70,
     "dev decision of a table an evaluation reads": 1999,
     "train decision of a table an evaluation reads": 6604,
     "no usable label": 144238,
+    "an ignored column (its role is not said)": 57,
     "personal data": 3,
     "train row identical to an evaluation row": 6339,
     "dev row identical to an evaluation row": 1067,
@@ -528,10 +578,10 @@
    },
    "groups": 4,
    "dropped": {
+    "no usable label": 144239,
     "a solve not verified": 70,
     "dev decision of a table an evaluation reads": 1999,
     "train decision of a table an evaluation reads": 6604,
-    "no usable label": 144239,
     "train row identical to an evaluation row": 188,
     "dev row identical to an evaluation row": 35,
     "duplicate": 33
@@ -689,10 +739,10 @@
    },
    "groups": 322,
    "dropped": {
+    "no usable label": 144241,
     "a solve not verified": 70,
     "dev decision of a table an evaluation reads": 1999,
     "train decision of a table an evaluation reads": 6604,
-    "no usable label": 144241,
     "train row identical to an evaluation row": 1370,
     "dev row identical to an evaluation row": 473,
     "duplicate": 443
@@ -792,19 +842,20 @@
   {
    "name": "solver/agent_step",
    "written": true,
-   "rows": 73,
+   "rows": 74,
    "by_split": {
     "dev": 1,
+    "sealed": 1,
     "eval_only": 72
    },
    "by_origin": {
-    "rule_prod": 1,
+    "rule_prod": 2,
     "teacher_claude": 72
    },
    "by_family": {
-    "agent_step": 73
+    "agent_step": 74
    },
-   "groups": 10,
+   "groups": 11,
    "dropped": {
     "duplicate": 10
    }
@@ -836,17 +887,17 @@
   {
    "name": "solver/engineering",
    "written": true,
-   "rows": 6962,
+   "rows": 7748,
    "by_split": {
-    "eval_only": 6962
+    "eval_only": 7748
    },
    "by_origin": {
-    "dev_record": 6962
+    "dev_record": 7748
    },
    "by_family": {
-    "engineering": 6962
+    "engineering": 7748
    },
-   "groups": 661,
+   "groups": 720,
    "dropped": {
     "personal data": 29
    }
@@ -994,19 +1045,20 @@
   {
    "name": "solver/understand_problem",
    "written": true,
-   "rows": 4,
+   "rows": 5,
    "by_split": {
     "eval_only": 3,
-    "dev": 1
+    "dev": 1,
+    "sealed": 1
    },
    "by_origin": {
     "teacher_claude": 3,
-    "rule_prod": 1
+    "rule_prod": 2
    },
    "by_family": {
-    "understand_problem": 4
+    "understand_problem": 5
    },
-   "groups": 4,
+   "groups": 5,
    "dropped": {
     "an evaluation-only answer from a sealed partition (kept in bronze, left out of gold)": 1
    }

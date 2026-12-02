@@ -28,62 +28,62 @@
  },
  "costs": {
   "by_model_type": {
-   "m4_workflow_llm": 289.477818
+   "m4_workflow_llm": 290.573892
   },
   "by_purpose": {
    "ai_first": 18.410303,
-   "brief_checker": 0.039497,
-   "campaign": 1.860314,
-   "campaign_review": 15.58282,
-   "case_agent": 72.621126,
-   "case_specialist": 0.046602,
-   "conversation_reader": 18.399315,
-   "critic": 0.133333,
-   "data_investigator": 0.238989,
-   "data_need": 1.85509,
-   "debate_judge": 0.05394,
-   "decision_answer": 7.663591,
-   "decision_labeler": 19.026152,
-   "decomposer": 5.258562,
-   "embedding": 0.005575,
-   "evidence_answer": 0.219594,
-   "exam_judge": 27.925031,
-   "exam_person": 1.265957,
-   "exam_plain": 21.694813,
-   "feature_engineer": 0.205022,
-   "home_agent": 53.439152,
-   "home_business": 0.14326,
-   "home_intent": 11.746031,
+   "brief_checker": 0.055562,
+   "campaign": 2.572746,
+   "campaign_review": 18.699384,
+   "case_agent": 107.735703,
+   "case_specialist": 0.06304,
+   "conversation_reader": 22.097886,
+   "critic": 0.197622,
+   "data_investigator": 0.305694,
+   "data_need": 2.226108,
+   "debate_judge": 0.064728,
+   "decision_answer": 9.098489,
+   "decision_labeler": 22.333454,
+   "decomposer": 6.310102,
+   "embedding": 0.00669,
+   "evidence_answer": 0.323126,
+   "exam_judge": 41.91366,
+   "exam_person": 1.906572,
+   "exam_plain": 32.55817,
+   "feature_engineer": 0.286626,
+   "home_agent": 76.925725,
+   "home_business": 0.195142,
+   "home_intent": 17.5985,
    "home_orchestrator": 0.444515,
-   "home_query": 0.349626,
-   "home_understand": 7.244782,
-   "intern": 49.389638,
-   "journey_checker": 3.460992,
-   "journey_writer": 11.615885,
-   "leakage_review": 1.051574,
-   "map_reviewer": 3.023392,
-   "metric_question": 0.65809,
+   "home_query": 0.498234,
+   "home_understand": 10.860689,
+   "intern": 61.263368,
+   "journey_checker": 4.614656,
+   "journey_writer": 15.926637,
+   "leakage_review": 1.170542,
+   "map_reviewer": 3.627948,
+   "metric_question": 0.789708,
    "no_data_architect": 0.006636,
    "notebook_cell": 0.309135,
    "parse_pattern": 0.002914,
-   "problem_analyst": 0.359004,
-   "project_answer": 0.17566,
+   "problem_analyst": 0.43688,
+   "project_answer": 0.181684,
    "reasoning_teacher": 0.00776,
-   "reflector": 0.119072,
-   "reporter": 0.420044,
-   "route_check": 0.004994,
-   "routing_labeler": 2.816268,
-   "solution_challenger": 0.3232,
-   "solution_planner": 4.983113,
-   "solution_router": 1.96193,
-   "stage_notes": 5.793755,
-   "store_curator": 1.0227,
-   "synthetic_schema": 0.630311,
+   "reflector": 0.153044,
+   "reporter": 0.582748,
+   "route_check": 0.007115,
+   "routing_labeler": 4.224402,
+   "solution_challenger": 0.387491,
+   "solution_planner": 6.036242,
+   "solution_router": 2.354316,
+   "stage_notes": 6.228281,
+   "store_curator": 1.22724,
+   "synthetic_schema": 0.701523,
    "task_decomposer": 0.034847,
-   "understanding_critic": 8.507436,
+   "understanding_critic": 10.209779,
    "workspace_chat": 0.02462
   },
-  "total_eur": 382.575962
+  "total_eur": 514.197986
  },
  "coverage": {
   "gaps": [
@@ -1486,10 +1486,10 @@
  },
  "kinds": {
   "actions": {
-   "bytes": 49893392,
-   "entries": 3828,
-   "last": "2026-11-30T21:40:06+00:00",
-   "sources": 3027,
+   "bytes": 55261159,
+   "entries": 3863,
+   "last": "2026-12-02T15:25:36+00:00",
+   "sources": 3034,
    "what": "agent steps and tool calls",
    "workspaces": [
     "dev",
@@ -1627,6 +1627,7 @@
     "e2e__2026-11-24__174948_product_e2e",
     "e2e__2026-11-24__221842_product_e2e",
     "e2e__2026-11-30__091230_product_e2e",
+    "e2e__2026-12-01__045337_product_e2e",
     "journey_plays__homework_v1__jh-anomaly-000__s0__workspace",
     "journey_plays__homework_v1__jh-anomaly-001__s0__workspace",
     "journey_plays__homework_v1__jh-anomaly-002__s0__workspace",
@@ -4036,7 +4037,10 @@
     "live_tests__2026-11-24-home-eval__dev-154516__model__d-v1",
     "live_tests__2026-11-24-home-eval__dev-190306__model__d-v1",
     "live_tests__2026-11-30-home-eval__dev-053822__model__d-v1",
+    "live_tests__2026-12-01-home-eval__dev-011829__model__d-v1",
+    "live_tests__2026-12-02-home-eval__dev-093613__model__d-v1",
     "live_tests__20261130t054642z-home-intelligence-dev",
+    "live_tests__20261202-home-ollama-ui__workspace",
     "live_tests__adaptive_studio_live_20261113_r2",
     "live_tests__adaptive_studio_live_20261113_r3",
     "live_tests__adaptive_studio_live_20261113_r4",
@@ -4140,20 +4144,20 @@
    ]
   },
   "agents": {
-   "bytes": 2329168442,
-   "entries": 3677,
-   "last": "2026-11-30T22:39:07+00:00",
-   "sources": 3153,
+   "bytes": 2344998948,
+   "entries": 3691,
+   "last": "2026-12-02T14:30:47+00:00",
+   "sources": 3162,
    "what": "other agents' sessions: Claude Code (the main checkout and its worktrees), testers'",
    "workspaces": [
     "rnd"
    ]
   },
   "audit": {
-   "bytes": 4230578,
-   "entries": 751,
-   "last": "2026-11-30T21:40:09+00:00",
-   "sources": 424,
+   "bytes": 4307571,
+   "entries": 758,
+   "last": "2026-12-02T15:06:03+00:00",
+   "sources": 425,
    "what": "the audit trail",
    "workspaces": [
     "dev",
@@ -4282,6 +4286,7 @@
     "e2e__2026-11-24__174948_product_e2e",
     "e2e__2026-11-24__221842_product_e2e",
     "e2e__2026-11-30__091230_product_e2e",
+    "e2e__2026-12-01__045337_product_e2e",
     "live_tests__2026-10-16_phase3__workspace",
     "live_tests__2026-10-16_phase3__workspace__twin__runs__20261016-100832-215130__ai_first",
     "live_tests__2026-10-16_phase3__workspace__twin__runs__20261016-100832-215130__workflow",
@@ -4581,10 +4586,10 @@
    ]
   },
   "conversations": {
-   "bytes": 486815953,
-   "entries": 10181,
-   "last": "2026-11-30T21:48:20+00:00",
-   "sources": 9980,
+   "bytes": 488605643,
+   "entries": 10208,
+   "last": "2026-12-02T15:09:25+00:00",
+   "sources": 10001,
    "what": "Home, the intern, the workspace chat, the twin, MCP",
    "workspaces": [
     "dev",
@@ -4709,6 +4714,7 @@
     "e2e__2026-11-24__174948_product_e2e",
     "e2e__2026-11-24__221842_product_e2e",
     "e2e__2026-11-30__091230_product_e2e",
+    "e2e__2026-12-01__045337_product_e2e",
     "journey_plays__homework_v1__jh-anomaly-000__s0__workspace",
     "journey_plays__homework_v1__jh-anomaly-001__s0__workspace",
     "journey_plays__homework_v1__jh-anomaly-002__s0__workspace",
@@ -7796,6 +7802,9 @@
     "live_tests__2026-11-24-home-eval__dev-154516__model__d-v1",
     "live_tests__2026-11-24-home-eval__dev-190306__model__d-v1",
     "live_tests__2026-11-30-home-eval__dev-053822__model__d-v1",
+    "live_tests__2026-12-01-home-eval__dev-011829__model__d-v1",
+    "live_tests__2026-12-02-home-eval__dev-093613__model__d-v1",
+    "live_tests__20261202-home-ollama-ui__workspace",
     "real_problems__2026-10-18_fraud__workspace",
     "real_problems__2026-10-18_hyperack__workspace",
     "real_problems__2026-10-18_telco__workspace",
@@ -7871,20 +7880,20 @@
    ]
   },
   "curation": {
-   "bytes": 1475108696,
-   "entries": 110,
-   "last": "2026-11-30T23:22:31+00:00",
-   "sources": 110,
+   "bytes": 1496087670,
+   "entries": 112,
+   "last": "2026-12-02T15:40:50+00:00",
+   "sources": 112,
    "what": "every curator's choice: where each record went, its quality, why, and its failed answers",
    "workspaces": [
     "rnd"
    ]
   },
   "decisions": {
-   "bytes": 476593298,
-   "entries": 10566,
-   "last": "2026-11-30T21:36:46+00:00",
-   "sources": 10374,
+   "bytes": 478381720,
+   "entries": 10578,
+   "last": "2026-12-02T15:04:30+00:00",
+   "sources": 10383,
    "what": "the decision ledger: records, labels and outcomes",
    "workspaces": [
     "dev",
@@ -8019,6 +8028,7 @@
     "e2e__2026-11-24__174948_product_e2e",
     "e2e__2026-11-24__221842_product_e2e",
     "e2e__2026-11-30__091230_product_e2e",
+    "e2e__2026-12-01__045337_product_e2e",
     "fraud_decision_v1__seed0",
     "fraud_decision_v1__seed1",
     "fraud_decision_v1__seed2",
@@ -10595,7 +10605,10 @@
     "live_tests__2026-11-24-home-eval__dev-154516__model__d-v1",
     "live_tests__2026-11-24-home-eval__dev-190306__model__d-v1",
     "live_tests__2026-11-30-home-eval__dev-053822__model__d-v1",
+    "live_tests__2026-12-01-home-eval__dev-011829__model__d-v1",
+    "live_tests__2026-12-02-home-eval__dev-093613__model__d-v1",
     "live_tests__20261130t054642z-home-intelligence-dev",
+    "live_tests__20261202-home-ollama-ui__workspace",
     "live_tests__adaptive_studio_live_20261113_r2",
     "live_tests__adaptive_studio_live_20261113_r3",
     "live_tests__adaptive_studio_live_20261113_r4",
@@ -12792,10 +12805,10 @@
    ]
   },
   "deletions": {
-   "bytes": 79968,
-   "entries": 315,
-   "last": "2026-11-24T02:22:15+00:00",
-   "sources": 309,
+   "bytes": 83606,
+   "entries": 330,
+   "last": "2026-12-02T15:34:27+00:00",
+   "sources": 324,
    "what": "each deletion in the product, recorded beside what it removed",
    "workspaces": [
     "dev",
@@ -12812,20 +12825,20 @@
    ]
   },
   "fixes": {
-   "bytes": 217840582,
-   "entries": 2514,
-   "last": "2026-11-30T22:55:06+00:00",
-   "sources": 2459,
+   "bytes": 219146231,
+   "entries": 2536,
+   "last": "2026-12-02T14:34:49+00:00",
+   "sources": 2480,
    "what": "a failing test, the passing run after it, and the commits between",
    "workspaces": [
     "rnd"
    ]
   },
   "model_requests": {
-   "bytes": 426161267,
-   "entries": 604,
-   "last": "2026-11-30T21:40:39+00:00",
-   "sources": 312,
+   "bytes": 534902590,
+   "entries": 618,
+   "last": "2026-12-02T15:06:31+00:00",
+   "sources": 318,
    "what": "every model request with its shadows and checks",
    "workspaces": [
     "dev",
@@ -12966,9 +12979,11 @@
     "live_tests__2026-11-22-lead-round2__s9",
     "live_tests__2026-11-22-lead-round3__s11",
     "live_tests__20261130t054642z-home-intelligence-dev",
+    "live_tests__20261202-home-ollama-ui__workspace",
     "live_tests__adaptive_studio_live_20261113_r2",
     "live_tests__adaptive_studio_live_20261113_r3",
     "live_tests__adaptive_studio_live_20261113_r4",
+    "live_tests__key-check-2026-12-01",
     "live_tests__planning_20261112_budget2",
     "live_tests__probe_effort_low_20261112",
     "live_tests__scenario-room-20261122t214813",
@@ -13019,10 +13034,10 @@
    ]
   },
   "other": {
-   "bytes": 659777663,
-   "entries": 20124,
-   "last": "2026-11-30T22:00:22+00:00",
-   "sources": 18279,
+   "bytes": 682888407,
+   "entries": 20487,
+   "last": "2026-12-02T15:18:44+00:00",
+   "sources": 18348,
    "what": "anything else a workspace holds (logs, results, designs, transcripts, settings), so nothing is left out",
    "workspaces": [
     "dev",
@@ -13150,6 +13165,7 @@
     "e2e__2026-11-24__174948_product_e2e",
     "e2e__2026-11-24__221842_product_e2e",
     "e2e__2026-11-30__091230_product_e2e",
+    "e2e__2026-12-01__045337_product_e2e",
     "fraud_decision_v1__seed0",
     "fraud_decision_v1__seed1",
     "fraud_decision_v1__seed2",
@@ -17198,10 +17214,10 @@
    ]
   },
   "sessions": {
-   "bytes": 647834279,
-   "entries": 7797,
-   "last": "2026-11-30T21:35:10+00:00",
-   "sources": 6986,
+   "bytes": 656657627,
+   "entries": 7877,
+   "last": "2026-12-02T15:34:23+00:00",
+   "sources": 7029,
    "what": "the experience log's events",
    "workspaces": [
     "dev",
@@ -17350,6 +17366,7 @@
     "e2e__2026-11-24__174948_product_e2e",
     "e2e__2026-11-24__221842_product_e2e",
     "e2e__2026-11-30__091230_product_e2e",
+    "e2e__2026-12-01__045337_product_e2e",
     "fraud_decision_v1__seed0",
     "fraud_decision_v1__seed1",
     "fraud_decision_v1__seed2",
@@ -20059,7 +20076,10 @@
     "live_tests__2026-11-24-home-eval__dev-154516__model__d-v1",
     "live_tests__2026-11-24-home-eval__dev-190306__model__d-v1",
     "live_tests__2026-11-30-home-eval__dev-053822__model__d-v1",
+    "live_tests__2026-12-01-home-eval__dev-011829__model__d-v1",
+    "live_tests__2026-12-02-home-eval__dev-093613__model__d-v1",
     "live_tests__20261130t054642z-home-intelligence-dev",
+    "live_tests__20261202-home-ollama-ui__workspace",
     "live_tests__adaptive_studio_live_20261113_r2",
     "live_tests__adaptive_studio_live_20261113_r3",
     "live_tests__adaptive_studio_live_20261113_r4",
@@ -20485,10 +20505,10 @@
    ]
   },
   "students": {
-   "bytes": 74168736,
-   "entries": 676,
-   "last": "2026-12-01T00:37:52+00:00",
-   "sources": 497,
+   "bytes": 77148529,
+   "entries": 699,
+   "last": "2026-12-02T15:55:16+00:00",
+   "sources": 507,
    "what": "every student version, whole: the fitted model, its training snapshot, card, measurements, shadow answers",
    "workspaces": [
     "dev",
@@ -20571,6 +20591,7 @@
     "e2e__2026-11-24__174948_product_e2e",
     "e2e__2026-11-24__221842_product_e2e",
     "e2e__2026-11-30__091230_product_e2e",
+    "e2e__2026-12-01__045337_product_e2e",
     "live_tests__2026-10-19_model_paths__104822",
     "live_tests__2026-10-25_model_paths__031227",
     "live_tests__2026-10-26-dclab-code-home-draft__ws",
@@ -20589,10 +20610,10 @@
    ]
   },
   "tasks": {
-   "bytes": 15126240,
-   "entries": 1180,
-   "last": "2026-11-30T21:53:20+00:00",
-   "sources": 643,
+   "bytes": 16905944,
+   "entries": 1199,
+   "last": "2026-12-02T15:32:34+00:00",
+   "sources": 645,
    "what": "every job's state changes; the development sessions' task lists",
    "workspaces": [
     "dev",
@@ -20709,6 +20730,7 @@
     "e2e__2026-11-24__174948_product_e2e",
     "e2e__2026-11-24__221842_product_e2e",
     "e2e__2026-11-30__091230_product_e2e",
+    "e2e__2026-12-01__045337_product_e2e",
     "live_tests__2026-10-16_phase3__workspace",
     "live_tests__2026-10-19_model_paths__104822",
     "live_tests__2026-10-20_home_orchestrator__run-163041__workspace",
@@ -20940,10 +20962,10 @@
    ]
   },
   "tests": {
-   "bytes": 766500997,
-   "entries": 17681,
-   "last": "2026-11-30T22:02:15+00:00",
-   "sources": 17359,
+   "bytes": 768418146,
+   "entries": 18148,
+   "last": "2026-12-02T14:34:58+00:00",
+   "sources": 17401,
    "what": "test runs and gates",
    "workspaces": [
     "dev",
@@ -20953,10 +20975,10 @@
    ]
   },
   "workflows": {
-   "bytes": 740808463,
-   "entries": 25525,
-   "last": "2026-11-30T22:54:34+00:00",
-   "sources": 25315,
+   "bytes": 742655879,
+   "entries": 25579,
+   "last": "2026-12-02T15:34:50+00:00",
+   "sources": 25369,
    "what": "each walk from a draft to a report; team and orchestra boards, walks and interrupts",
    "workspaces": [
     "dev",
@@ -21102,6 +21124,7 @@
     "e2e__2026-11-24__174948_product_e2e",
     "e2e__2026-11-24__221842_product_e2e",
     "e2e__2026-11-30__091230_product_e2e",
+    "e2e__2026-12-01__045337_product_e2e",
     "journey_plays__homework_v1__jh-anomaly-000__s0__workspace",
     "journey_plays__homework_v1__jh-anomaly-001__s0__workspace",
     "journey_plays__homework_v1__jh-anomaly-002__s0__workspace",
@@ -24242,6 +24265,8 @@
     "live_tests__2026-11-24-home-eval__dev-154516__model__d-v1",
     "live_tests__2026-11-24-home-eval__dev-190306__model__d-v1",
     "live_tests__2026-11-30-home-eval__dev-053822__model__d-v1",
+    "live_tests__2026-12-01-home-eval__dev-011829__model__d-v1",
+    "live_tests__2026-12-02-home-eval__dev-093613__model__d-v1",
     "live_tests__20261119t155205-export-parity",
     "live_tests__20261119t155301-export-parity",
     "live_tests__20261119t155338-export-parity",
@@ -24253,6 +24278,7 @@
     "live_tests__20261119t165904z-memory-day2__stories__md2-06__workspace",
     "live_tests__20261119t165904z-memory-day2__stories__md2-07__workspace",
     "live_tests__20261119t165904z-memory-day2__stories__md2-08__workspace",
+    "live_tests__20261202-home-ollama-ui__workspace",
     "live_tests__adaptive_studio_live_20261113_r2",
     "live_tests__adaptive_studio_live_20261113_r3",
     "live_tests__adaptive_studio_live_20261113_r4",
@@ -24366,13 +24392,13 @@
      "counts": {
       "dev": 377,
       "sealed": 7,
-      "sealed_pending": 479,
-      "train": 1229
+      "sealed_pending": 484,
+      "train": 1236
      },
      "name": "column.category_code/pairs",
      "path": "sets/m1_students/column.category_code/pairs/v1",
      "reasoning": {
-      "no_model": 2092
+      "no_model": 2104
      },
      "version": "v1"
     },
@@ -24380,13 +24406,13 @@
      "counts": {
       "dev": 989,
       "sealed": 7,
-      "sealed_pending": 1226,
-      "train": 3007
+      "sealed_pending": 1231,
+      "train": 3014
      },
      "name": "column.category_code",
      "path": "sets/m1_students/column.category_code/v1",
      "reasoning": {
-      "no_model": 5229
+      "no_model": 5241
      },
      "version": "v1"
     },
@@ -24426,15 +24452,15 @@
      "counts": {
       "dev": 2808,
       "sealed": 34,
-      "sealed_pending": 3280,
-      "train": 9472
+      "sealed_pending": 3300,
+      "train": 9499
      },
      "name": "column.is_identifier/pairs",
      "path": "sets/m1_students/column.is_identifier/pairs/v1",
      "reasoning": {
       "lost": 1503,
-      "no_model": 12290,
-      "none": 1801
+      "no_model": 12317,
+      "none": 1821
      },
      "version": "v1"
     },
@@ -24442,15 +24468,15 @@
      "counts": {
       "dev": 11323,
       "sealed": 34,
-      "sealed_pending": 12220,
-      "train": 35997
+      "sealed_pending": 12240,
+      "train": 36024
      },
      "name": "column.is_identifier",
      "path": "sets/m1_students/column.is_identifier/v1",
      "reasoning": {
       "lost": 2661,
-      "no_model": 54688,
-      "none": 2225
+      "no_model": 54715,
+      "none": 2245
      },
      "version": "v1"
     },
@@ -24458,13 +24484,13 @@
      "counts": {
       "dev": 1962,
       "sealed": 34,
-      "sealed_pending": 2278,
-      "train": 11132
+      "sealed_pending": 2298,
+      "train": 11159
      },
      "name": "column.semantic_role/pairs",
      "path": "sets/m1_students/column.semantic_role/pairs/v1",
      "reasoning": {
-      "no_model": 15406
+      "no_model": 15453
      },
      "version": "v1"
     },
@@ -24472,13 +24498,13 @@
      "counts": {
       "dev": 4852,
       "sealed": 34,
-      "sealed_pending": 5562,
-      "train": 19098
+      "sealed_pending": 5582,
+      "train": 19125
      },
      "name": "column.semantic_role",
      "path": "sets/m1_students/column.semantic_role/v1",
      "reasoning": {
-      "no_model": 29546
+      "no_model": 29593
      },
      "version": "v1"
     },
@@ -24501,13 +24527,13 @@
       "dev": 80,
       "sealed": 1,
       "sealed_pending": 69,
-      "train": 253
+      "train": 254
      },
      "name": "column.time/pairs",
      "path": "sets/m1_students/column.time/pairs/v1",
      "reasoning": {
       "lost": 43,
-      "no_model": 259,
+      "no_model": 260,
       "none": 101
      },
      "version": "v1"
@@ -24517,13 +24543,13 @@
       "dev": 365,
       "sealed": 1,
       "sealed_pending": 380,
-      "train": 1189
+      "train": 1190
      },
      "name": "column.time",
      "path": "sets/m1_students/column.time/v1",
      "reasoning": {
       "lost": 63,
-      "no_model": 1763,
+      "no_model": 1764,
       "none": 109
      },
      "version": "v1"
@@ -24546,13 +24572,13 @@
      "counts": {
       "dev": 219,
       "sealed": 1,
-      "sealed_pending": 183,
-      "train": 574
+      "sealed_pending": 184,
+      "train": 577
      },
      "name": "data.cases_table/pairs",
      "path": "sets/m1_students/data.cases_table/pairs/v1",
      "reasoning": {
-      "no_model": 977
+      "no_model": 981
      },
      "version": "v1"
     },
@@ -24560,13 +24586,13 @@
      "counts": {
       "dev": 397,
       "sealed": 2,
-      "sealed_pending": 364,
-      "train": 1026
+      "sealed_pending": 365,
+      "train": 1029
      },
      "name": "data.cases_table",
      "path": "sets/m1_students/data.cases_table/v1",
      "reasoning": {
-      "no_model": 1789
+      "no_model": 1793
      },
      "version": "v1"
     },
@@ -24574,13 +24600,13 @@
      "counts": {
       "dev": 726,
       "sealed": 7,
-      "sealed_pending": 750,
-      "train": 1904
+      "sealed_pending": 757,
+      "train": 1911
      },
      "name": "data.cleaning_keep",
      "path": "sets/m1_students/data.cleaning_keep/v1",
      "reasoning": {
-      "no_model": 3387
+      "no_model": 3401
      },
      "version": "v1"
     },
@@ -24588,13 +24614,13 @@
      "counts": {
       "dev": 2463,
       "sealed": 5,
-      "sealed_pending": 2218,
-      "train": 6418
+      "sealed_pending": 2239,
+      "train": 6455
      },
      "name": "data.cleaning_step/pairs",
      "path": "sets/m1_students/data.cleaning_step/pairs/v1",
      "reasoning": {
-      "no_model": 11104
+      "no_model": 11162
      },
      "version": "v1"
     },
@@ -24602,13 +24628,13 @@
      "counts": {
       "dev": 4432,
       "sealed": 8,
-      "sealed_pending": 4454,
-      "train": 11352
+      "sealed_pending": 4475,
+      "train": 11389
      },
      "name": "data.cleaning_step",
      "path": "sets/m1_students/data.cleaning_step/v1",
      "reasoning": {
-      "no_model": 20246
+      "no_model": 20304
      },
      "version": "v1"
     },
@@ -24616,13 +24642,13 @@
      "counts": {
       "dev": 142,
       "sealed": 1,
-      "sealed_pending": 156,
-      "train": 411
+      "sealed_pending": 157,
+      "train": 413
      },
      "name": "data.fit_verdict",
      "path": "sets/m1_students/data.fit_verdict/v1",
      "reasoning": {
-      "no_model": 710
+      "no_model": 713
      },
      "version": "v1"
     },
@@ -24644,13 +24670,13 @@
      "counts": {
       "dev": 564,
       "sealed": 2,
-      "sealed_pending": 614,
-      "train": 1724
+      "sealed_pending": 615,
+      "train": 1726
      },
      "name": "data.sampling",
      "path": "sets/m1_students/data.sampling/v1",
      "reasoning": {
-      "no_model": 2904
+      "no_model": 2907
      },
      "version": "v1"
     },
@@ -24658,13 +24684,13 @@
      "counts": {
       "dev": 403,
       "sealed": 1,
-      "sealed_pending": 380,
-      "train": 1046
+      "sealed_pending": 381,
+      "train": 1049
      },
      "name": "data.structure_format",
      "path": "sets/m1_students/data.structure_format/v1",
      "reasoning": {
-      "no_model": 1830
+      "no_model": 1834
      },
      "version": "v1"
     },
@@ -24673,13 +24699,13 @@
       "dev": 19,
       "sealed": 1,
       "sealed_pending": 18,
-      "train": 67
+      "train": 68
      },
      "name": "data.synthetic_shape",
      "path": "sets/m1_students/data.synthetic_shape/v1",
      "reasoning": {
       "lost": 13,
-      "no_model": 89,
+      "no_model": 90,
       "none": 3
      },
      "version": "v1"
@@ -24700,7 +24726,7 @@
     },
     {
      "counts": {
-      "dev": 20,
+      "dev": 22,
       "sealed": 6,
       "sealed_pending": 20,
       "train": 50
@@ -24708,7 +24734,7 @@
      "name": "evidence.records",
      "path": "sets/m1_students/evidence.records/v1",
      "reasoning": {
-      "no_model": 96
+      "no_model": 98
      },
      "version": "v1"
     },
@@ -24746,15 +24772,15 @@
      "counts": {
       "dev": 3066,
       "sealed": 37,
-      "sealed_pending": 3550,
-      "train": 10269
+      "sealed_pending": 3570,
+      "train": 10296
      },
      "name": "feature.leakage_suspect/pairs",
      "path": "sets/m1_students/feature.leakage_suspect/pairs/v1",
      "reasoning": {
       "lost": 1503,
-      "no_model": 13618,
-      "none": 1801
+      "no_model": 13645,
+      "none": 1821
      },
      "version": "v1"
     },
@@ -24762,15 +24788,15 @@
      "counts": {
       "dev": 11976,
       "sealed": 37,
-      "sealed_pending": 12865,
-      "train": 37905
+      "sealed_pending": 12885,
+      "train": 37932
      },
      "name": "feature.leakage_suspect",
      "path": "sets/m1_students/feature.leakage_suspect/v1",
      "reasoning": {
       "lost": 2661,
-      "no_model": 57897,
-      "none": 2225
+      "no_model": 57924,
+      "none": 2245
      },
      "version": "v1"
     },
@@ -24778,14 +24804,14 @@
      "counts": {
       "dev": 564,
       "sealed": 3,
-      "sealed_pending": 610,
-      "train": 1720
+      "sealed_pending": 611,
+      "train": 1722
      },
      "name": "features.recipe",
      "path": "sets/m1_students/features.recipe/v1",
      "reasoning": {
       "lost": 4,
-      "no_model": 2890,
+      "no_model": 2893,
       "none": 3
      },
      "version": "v1"
@@ -24879,13 +24905,13 @@
      "counts": {
       "dev": 115,
       "sealed": 86,
-      "sealed_pending": 34,
+      "sealed_pending": 36,
       "train": 320
      },
      "name": "map.size",
      "path": "sets/m1_students/map.size/v1",
      "reasoning": {
-      "no_model": 538,
+      "no_model": 540,
       "none": 17
      },
      "version": "v1"
@@ -24894,13 +24920,13 @@
      "counts": {
       "dev": 564,
       "sealed": 2,
-      "sealed_pending": 614,
-      "train": 1724
+      "sealed_pending": 615,
+      "train": 1726
      },
      "name": "metric.primary",
      "path": "sets/m1_students/metric.primary/v1",
      "reasoning": {
-      "no_model": 2904
+      "no_model": 2907
      },
      "version": "v1"
     },
@@ -24908,14 +24934,14 @@
      "counts": {
       "dev": 565,
       "sealed": 2,
-      "sealed_pending": 610,
-      "train": 1712
+      "sealed_pending": 611,
+      "train": 1714
      },
      "name": "model.family",
      "path": "sets/m1_students/model.family/v1",
      "reasoning": {
       "lost": 4,
-      "no_model": 2885
+      "no_model": 2888
      },
      "version": "v1"
     },
@@ -24923,13 +24949,13 @@
      "counts": {
       "dev": 265,
       "sealed": 53,
-      "sealed_pending": 244,
-      "train": 813
+      "sealed_pending": 245,
+      "train": 815
      },
      "name": "model.first",
      "path": "sets/m1_students/model.first/v1",
      "reasoning": {
-      "no_model": 1375
+      "no_model": 1378
      },
      "version": "v1"
     },
@@ -24965,15 +24991,15 @@
      "counts": {
       "dev": 780,
       "sealed": 1,
-      "sealed_pending": 829,
-      "train": 2440
+      "sealed_pending": 830,
+      "train": 2442
      },
      "name": "modifier.groups",
      "path": "sets/m1_students/modifier.groups/v1",
      "reasoning": {
       "lost": 136,
-      "no_model": 3780,
-      "none": 134
+      "no_model": 3782,
+      "none": 135
      },
      "version": "v1"
     },
@@ -24981,15 +25007,15 @@
      "counts": {
       "dev": 724,
       "sealed": 1,
-      "sealed_pending": 778,
-      "train": 2272
+      "sealed_pending": 779,
+      "train": 2274
      },
      "name": "modifier.noisy_labels",
      "path": "sets/m1_students/modifier.noisy_labels/v1",
      "reasoning": {
       "lost": 136,
-      "no_model": 3505,
-      "none": 134
+      "no_model": 3507,
+      "none": 135
      },
      "version": "v1"
     },
@@ -24997,15 +25023,15 @@
      "counts": {
       "dev": 780,
       "sealed": 1,
-      "sealed_pending": 829,
-      "train": 2440
+      "sealed_pending": 830,
+      "train": 2442
      },
      "name": "modifier.rare_positives",
      "path": "sets/m1_students/modifier.rare_positives/v1",
      "reasoning": {
       "lost": 136,
-      "no_model": 3780,
-      "none": 134
+      "no_model": 3782,
+      "none": 135
      },
      "version": "v1"
     },
@@ -25013,15 +25039,15 @@
      "counts": {
       "dev": 724,
       "sealed": 1,
-      "sealed_pending": 778,
-      "train": 2272
+      "sealed_pending": 779,
+      "train": 2274
      },
      "name": "modifier.review_capacity",
      "path": "sets/m1_students/modifier.review_capacity/v1",
      "reasoning": {
       "lost": 136,
-      "no_model": 3505,
-      "none": 134
+      "no_model": 3507,
+      "none": 135
      },
      "version": "v1"
     },
@@ -25029,15 +25055,15 @@
      "counts": {
       "dev": 780,
       "sealed": 1,
-      "sealed_pending": 829,
-      "train": 2440
+      "sealed_pending": 830,
+      "train": 2442
      },
      "name": "modifier.time_order",
      "path": "sets/m1_students/modifier.time_order/v1",
      "reasoning": {
       "lost": 136,
-      "no_model": 3780,
-      "none": 134
+      "no_model": 3782,
+      "none": 135
      },
      "version": "v1"
     },
@@ -25045,13 +25071,13 @@
      "counts": {
       "dev": 50,
       "sealed": 1,
-      "sealed_pending": 57,
-      "train": 160
+      "sealed_pending": 59,
+      "train": 162
      },
      "name": "problem.family/pairs",
      "path": "sets/m1_students/problem.family/pairs/v1",
      "reasoning": {
-      "no_model": 253,
+      "no_model": 257,
       "none": 15
      },
      "version": "v1"
@@ -25060,13 +25086,13 @@
      "counts": {
       "dev": 151,
       "sealed": 1,
-      "sealed_pending": 167,
-      "train": 442
+      "sealed_pending": 169,
+      "train": 444
      },
      "name": "problem.family",
      "path": "sets/m1_students/problem.family/v1",
      "reasoning": {
-      "no_model": 744,
+      "no_model": 748,
       "none": 17
      },
      "version": "v1"
@@ -25075,14 +25101,14 @@
      "counts": {
       "dev": 284,
       "sealed": 2,
-      "sealed_pending": 280,
-      "train": 764
+      "sealed_pending": 281,
+      "train": 769
      },
      "name": "problem.pack",
      "path": "sets/m1_students/problem.pack/v1",
      "reasoning": {
       "lost": 2,
-      "no_model": 1327,
+      "no_model": 1333,
       "none": 1
      },
      "version": "v1"
@@ -25091,13 +25117,13 @@
      "counts": {
       "dev": 57,
       "sealed": 1,
-      "sealed_pending": 57,
-      "train": 167
+      "sealed_pending": 58,
+      "train": 170
      },
      "name": "problem.ready/pairs",
      "path": "sets/m1_students/problem.ready/pairs/v1",
      "reasoning": {
-      "no_model": 282
+      "no_model": 286
      },
      "version": "v1"
     },
@@ -25105,13 +25131,13 @@
      "counts": {
       "dev": 166,
       "sealed": 1,
-      "sealed_pending": 166,
-      "train": 462
+      "sealed_pending": 167,
+      "train": 465
      },
      "name": "problem.ready",
      "path": "sets/m1_students/problem.ready/v1",
      "reasoning": {
-      "no_model": 795
+      "no_model": 799
      },
      "version": "v1"
     },
@@ -25162,48 +25188,48 @@
     },
     {
      "counts": {
-      "dev": 249,
+      "dev": 251,
       "sealed": 6,
-      "sealed_pending": 210,
-      "train": 645
+      "sealed_pending": 211,
+      "train": 650
      },
      "name": "request.exit",
      "path": "sets/m1_students/request.exit/v1",
      "reasoning": {
-      "no_model": 1110
+      "no_model": 1118
      },
      "version": "v1"
     },
     {
      "counts": {
-      "dev": 176,
+      "dev": 178,
       "sealed": 21,
-      "sealed_pending": 115,
-      "train": 425
+      "sealed_pending": 116,
+      "train": 430
      },
      "name": "request.intent/pairs",
      "path": "sets/m1_students/request.intent/pairs/v1",
      "reasoning": {
       "lost": 6,
-      "no_model": 293,
-      "none": 167,
+      "no_model": 299,
+      "none": 169,
       "recorded": 271
      },
      "version": "v1"
     },
     {
      "counts": {
-      "dev": 219,
+      "dev": 221,
       "sealed": 9,
-      "sealed_pending": 171,
-      "train": 557
+      "sealed_pending": 172,
+      "train": 562
      },
      "name": "request.intent",
      "path": "sets/m1_students/request.intent/v1",
      "reasoning": {
       "lost": 21,
-      "no_model": 497,
-      "none": 167,
+      "no_model": 503,
+      "none": 169,
       "recorded": 271
      },
      "version": "v1"
@@ -25225,29 +25251,29 @@
     },
     {
      "counts": {
-      "dev": 162,
+      "dev": 164,
       "sealed": 1,
-      "sealed_pending": 163,
-      "train": 453
+      "sealed_pending": 164,
+      "train": 458
      },
      "name": "request.suggestion",
      "path": "sets/m1_students/request.suggestion/v1",
      "reasoning": {
-      "no_model": 779
+      "no_model": 787
      },
      "version": "v1"
     },
     {
      "counts": {
-      "dev": 157,
+      "dev": 159,
       "sealed": 1,
-      "sealed_pending": 159,
-      "train": 443
+      "sealed_pending": 160,
+      "train": 448
      },
      "name": "request.tool",
      "path": "sets/m1_students/request.tool/v1",
      "reasoning": {
-      "no_model": 760
+      "no_model": 768
      },
      "version": "v1"
     },
@@ -25284,13 +25310,13 @@
      "counts": {
       "dev": 18,
       "sealed": 4,
-      "sealed_pending": 20,
+      "sealed_pending": 21,
       "train": 52
      },
      "name": "solution.route/pairs",
      "path": "sets/m1_students/solution.route/pairs/v1",
      "reasoning": {
-      "no_model": 94
+      "no_model": 95
      },
      "version": "v1"
     },
@@ -25298,13 +25324,13 @@
      "counts": {
       "dev": 118,
       "sealed": 90,
-      "sealed_pending": 35,
+      "sealed_pending": 36,
       "train": 289
      },
      "name": "solution.route",
      "path": "sets/m1_students/solution.route/v1",
      "reasoning": {
-      "no_model": 532
+      "no_model": 533
      },
      "version": "v1"
     },
@@ -25312,13 +25338,13 @@
      "counts": {
       "dev": 564,
       "sealed": 2,
-      "sealed_pending": 614,
-      "train": 1724
+      "sealed_pending": 615,
+      "train": 1726
      },
      "name": "split.folds",
      "path": "sets/m1_students/split.folds/v1",
      "reasoning": {
-      "no_model": 2904
+      "no_model": 2907
      },
      "version": "v1"
     },
@@ -25326,13 +25352,13 @@
      "counts": {
       "dev": 188,
       "sealed": 1,
-      "sealed_pending": 227,
-      "train": 591
+      "sealed_pending": 228,
+      "train": 593
      },
      "name": "split.strategy/pairs",
      "path": "sets/m1_students/split.strategy/pairs/v1",
      "reasoning": {
-      "no_model": 1007
+      "no_model": 1010
      },
      "version": "v1"
     },
@@ -25340,13 +25366,13 @@
      "counts": {
       "dev": 421,
       "sealed": 2,
-      "sealed_pending": 485,
-      "train": 1288
+      "sealed_pending": 486,
+      "train": 1290
      },
      "name": "split.strategy",
      "path": "sets/m1_students/split.strategy/v1",
      "reasoning": {
-      "no_model": 2196
+      "no_model": 2199
      },
      "version": "v1"
     },
@@ -25354,15 +25380,15 @@
      "counts": {
       "dev": 842,
       "sealed": 2,
-      "sealed_pending": 892,
-      "train": 2601
+      "sealed_pending": 893,
+      "train": 2603
      },
      "name": "target.column",
      "path": "sets/m1_students/target.column/v1",
      "reasoning": {
       "lost": 153,
-      "no_model": 4047,
-      "none": 137
+      "no_model": 4049,
+      "none": 138
      },
      "version": "v1"
     },
@@ -25370,15 +25396,15 @@
      "counts": {
       "dev": 334,
       "sealed": 1,
-      "sealed_pending": 379,
-      "train": 1107
+      "sealed_pending": 380,
+      "train": 1109
      },
      "name": "task.framing/pairs",
      "path": "sets/m1_students/task.framing/pairs/v1",
      "reasoning": {
       "lost": 78,
-      "no_model": 1630,
-      "none": 113
+      "no_model": 1632,
+      "none": 114
      },
      "version": "v1"
     },
@@ -25386,15 +25412,15 @@
      "counts": {
       "dev": 845,
       "sealed": 2,
-      "sealed_pending": 894,
-      "train": 2608
+      "sealed_pending": 895,
+      "train": 2610
      },
      "name": "task.framing",
      "path": "sets/m1_students/task.framing/v1",
      "reasoning": {
       "lost": 153,
-      "no_model": 4059,
-      "none": 137
+      "no_model": 4061,
+      "none": 138
      },
      "version": "v1"
     },
@@ -25457,15 +25483,15 @@
     },
     {
      "counts": {
-      "dev": 174,
+      "dev": 175,
       "sealed": 5,
-      "sealed_pending": 171,
+      "sealed_pending": 176,
       "train": 450
      },
      "name": "team.next_node",
      "path": "sets/m1_students/team.next_node/v1",
      "reasoning": {
-      "no_model": 800
+      "no_model": 806
      },
      "version": "v1"
     },
@@ -25501,13 +25527,13 @@
      "counts": {
       "dev": 660,
       "sealed": 1,
-      "sealed_pending": 312,
-      "train": 1282
+      "sealed_pending": 313,
+      "train": 1283
      },
      "name": "threshold.operating_point",
      "path": "sets/m1_students/threshold.operating_point/v1",
      "reasoning": {
-      "no_model": 2255
+      "no_model": 2257
      },
      "version": "v1"
     },
@@ -25515,13 +25541,13 @@
      "counts": {
       "dev": 560,
       "sealed": 2,
-      "sealed_pending": 606,
-      "train": 1707
+      "sealed_pending": 607,
+      "train": 1709
      },
      "name": "tuning.accept",
      "path": "sets/m1_students/tuning.accept/v1",
      "reasoning": {
-      "no_model": 2875
+      "no_model": 2878
      },
      "version": "v1"
     },
@@ -25529,13 +25555,13 @@
      "counts": {
       "dev": 518,
       "sealed": 1,
-      "sealed_pending": 567,
-      "train": 1583
+      "sealed_pending": 568,
+      "train": 1585
      },
      "name": "workflow.g4",
      "path": "sets/m1_students/workflow.g4/v1",
      "reasoning": {
-      "no_model": 2669
+      "no_model": 2672
      },
      "version": "v1"
     },
@@ -25543,15 +25569,15 @@
      "counts": {
       "dev": 3255,
       "sealed": 21,
-      "sealed_pending": 3582,
-      "train": 9898
+      "sealed_pending": 3590,
+      "train": 9913
      },
      "name": "workflow.move",
      "path": "sets/m1_students/workflow.move/v1",
      "reasoning": {
       "lost": 1269,
-      "no_model": 14322,
-      "none": 1165
+      "no_model": 14337,
+      "none": 1173
      },
      "version": "v1"
     },
@@ -25559,13 +25585,13 @@
      "counts": {
       "dev": 380,
       "sealed": 1,
-      "sealed_pending": 375,
-      "train": 1118
+      "sealed_pending": 380,
+      "train": 1132
      },
      "name": "workflow.next_question/pairs",
      "path": "sets/m1_students/workflow.next_question/pairs/v1",
      "reasoning": {
-      "no_model": 1874
+      "no_model": 1893
      },
      "version": "v1"
     },
@@ -25573,13 +25599,13 @@
      "counts": {
       "dev": 1452,
       "sealed": 2,
-      "sealed_pending": 1396,
-      "train": 3756
+      "sealed_pending": 1401,
+      "train": 3770
      },
      "name": "workflow.next_question",
      "path": "sets/m1_students/workflow.next_question/v1",
      "reasoning": {
-      "no_model": 6606
+      "no_model": 6625
      },
      "version": "v1"
     },
@@ -25632,14 +25658,14 @@
      "counts": {
       "dev": 375,
       "sealed": 3,
-      "sealed_pending": 364,
-      "train": 1045
+      "sealed_pending": 366,
+      "train": 1050
      },
      "name": "workflow.template",
      "path": "sets/m1_students/workflow.template/v1",
      "reasoning": {
       "lost": 22,
-      "no_model": 1741,
+      "no_model": 1748,
       "none": 24
      },
      "version": "v1"
@@ -25696,15 +25722,15 @@
     },
     {
      "counts": {
-      "dev": 174,
+      "dev": 175,
       "sealed": 5,
-      "sealed_pending": 171,
+      "sealed_pending": 176,
       "train": 450
      },
      "name": "internal/team.next_node",
      "path": "sets/m2_workflow_decisions/internal/team.next_node/v1",
      "reasoning": {
-      "no_model": 800
+      "no_model": 806
      },
      "version": "v1"
     },
@@ -25712,13 +25738,13 @@
      "counts": {
       "dev": 518,
       "sealed": 1,
-      "sealed_pending": 567,
-      "train": 1583
+      "sealed_pending": 568,
+      "train": 1585
      },
      "name": "internal/workflow.g4",
      "path": "sets/m2_workflow_decisions/internal/workflow.g4/v1",
      "reasoning": {
-      "no_model": 2669
+      "no_model": 2672
      },
      "version": "v1"
     },
@@ -25756,13 +25782,13 @@
      "counts": {
       "dev": 115,
       "sealed": 86,
-      "sealed_pending": 34,
+      "sealed_pending": 36,
       "train": 320
      },
      "name": "rnd/map.size",
      "path": "sets/m2_workflow_decisions/rnd/map.size/v1",
      "reasoning": {
-      "no_model": 538,
+      "no_model": 540,
       "none": 17
      },
      "version": "v1"
@@ -25771,13 +25797,13 @@
      "counts": {
       "dev": 151,
       "sealed": 1,
-      "sealed_pending": 167,
-      "train": 442
+      "sealed_pending": 169,
+      "train": 444
      },
      "name": "rnd/problem.family",
      "path": "sets/m2_workflow_decisions/rnd/problem.family/v1",
      "reasoning": {
-      "no_model": 744,
+      "no_model": 748,
       "none": 17
      },
      "version": "v1"
@@ -25786,14 +25812,14 @@
      "counts": {
       "dev": 284,
       "sealed": 2,
-      "sealed_pending": 280,
-      "train": 764
+      "sealed_pending": 281,
+      "train": 769
      },
      "name": "rnd/problem.pack",
      "path": "sets/m2_workflow_decisions/rnd/problem.pack/v1",
      "reasoning": {
       "lost": 2,
-      "no_model": 1327,
+      "no_model": 1333,
       "none": 1
      },
      "version": "v1"
@@ -25802,13 +25828,13 @@
      "counts": {
       "dev": 166,
       "sealed": 1,
-      "sealed_pending": 166,
-      "train": 462
+      "sealed_pending": 167,
+      "train": 465
      },
      "name": "rnd/problem.ready",
      "path": "sets/m2_workflow_decisions/rnd/problem.ready/v1",
      "reasoning": {
-      "no_model": 795
+      "no_model": 799
      },
      "version": "v1"
     },
@@ -25844,31 +25870,31 @@
     },
     {
      "counts": {
-      "dev": 249,
+      "dev": 251,
       "sealed": 6,
-      "sealed_pending": 210,
-      "train": 645
+      "sealed_pending": 211,
+      "train": 650
      },
      "name": "rnd/request.exit",
      "path": "sets/m2_workflow_decisions/rnd/request.exit/v1",
      "reasoning": {
-      "no_model": 1110
+      "no_model": 1118
      },
      "version": "v1"
     },
     {
      "counts": {
-      "dev": 219,
+      "dev": 221,
       "sealed": 9,
-      "sealed_pending": 171,
-      "train": 557
+      "sealed_pending": 172,
+      "train": 562
      },
      "name": "rnd/request.intent",
      "path": "sets/m2_workflow_decisions/rnd/request.intent/v1",
      "reasoning": {
       "lost": 21,
-      "no_model": 497,
-      "none": 167,
+      "no_model": 503,
+      "none": 169,
       "recorded": 271
      },
      "version": "v1"
@@ -25890,29 +25916,29 @@
     },
     {
      "counts": {
-      "dev": 162,
+      "dev": 164,
       "sealed": 1,
-      "sealed_pending": 163,
-      "train": 453
+      "sealed_pending": 164,
+      "train": 458
      },
      "name": "rnd/request.suggestion",
      "path": "sets/m2_workflow_decisions/rnd/request.suggestion/v1",
      "reasoning": {
-      "no_model": 779
+      "no_model": 787
      },
      "version": "v1"
     },
     {
      "counts": {
-      "dev": 157,
+      "dev": 159,
       "sealed": 1,
-      "sealed_pending": 159,
-      "train": 443
+      "sealed_pending": 160,
+      "train": 448
      },
      "name": "rnd/request.tool",
      "path": "sets/m2_workflow_decisions/rnd/request.tool/v1",
      "reasoning": {
-      "no_model": 760
+      "no_model": 768
      },
      "version": "v1"
     },
@@ -25949,13 +25975,13 @@
      "counts": {
       "dev": 118,
       "sealed": 90,
-      "sealed_pending": 35,
+      "sealed_pending": 36,
       "train": 289
      },
      "name": "rnd/solution.route",
      "path": "sets/m2_workflow_decisions/rnd/solution.route/v1",
      "reasoning": {
-      "no_model": 532
+      "no_model": 533
      },
      "version": "v1"
     },
@@ -26048,15 +26074,15 @@
      "counts": {
       "dev": 3255,
       "sealed": 21,
-      "sealed_pending": 3582,
-      "train": 9898
+      "sealed_pending": 3590,
+      "train": 9913
      },
      "name": "rnd/workflow.move",
      "path": "sets/m2_workflow_decisions/rnd/workflow.move/v1",
      "reasoning": {
       "lost": 1269,
-      "no_model": 14322,
-      "none": 1165
+      "no_model": 14337,
+      "none": 1173
      },
      "version": "v1"
     },
@@ -26064,13 +26090,13 @@
      "counts": {
       "dev": 1452,
       "sealed": 2,
-      "sealed_pending": 1396,
-      "train": 3756
+      "sealed_pending": 1401,
+      "train": 3770
      },
      "name": "rnd/workflow.next_question",
      "path": "sets/m2_workflow_decisions/rnd/workflow.next_question/v1",
      "reasoning": {
-      "no_model": 6606
+      "no_model": 6625
      },
      "version": "v1"
     },
@@ -26123,14 +26149,14 @@
      "counts": {
       "dev": 375,
       "sealed": 3,
-      "sealed_pending": 364,
-      "train": 1045
+      "sealed_pending": 366,
+      "train": 1050
      },
      "name": "rnd/workflow.template",
      "path": "sets/m2_workflow_decisions/rnd/workflow.template/v1",
      "reasoning": {
       "lost": 22,
-      "no_model": 1741,
+      "no_model": 1748,
       "none": 24
      },
      "version": "v1"
@@ -26189,15 +26215,15 @@
      "counts": {
       "dev": 8552,
       "sealed": 17,
-      "sealed_pending": 9175,
-      "train": 27037
+      "sealed_pending": 9195,
+      "train": 27057
      },
      "name": "binary_classification/feature.leakage_suspect",
      "path": "sets/m3_ml_decisions/binary_classification/feature.leakage_suspect/v1",
      "reasoning": {
       "lost": 2337,
-      "no_model": 41097,
-      "none": 1347
+      "no_model": 41117,
+      "none": 1367
      },
      "version": "v1"
     },
@@ -26205,13 +26231,13 @@
      "counts": {
       "dev": 205,
       "sealed": 41,
-      "sealed_pending": 183,
-      "train": 582
+      "sealed_pending": 184,
+      "train": 583
      },
      "name": "binary_classification/model.first",
      "path": "sets/m3_ml_decisions/binary_classification/model.first/v1",
      "reasoning": {
-      "no_model": 1011
+      "no_model": 1013
      },
      "version": "v1"
     },
@@ -26219,15 +26245,15 @@
      "counts": {
       "dev": 494,
       "sealed": 1,
-      "sealed_pending": 525,
-      "train": 1485
+      "sealed_pending": 526,
+      "train": 1486
      },
      "name": "binary_classification/modifier.groups",
      "path": "sets/m3_ml_decisions/binary_classification/modifier.groups/v1",
      "reasoning": {
       "lost": 113,
-      "no_model": 2323,
-      "none": 69
+      "no_model": 2324,
+      "none": 70
      },
      "version": "v1"
     },
@@ -26235,15 +26261,15 @@
      "counts": {
       "dev": 471,
       "sealed": 1,
-      "sealed_pending": 503,
-      "train": 1414
+      "sealed_pending": 504,
+      "train": 1415
      },
      "name": "binary_classification/modifier.noisy_labels",
      "path": "sets/m3_ml_decisions/binary_classification/modifier.noisy_labels/v1",
      "reasoning": {
       "lost": 113,
-      "no_model": 2207,
-      "none": 69
+      "no_model": 2208,
+      "none": 70
      },
      "version": "v1"
     },
@@ -26251,15 +26277,15 @@
      "counts": {
       "dev": 494,
       "sealed": 1,
-      "sealed_pending": 525,
-      "train": 1485
+      "sealed_pending": 526,
+      "train": 1486
      },
      "name": "binary_classification/modifier.rare_positives",
      "path": "sets/m3_ml_decisions/binary_classification/modifier.rare_positives/v1",
      "reasoning": {
       "lost": 113,
-      "no_model": 2323,
-      "none": 69
+      "no_model": 2324,
+      "none": 70
      },
      "version": "v1"
     },
@@ -26267,15 +26293,15 @@
      "counts": {
       "dev": 471,
       "sealed": 1,
-      "sealed_pending": 503,
-      "train": 1414
+      "sealed_pending": 504,
+      "train": 1415
      },
      "name": "binary_classification/modifier.review_capacity",
      "path": "sets/m3_ml_decisions/binary_classification/modifier.review_capacity/v1",
      "reasoning": {
       "lost": 113,
-      "no_model": 2207,
-      "none": 69
+      "no_model": 2208,
+      "none": 70
      },
      "version": "v1"
     },
@@ -26283,15 +26309,15 @@
      "counts": {
       "dev": 494,
       "sealed": 1,
-      "sealed_pending": 525,
-      "train": 1485
+      "sealed_pending": 526,
+      "train": 1486
      },
      "name": "binary_classification/modifier.time_order",
      "path": "sets/m3_ml_decisions/binary_classification/modifier.time_order/v1",
      "reasoning": {
       "lost": 113,
-      "no_model": 2323,
-      "none": 69
+      "no_model": 2324,
+      "none": 70
      },
      "version": "v1"
     },
@@ -26299,13 +26325,13 @@
      "counts": {
       "dev": 592,
       "sealed": 162,
-      "sealed_pending": 661,
-      "train": 1713
+      "sealed_pending": 666,
+      "train": 1718
      },
      "name": "experiments/binary",
      "path": "sets/m3_ml_decisions/experiments/binary/v1",
      "reasoning": {
-      "no_field": 2966
+      "no_field": 2976
      },
      "version": "v1"
     },
@@ -26342,12 +26368,12 @@
       "dev": 185,
       "sealed": 85,
       "sealed_pending": 255,
-      "train": 835
+      "train": 840
      },
      "name": "experiments/regression",
      "path": "sets/m3_ml_decisions/experiments/regression/v1",
      "reasoning": {
-      "no_field": 1275
+      "no_field": 1280
      },
      "version": "v1"
     },
@@ -26397,13 +26423,13 @@
      "counts": {
       "dev": 989,
       "sealed": 7,
-      "sealed_pending": 1226,
-      "train": 3007
+      "sealed_pending": 1231,
+      "train": 3014
      },
      "name": "general/column.category_code",
      "path": "sets/m3_ml_decisions/general/column.category_code/v1",
      "reasoning": {
-      "no_model": 5229
+      "no_model": 5241
      },
      "version": "v1"
     },
@@ -26427,15 +26453,15 @@
      "counts": {
       "dev": 11323,
       "sealed": 34,
-      "sealed_pending": 12220,
-      "train": 35997
+      "sealed_pending": 12240,
+      "train": 36024
      },
      "name": "general/column.is_identifier",
      "path": "sets/m3_ml_decisions/general/column.is_identifier/v1",
      "reasoning": {
       "lost": 2661,
-      "no_model": 54688,
-      "none": 2225
+      "no_model": 54715,
+      "none": 2245
      },
      "version": "v1"
     },
@@ -26443,13 +26469,13 @@
      "counts": {
       "dev": 4852,
       "sealed": 34,
-      "sealed_pending": 5562,
-      "train": 19098
+      "sealed_pending": 5582,
+      "train": 19125
      },
      "name": "general/column.semantic_role",
      "path": "sets/m3_ml_decisions/general/column.semantic_role/v1",
      "reasoning": {
-      "no_model": 29546
+      "no_model": 29593
      },
      "version": "v1"
     },
@@ -26472,13 +26498,13 @@
       "dev": 365,
       "sealed": 1,
       "sealed_pending": 380,
-      "train": 1189
+      "train": 1190
      },
      "name": "general/column.time",
      "path": "sets/m3_ml_decisions/general/column.time/v1",
      "reasoning": {
       "lost": 63,
-      "no_model": 1763,
+      "no_model": 1764,
       "none": 109
      },
      "version": "v1"
@@ -26487,13 +26513,13 @@
      "counts": {
       "dev": 397,
       "sealed": 2,
-      "sealed_pending": 364,
-      "train": 1026
+      "sealed_pending": 365,
+      "train": 1029
      },
      "name": "general/data.cases_table",
      "path": "sets/m3_ml_decisions/general/data.cases_table/v1",
      "reasoning": {
-      "no_model": 1789
+      "no_model": 1793
      },
      "version": "v1"
     },
@@ -26501,13 +26527,13 @@
      "counts": {
       "dev": 726,
       "sealed": 7,
-      "sealed_pending": 750,
-      "train": 1904
+      "sealed_pending": 757,
+      "train": 1911
      },
      "name": "general/data.cleaning_keep",
      "path": "sets/m3_ml_decisions/general/data.cleaning_keep/v1",
      "reasoning": {
-      "no_model": 3387
+      "no_model": 3401
      },
      "version": "v1"
     },
@@ -26515,13 +26541,13 @@
      "counts": {
       "dev": 4432,
       "sealed": 8,
-      "sealed_pending": 4454,
-      "train": 11352
+      "sealed_pending": 4475,
+      "train": 11389
      },
      "name": "general/data.cleaning_step",
      "path": "sets/m3_ml_decisions/general/data.cleaning_step/v1",
      "reasoning": {
-      "no_model": 20246
+      "no_model": 20304
      },
      "version": "v1"
     },
@@ -26529,13 +26555,13 @@
      "counts": {
       "dev": 142,
       "sealed": 1,
-      "sealed_pending": 156,
-      "train": 411
+      "sealed_pending": 157,
+      "train": 413
      },
      "name": "general/data.fit_verdict",
      "path": "sets/m3_ml_decisions/general/data.fit_verdict/v1",
      "reasoning": {
-      "no_model": 710
+      "no_model": 713
      },
      "version": "v1"
     },
@@ -26543,13 +26569,13 @@
      "counts": {
       "dev": 534,
       "sealed": 2,
-      "sealed_pending": 567,
-      "train": 1622
+      "sealed_pending": 568,
+      "train": 1624
      },
      "name": "general/data.sampling",
      "path": "sets/m3_ml_decisions/general/data.sampling/v1",
      "reasoning": {
-      "no_model": 2725
+      "no_model": 2728
      },
      "version": "v1"
     },
@@ -26557,13 +26583,13 @@
      "counts": {
       "dev": 403,
       "sealed": 1,
-      "sealed_pending": 380,
-      "train": 1046
+      "sealed_pending": 381,
+      "train": 1049
      },
      "name": "general/data.structure_format",
      "path": "sets/m3_ml_decisions/general/data.structure_format/v1",
      "reasoning": {
-      "no_model": 1830
+      "no_model": 1834
      },
      "version": "v1"
     },
@@ -26572,20 +26598,20 @@
       "dev": 19,
       "sealed": 1,
       "sealed_pending": 18,
-      "train": 67
+      "train": 68
      },
      "name": "general/data.synthetic_shape",
      "path": "sets/m3_ml_decisions/general/data.synthetic_shape/v1",
      "reasoning": {
       "lost": 13,
-      "no_model": 89,
+      "no_model": 90,
       "none": 3
      },
      "version": "v1"
     },
     {
      "counts": {
-      "dev": 20,
+      "dev": 22,
       "sealed": 6,
       "sealed_pending": 20,
       "train": 50
@@ -26593,7 +26619,7 @@
      "name": "general/evidence.records",
      "path": "sets/m3_ml_decisions/general/evidence.records/v1",
      "reasoning": {
-      "no_model": 96
+      "no_model": 98
      },
      "version": "v1"
     },
@@ -26615,14 +26641,14 @@
      "counts": {
       "dev": 534,
       "sealed": 3,
-      "sealed_pending": 563,
-      "train": 1619
+      "sealed_pending": 564,
+      "train": 1621
      },
      "name": "general/features.recipe",
      "path": "sets/m3_ml_decisions/general/features.recipe/v1",
      "reasoning": {
       "lost": 4,
-      "no_model": 2712,
+      "no_model": 2715,
       "none": 3
      },
      "version": "v1"
@@ -26702,13 +26728,13 @@
      "counts": {
       "dev": 534,
       "sealed": 2,
-      "sealed_pending": 567,
-      "train": 1622
+      "sealed_pending": 568,
+      "train": 1624
      },
      "name": "general/metric.primary",
      "path": "sets/m3_ml_decisions/general/metric.primary/v1",
      "reasoning": {
-      "no_model": 2725
+      "no_model": 2728
      },
      "version": "v1"
     },
@@ -26716,14 +26742,14 @@
      "counts": {
       "dev": 535,
       "sealed": 2,
-      "sealed_pending": 563,
-      "train": 1611
+      "sealed_pending": 564,
+      "train": 1613
      },
      "name": "general/model.family",
      "path": "sets/m3_ml_decisions/general/model.family/v1",
      "reasoning": {
       "lost": 4,
-      "no_model": 2707
+      "no_model": 2710
      },
      "version": "v1"
     },
@@ -26774,13 +26800,13 @@
      "counts": {
       "dev": 534,
       "sealed": 2,
-      "sealed_pending": 567,
-      "train": 1622
+      "sealed_pending": 568,
+      "train": 1624
      },
      "name": "general/split.folds",
      "path": "sets/m3_ml_decisions/general/split.folds/v1",
      "reasoning": {
-      "no_model": 2725
+      "no_model": 2728
      },
      "version": "v1"
     },
@@ -26788,13 +26814,13 @@
      "counts": {
       "dev": 391,
       "sealed": 2,
-      "sealed_pending": 438,
-      "train": 1186
+      "sealed_pending": 439,
+      "train": 1188
      },
      "name": "general/split.strategy",
      "path": "sets/m3_ml_decisions/general/split.strategy/v1",
      "reasoning": {
-      "no_model": 2017
+      "no_model": 2020
      },
      "version": "v1"
     },
@@ -26802,15 +26828,15 @@
      "counts": {
       "dev": 842,
       "sealed": 2,
-      "sealed_pending": 892,
-      "train": 2601
+      "sealed_pending": 893,
+      "train": 2603
      },
      "name": "general/target.column",
      "path": "sets/m3_ml_decisions/general/target.column/v1",
      "reasoning": {
       "lost": 153,
-      "no_model": 4047,
-      "none": 137
+      "no_model": 4049,
+      "none": 138
      },
      "version": "v1"
     },
@@ -26818,15 +26844,15 @@
      "counts": {
       "dev": 845,
       "sealed": 2,
-      "sealed_pending": 894,
-      "train": 2608
+      "sealed_pending": 895,
+      "train": 2610
      },
      "name": "general/task.framing",
      "path": "sets/m3_ml_decisions/general/task.framing/v1",
      "reasoning": {
       "lost": 153,
-      "no_model": 4059,
-      "none": 137
+      "no_model": 4061,
+      "none": 138
      },
      "version": "v1"
     },
@@ -26834,13 +26860,13 @@
      "counts": {
       "dev": 292,
       "sealed": 1,
-      "sealed_pending": 312,
-      "train": 842
+      "sealed_pending": 313,
+      "train": 843
      },
      "name": "general/threshold.operating_point",
      "path": "sets/m3_ml_decisions/general/threshold.operating_point/v1",
      "reasoning": {
-      "no_model": 1447
+      "no_model": 1449
      },
      "version": "v1"
     },
@@ -26918,13 +26944,13 @@
      "counts": {
       "dev": 113,
       "sealed": 2,
-      "sealed_pending": 124,
-      "train": 321
+      "sealed_pending": 125,
+      "train": 322
      },
      "name": "logistic_regression/tuning.accept",
      "path": "sets/m3_ml_decisions/logistic_regression/tuning.accept/v1",
      "reasoning": {
-      "no_model": 560
+      "no_model": 562
      },
      "version": "v1"
     },
@@ -27239,13 +27265,13 @@
       "dev": 1822,
       "sealed": 17,
       "sealed_pending": 1760,
-      "train": 5753
+      "train": 5760
      },
      "name": "regression/feature.leakage_suspect",
      "path": "sets/m3_ml_decisions/regression/feature.leakage_suspect/v1",
      "reasoning": {
       "lost": 284,
-      "no_model": 8700,
+      "no_model": 8707,
       "none": 368
      },
      "version": "v1"
@@ -27255,12 +27281,12 @@
       "dev": 40,
       "sealed": 20,
       "sealed_pending": 24,
-      "train": 147
+      "train": 148
      },
      "name": "regression/model.first",
      "path": "sets/m3_ml_decisions/regression/model.first/v1",
      "reasoning": {
-      "no_model": 231
+      "no_model": 232
      },
      "version": "v1"
     },
@@ -27283,13 +27309,13 @@
       "dev": 234,
       "sealed": 119,
       "sealed_pending": 110,
-      "train": 782
+      "train": 783
      },
      "name": "regression/modifier.groups",
      "path": "sets/m3_ml_decisions/regression/modifier.groups/v1",
      "reasoning": {
       "lost": 20,
-      "no_model": 1190,
+      "no_model": 1191,
       "none": 35
      },
      "version": "v1"
@@ -27299,13 +27325,13 @@
       "dev": 209,
       "sealed": 97,
       "sealed_pending": 110,
-      "train": 710
+      "train": 711
      },
      "name": "regression/modifier.noisy_labels",
      "path": "sets/m3_ml_decisions/regression/modifier.noisy_labels/v1",
      "reasoning": {
       "lost": 20,
-      "no_model": 1071,
+      "no_model": 1072,
       "none": 35
      },
      "version": "v1"
@@ -27315,13 +27341,13 @@
       "dev": 234,
       "sealed": 119,
       "sealed_pending": 110,
-      "train": 782
+      "train": 783
      },
      "name": "regression/modifier.rare_positives",
      "path": "sets/m3_ml_decisions/regression/modifier.rare_positives/v1",
      "reasoning": {
       "lost": 20,
-      "no_model": 1190,
+      "no_model": 1191,
       "none": 35
      },
      "version": "v1"
@@ -27331,13 +27357,13 @@
       "dev": 209,
       "sealed": 97,
       "sealed_pending": 110,
-      "train": 710
+      "train": 711
      },
      "name": "regression/modifier.review_capacity",
      "path": "sets/m3_ml_decisions/regression/modifier.review_capacity/v1",
      "reasoning": {
       "lost": 20,
-      "no_model": 1071,
+      "no_model": 1072,
       "none": 35
      },
      "version": "v1"
@@ -27347,13 +27373,13 @@
       "dev": 234,
       "sealed": 119,
       "sealed_pending": 110,
-      "train": 782
+      "train": 783
      },
      "name": "regression/modifier.time_order",
      "path": "sets/m3_ml_decisions/regression/modifier.time_order/v1",
      "reasoning": {
       "lost": 20,
-      "no_model": 1190,
+      "no_model": 1191,
       "none": 35
      },
      "version": "v1"
@@ -27363,12 +27389,12 @@
       "dev": 12,
       "sealed": 1,
       "sealed_pending": 17,
-      "train": 70
+      "train": 71
      },
      "name": "ridge/tuning.accept",
      "path": "sets/m3_ml_decisions/ridge/tuning.accept/v1",
      "reasoning": {
-      "no_model": 100
+      "no_model": 101
      },
      "version": "v1"
     },
@@ -27411,15 +27437,15 @@
    "sets": [
     {
      "counts": {
-      "dev": 107,
+      "dev": 112,
       "sealed": 17,
-      "sealed_pending": 53,
-      "train": 203
+      "sealed_pending": 55,
+      "train": 212
      },
      "name": "case_files",
      "path": "sets/m4_workflow_llm/case_files/v1",
      "reasoning": {
-      "none": 380
+      "none": 396
      },
      "version": "v1"
     },
@@ -27574,37 +27600,37 @@
     },
     {
      "counts": {
-      "dev": 0,
+      "dev": 2,
       "sealed": 0,
       "sealed_pending": 0,
-      "train": 3
+      "train": 5
      },
      "name": "reasoning/final_turn",
      "path": "sets/m4_workflow_llm/reasoning/final_turn/v1",
      "reasoning": {
-      "none": 4,
-      "recorded": 3
+      "none": 5,
+      "recorded": 8
      },
      "version": "v1"
     },
     {
      "counts": {
-      "dev": 1349,
+      "dev": 1486,
       "sealed": 1070,
-      "sealed_pending": 200,
-      "train": 3567
+      "sealed_pending": 452,
+      "train": 3912
      },
      "name": "reasoning/final_turn_openrouter_qwen",
      "path": "sets/m4_workflow_llm/reasoning/final_turn_openrouter_qwen/v1",
      "reasoning": {
-      "none": 4072,
-      "recorded": 6186
+      "none": 6568,
+      "recorded": 6920
      },
      "version": "v1"
     },
     {
      "counts": {
-      "dev": 454,
+      "dev": 455,
       "sealed": 6,
       "sealed_pending": 188,
       "train": 775
@@ -27613,27 +27639,27 @@
      "path": "sets/m4_workflow_llm/reasoning/final_turn_silver_frontier/v1",
      "reasoning": {
       "none": 1367,
-      "recorded": 1669
+      "recorded": 1670
      },
      "version": "v1"
     },
     {
      "counts": {
-      "dev": 1207,
+      "dev": 1223,
       "sealed": 1006,
-      "sealed_pending": 94,
-      "train": 2853
+      "sealed_pending": 129,
+      "train": 2901
      },
      "name": "reasoning/openrouter_qwen",
      "path": "sets/m4_workflow_llm/reasoning/openrouter_qwen/v1",
      "reasoning": {
-      "recorded": 5160
+      "recorded": 5259
      },
      "version": "v1"
     },
     {
      "counts": {
-      "dev": 336,
+      "dev": 337,
       "sealed": 1,
       "sealed_pending": 129,
       "train": 511
@@ -27641,21 +27667,21 @@
      "name": "reasoning/silver_frontier",
      "path": "sets/m4_workflow_llm/reasoning/silver_frontier/v1",
      "reasoning": {
-      "recorded": 996
+      "recorded": 997
      },
      "version": "v1"
     },
     {
      "counts": {
-      "dev": 0,
+      "dev": 1,
       "sealed": 0,
       "sealed_pending": 0,
-      "train": 2
+      "train": 4
      },
      "name": "reasoning",
      "path": "sets/m4_workflow_llm/reasoning/v1",
      "reasoning": {
-      "recorded": 2
+      "recorded": 6
      },
      "version": "v1"
     },
@@ -27677,17 +27703,17 @@
     },
     {
      "counts": {
-      "dev": 51,
+      "dev": 54,
       "sealed": 6,
-      "sealed_pending": 20,
-      "train": 53
+      "sealed_pending": 33,
+      "train": 69
      },
      "name": "understand_data",
      "path": "sets/m4_workflow_llm/understand_data/v2",
      "reasoning": {
       "lost": 14,
       "none": 14,
-      "recorded": 103
+      "recorded": 135
      },
      "version": "v2"
     },
@@ -27705,18 +27731,18 @@
     },
     {
      "counts": {
-      "dev": 1448,
+      "dev": 1586,
       "sealed": 177,
-      "sealed_pending": 1008,
-      "train": 3535
+      "sealed_pending": 1249,
+      "train": 3871
      },
      "name": "understand_problem",
      "path": "sets/m4_workflow_llm/understand_problem/v2",
      "reasoning": {
-      "from_record": 9884,
+      "from_record": 9907,
       "lost": 3785,
-      "none": 9847,
-      "recorded": 2974,
+      "none": 12356,
+      "recorded": 3682,
       "replayed": 1
      },
      "version": "v2"
@@ -27758,15 +27784,15 @@
     },
     {
      "counts": {
-      "dev": 31,
+      "dev": 32,
       "sealed": 306,
       "sealed_pending": 67,
-      "train": 361
+      "train": 362
      },
      "name": "trajectories/development",
      "path": "sets/m5_solver_llm/trajectories/development/v2",
      "reasoning": {
-      "none": 45950,
+      "none": 46039,
       "recorded": 2390
      },
      "version": "v2"
@@ -27929,28 +27955,28 @@
      "counts": {
       "dev": 362,
       "sealed": 146,
-      "sealed_pending": 281,
-      "train": 1168
+      "sealed_pending": 282,
+      "train": 1170
      },
      "name": "graph",
      "path": "sets/m6_stepwise_decisions/graph/v1",
      "reasoning": {
-      "from_record": 9671,
-      "none": 1957
+      "from_record": 9691,
+      "none": 1960
      },
      "version": "v1"
     },
     {
      "counts": {
-      "dev": 301,
+      "dev": 333,
       "sealed": 1,
-      "sealed_pending": 274,
-      "train": 906
+      "sealed_pending": 306,
+      "train": 1022
      },
      "name": "job",
      "path": "sets/m6_stepwise_decisions/job/v1",
      "reasoning": {
-      "no_model": 4985
+      "no_model": 5553
      },
      "version": "v1"
     },
@@ -27958,14 +27984,14 @@
      "counts": {
       "dev": 255,
       "sealed": 145,
-      "sealed_pending": 157,
-      "train": 774
+      "sealed_pending": 158,
+      "train": 776
      },
      "name": "stages",
      "path": "sets/m6_stepwise_decisions/stages/v1",
      "reasoning": {
-      "from_record": 3892,
-      "no_model": 2644
+      "from_record": 3901,
+      "no_model": 2650
      },
      "version": "v1"
     },
@@ -27974,13 +28000,13 @@
       "dev": 42,
       "sealed": 10,
       "sealed_pending": 21,
-      "train": 96
+      "train": 97
      },
      "name": "team/orchestra",
      "path": "sets/m6_stepwise_decisions/team/orchestra/v1",
      "reasoning": {
-      "from_record": 1024,
-      "missing": 169
+      "from_record": 1027,
+      "missing": 170
      },
      "version": "v1"
     },
@@ -28001,15 +28027,15 @@
     },
     {
      "counts": {
-      "dev": 722,
+      "dev": 726,
       "sealed": 175,
-      "sealed_pending": 594,
-      "train": 2222
+      "sealed_pending": 595,
+      "train": 2228
      },
      "name": "walk",
      "path": "sets/m6_stepwise_decisions/walk/v1",
      "reasoning": {
-      "no_model": 226271
+      "no_model": 226884
      },
      "version": "v1"
     }
@@ -28023,29 +28049,29 @@
    "sets": [
     {
      "counts": {
-      "dev": 130,
+      "dev": 131,
       "sealed": 15,
-      "sealed_pending": 203,
-      "train": 448
+      "sealed_pending": 206,
+      "train": 451
      },
      "name": "code",
      "path": "sets/m7_judges/code/v1",
      "reasoning": {
-      "no_field": 796
+      "no_field": 803
      },
      "version": "v1"
     },
     {
      "counts": {
-      "dev": 2396,
+      "dev": 2391,
       "sealed": 914,
-      "sealed_pending": 1459,
-      "train": 7112
+      "sealed_pending": 1453,
+      "train": 7083
      },
      "name": "correction",
      "path": "sets/m7_judges/correction/v1",
      "reasoning": {
-      "no_field": 11881
+      "no_field": 11841
      },
      "version": "v1"
     },
@@ -28065,16 +28091,16 @@
     },
     {
      "counts": {
-      "dev": 83,
+      "dev": 94,
       "sealed": 53,
-      "sealed_pending": 47,
-      "train": 263
+      "sealed_pending": 63,
+      "train": 301
      },
      "name": "exam_judgments",
      "path": "sets/m7_judges/exam_judgments/v1",
      "reasoning": {
       "none": 19,
-      "recorded": 427
+      "recorded": 492
      },
      "version": "v1"
     },
@@ -28094,15 +28120,15 @@
     },
     {
      "counts": {
-      "dev": 15,
+      "dev": 4,
       "sealed": 1,
-      "sealed_pending": 14,
-      "train": 47
+      "sealed_pending": 2,
+      "train": 7
      },
      "name": "preferences",
      "path": "sets/m7_judges/preferences/v1",
      "reasoning": {
-      "none": 152
+      "none": 26
      },
      "version": "v1"
     },
@@ -28110,13 +28136,13 @@
      "counts": {
       "dev": 514,
       "sealed": 1,
-      "sealed_pending": 562,
-      "train": 1570
+      "sealed_pending": 563,
+      "train": 1572
      },
      "name": "result",
      "path": "sets/m7_judges/result/v1",
      "reasoning": {
-      "no_field": 2646
+      "no_field": 2649
      },
      "version": "v1"
     },
@@ -28125,12 +28151,12 @@
       "dev": 138,
       "sealed": 119,
       "sealed_pending": 13,
-      "train": 2980
+      "train": 2996
      },
      "name": "review_findings",
      "path": "sets/m7_judges/review_findings/v1",
      "reasoning": {
-      "no_field": 3250
+      "no_field": 3266
      },
      "version": "v1"
     }
@@ -28148,13 +28174,13 @@
      "counts": {
       "dev": 157,
       "sealed": 227,
-      "sealed_pending": 237,
-      "train": 711
+      "sealed_pending": 240,
+      "train": 714
      },
      "name": "problem.pack",
      "path": "sets/m7_routing/problem.pack/v1",
      "reasoning": {
-      "no_field": 1332
+      "no_field": 1338
      },
      "version": "v1"
     },
@@ -28162,13 +28188,13 @@
      "counts": {
       "dev": 91,
       "sealed": 19,
-      "sealed_pending": 278,
-      "train": 721
+      "sealed_pending": 281,
+      "train": 726
      },
      "name": "request.exit",
      "path": "sets/m7_routing/request.exit/v1",
      "reasoning": {
-      "no_field": 1109
+      "no_field": 1117
      },
      "version": "v1"
     },
@@ -28176,13 +28202,13 @@
      "counts": {
       "dev": 425,
       "sealed": 198,
-      "sealed_pending": 681,
-      "train": 1596
+      "sealed_pending": 684,
+      "train": 1601
      },
      "name": "request.intent",
      "path": "sets/m7_routing/request.intent/v1",
      "reasoning": {
-      "no_field": 2900
+      "no_field": 2908
      },
      "version": "v1"
     },
@@ -28204,13 +28230,13 @@
      "counts": {
       "dev": 44,
       "sealed": 23,
-      "sealed_pending": 220,
-      "train": 492
+      "sealed_pending": 223,
+      "train": 497
      },
      "name": "request.suggestion",
      "path": "sets/m7_routing/request.suggestion/v1",
      "reasoning": {
-      "no_field": 779
+      "no_field": 787
      },
      "version": "v1"
     },
@@ -28218,13 +28244,13 @@
      "counts": {
       "dev": 43,
       "sealed": 19,
-      "sealed_pending": 220,
-      "train": 478
+      "sealed_pending": 223,
+      "train": 483
      },
      "name": "request.tool",
      "path": "sets/m7_routing/request.tool/v1",
      "reasoning": {
-      "no_field": 760
+      "no_field": 768
      },
      "version": "v1"
     },
@@ -28246,13 +28272,13 @@
      "counts": {
       "dev": 934,
       "sealed": 1292,
-      "sealed_pending": 1081,
-      "train": 3297
+      "sealed_pending": 1095,
+      "train": 3302
      },
      "name": "workflow.next_question",
      "path": "sets/m7_routing/workflow.next_question/v1",
      "reasoning": {
-      "no_field": 6604
+      "no_field": 6623
      },
      "version": "v1"
     }
@@ -28269,12 +28295,12 @@
       "dev": 24,
       "sealed": 2,
       "sealed_pending": 27,
-      "train": 94
+      "train": 96
      },
      "name": "evidence",
      "path": "sets/m8_retrieval/evidence/v1",
      "reasoning": {
-      "no_field": 147
+      "no_field": 149
      },
      "version": "v1"
     },
@@ -28301,8 +28327,8 @@
  },
  "quarantine": {
   ".DS_Store": 0,
-  "a_duplicate_of_a_record_already_placed": 100,
-  "broken": 62,
+  "a_duplicate_of_a_record_already_placed": 102,
+  "broken": 64,
   "the_record_s_consent_improve_does_not_allow_training": 1,
   "the_record_s_consent_operate_does_not_allow_training": 2
  },
