@@ -6,6 +6,8 @@ Home should let someone bring a problem in ordinary language and work through it
 
 The first deliverable is a working Home conversation on a business diagnosis. The second adds a prediction path. The third adds checked code and repair. All three produce examples for future DCLab models. This plan specifies proposed behavior and acceptance checks. The linked code and earlier guides describe the starting point.
 
+The [background observer and decision archive plan](BACKGROUND_OBSERVER_AND_DECISION_ARCHIVE.md) specifies the separate team that records the work, reconstructs traces and prepares training data. Begin its capture inventory alongside phase 0 and its durable receipts alongside phase 1. This lets the first live specialist run leave a verifiable record.
+
 ## 1. Build on the current Home
 
 | Starting point | How to use it |
