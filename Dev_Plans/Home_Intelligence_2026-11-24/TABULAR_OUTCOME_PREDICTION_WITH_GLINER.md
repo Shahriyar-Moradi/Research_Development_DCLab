@@ -2,6 +2,8 @@
 
 **DCLab experiment design · 3 December 2026**
 
+Start with the [GLiNER-first execution plan and discussion handoff](GLINER_FIRST_AND_TODAYS_RESEARCH_PLAN.md) for the two separate adapters.
+
 Yes, these are valid classification tasks for a research trial. Give GLiNER2.5-Decide a short description of one entity at one prediction time, the question, and the available classes. Fine-tune on outcomes that actually happened. Keep the typed table as the source of truth. The hypothesis worth testing is whether meaningful column descriptions help a small model transfer to a new company with few labels. A model winning on familiar rows would answer a narrower question. Row-to-text classification already has research precedent. DCLab's contribution could be a measured transfer result with auditable time boundaries, comparable baselines and a useful cost per prediction. [GLiNER2.5-Decide model card](https://huggingface.co/fastino/GLiNER2.5-Decide) · [TabLLM study](https://proceedings.mlr.press/v206/hegselmann23a.html)
 
 ## 1. Define the outcome before collecting rows
