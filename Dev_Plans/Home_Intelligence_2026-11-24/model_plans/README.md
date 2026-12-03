@@ -23,6 +23,8 @@ The [multitask consolidation plan](../MULTITASK_MODEL_CONSOLIDATION_PLAN.md) ide
 
 The [physical science and simulation roadmap](../PHYSICAL_SCIENCE_AND_SIMULATION_ROADMAP.md) extends collection to measured observations, numerical trajectories and live science-agent experiments.
 
+For local teacher selection, live tests for each student, archive checks and distillation record formats, use the [local teacher collection runbook](../LOCAL_TEACHER_LIVE_TEST_AND_DISTILLATION_RUNBOOK.md).
+
 1. **Establish the baseline.** Freeze case IDs, source rights and the eval manifest. Start with the Decision LLM checkpoint. In parallel, compare M1 and M3 on independent labels and review M2 and M6 errors. Reuse existing fits where their data lineage matches.
 2. **Collect missing supervision.** Start M5 repair fixtures, M7 routing requests, judge adjudication and M8 passage labels while CPU evaluations run. Sample across fraud, churn, segmentation, retention, market sizing and marketing. Count independent projects alongside turns and rows.
 3. **Use one GPU training slot at a time.** Review the Decision LLM results first. Run an M4 smoke and review its evidence before longer M4 training. Queue M5 after M4 review. The GLiNER routing recipe uses CPU. Judges and retrieval need new pilot recipes and a gate before promotion.
