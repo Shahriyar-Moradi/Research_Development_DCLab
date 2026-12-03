@@ -84,3 +84,14 @@ Preregister the tolerable business-metric loss relative to XGBoost, the minimum 
 6. **Later research choices.** If GLiNER performs well, evaluate transfer on entirely unseen companies at 0, 32, 128 and 512 labels where class support permits. If GLiNER consistently fails a specific decision, compare a separately trained Qwen decision head, a Qwen fallback or distillation one at a time. Preserve the distinction between improving the standalone student and paying for an additional model at inference. [Row-context design and comparison](TABULAR_OUTCOME_PREDICTION_WITH_GLINER.md)
 
 **Immediate handoff:** approve the two outcome definitions, identify a source of real billing snapshots and original order promises, and build one reproducible positive, negative, boundary and pending example per task. Those eight examples test the label and feature pipelines before either adapter learns from them.
+
+### First eight fixtures
+
+The [eight invented boundary cases](GLINER_BOUNDARY_CASES.jsonl) are for pipeline checks only. All predictions are made at 09:00 UTC on 1 January 2026. Within each task, the four rows have identical visible inputs so that only the evaluator's evidence changes. Render from the task schema and features at cutoff. Keep the case ID, partition and evaluation block out of the model input. A null expected label means pending and supplies no supervised target.
+
+| Task | Positive | Negative | Boundary | Pending |
+|---|---|---|---|---|
+| Churn | Cancellation on day 18 → cancels | Fully observed through day 30 without cancellation → stays | Cancellation at exactly 09:00 UTC on day 30 → cancels | Only ten days of complete observation → pending |
+| Delivery | Arrived at minute 41 → late | Arrived at minute 29 → on time | Arrived exactly at the original 35-minute deadline → on time | Only 20 minutes observed and no delivery scan → pending |
+
+For these fixtures, the churn window opens immediately after the snapshot and includes its day-30 endpoint. A subscription cancelled at or before the snapshot is ineligible. The observation watermark means the source confirms complete event coverage through that instant. Production use requires agreement on the effective cancellation event and evidence of feed completeness. Delivery uses the original promise and a confirmed arrival scan. A missing scan after the promise needs a separate missing-data or cancellation rule before it can be labelled.
