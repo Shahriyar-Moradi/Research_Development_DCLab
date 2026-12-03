@@ -98,14 +98,29 @@ evaluate trees|gliner | score`); run folder `training_records/training_bundle/ro
 4. **Training.** One LoRA on GLiNER2.5-Decide over about 100,000 rows (about 160 from each training table), one pass,
    stage 1's v2 settings (task_lr 1e-4), validation loss on 10 other rows from 100 training tables every eighth of the
    pass, the best copy kept. About 8 hours on the CPU.
-5. **Arms, at each k:** `boosting`, `logistic`, `random_forest` (default settings, fitted on the k rows);
+5. **Arms, at each k:** `boosting`, `logistic`, `random_forest` (default settings, fitted on the k rows); `tabicl`
+   (TabICLv2, a tabular foundation model, BSD licence, given the k rows as context; `stage2/tabicl_arm.py`, its own
+   environment);
    `base_zero` and `cross_zero` (GLiNER untrained and the cross-table GLiNER, no rows of the table);
    `cross_tuned` (a new LoRA on the k rows on top of the cross-table GLiNER, 3 passes) and `base_tuned` (the same on
    the untrained GLiNER: the control that says whether the cross-table training is what helps).
 6. **`TTC_GATE_v2`.** At k = 50: the mean ROC-AUC over the test tables of `cross_tuned` minus the best of boosting,
-   logistic and random forest (the one with the highest mean at k = 50) is above 0 with the 2.5th percentile of a
+   logistic, random forest and TabICL (the one with the highest mean at k = 50) is above 0 with the 2.5th percentile of a
    2,000-draw bootstrap over tables above 0; and `cross_tuned` minus `base_tuned` has a mean above 0. k = 200 and
-   k = 1,000 are reported, not gated. The test labels are read once, by `score`, which refuses to run twice.
+   k = 1,000 are reported, not gated, with accuracy beside the majority class's. The test labels are read once, by
+   `score`, which refuses to run twice.
+
+**What others found (searched 2026-12-04, before training; the owner asked whether anyone did this and whether it is right).**
+Rows as text across many tables is an established idea with mixed evidence: TabLLM (2023) beat XGBoost only at very few
+rows; UniPredict (2024, about 169 Kaggle tables) and TabuLa-8B (2024, Llama-3 8B on 4 million tables) claimed few-shot
+wins; a 2026 re-evaluation ("The Illusion of Generalization") found near-zero lift over the majority class on binary
+tasks and traced gains to format familiarity and contamination; TabSTAR (NeurIPS 2025, a small text encoder pretrained
+across datasets, the closest design to this one) beat tuned boosting only on tables with text columns. For typed
+decision models (Jev, Kev, Clef, the owner's "AnyJev" question), "Typed Decision Models on Tabular Data" (2026) tested
+them zero-shot and with rows in context, never fine-tuned on rows: zero-shot Macro-F1 52 to 61 against 80 for trained
+models, and from about 64 labelled rows TabPFN and trained models match or beat them. Nobody was found fine-tuning
+GLiNER2.5-Decide on table rows. Consequences here: TabICL joined the gate's baselines, the majority lift is reported,
+and the chance of a pass was put at 20 to 30 % before the run (622 training tables, mostly numeric test tables).
 
 **Said before the run:** the bar is hard. Default trees at 50 rows are weak, but logistic regression and random forest
 are not; stage 1 found GLiNER near logistic's level with thousands of rows. Prediction is 100 to 500 times slower than

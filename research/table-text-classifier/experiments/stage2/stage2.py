@@ -7,7 +7,8 @@ than boosting, logistic regression and a random forest when only 50 (also 200, 1
     $PY research/table-text-classifier/experiments/stage2/stage2.py split     # tables → groups → 85 % train, 15 % unseen
     $PY .../stage2.py build                                                  # training rows; the unseen tables' pools and tests
     $PY .../stage2.py train                                                  # the cross-table GLiNER (one night on the CPU)
-    $PY .../stage2.py evaluate                                               # every arm on every unseen table (predictions only)
+    $PY .../stage2.py evaluate trees|gliner                                  # the arms on every unseen table (predictions only)
+    training_records/training_bundle/round1/.venv-tabicl/bin/python .../tabicl_arm.py   # TabICLv2 on the same rows
     $PY .../stage2.py score                                                  # reads the unseen tables' test labels, once
 
 Tables: TTC-002's usable tables whose target the source marks or a column clearly names (never a guessed last column),
@@ -60,15 +61,18 @@ TUNE = {**S.SETTINGS, "num_epochs": 3}      # a few rows: three passes, no valid
 
 GATE = {
     "name": "TTC_GATE_v2",
-    "pinned": "2026-12-04, before any stage 2 model was trained",
+    "pinned": "2026-12-04, before any stage 2 model was trained (TabICL added to the baselines the same day, also before "
+              "training: published work says a tabular foundation model is the method to beat at few rows)",
     "primary": "k = 50 labelled rows of each unseen test table",
-    "pass_if": ["mean ROC-AUC over the test tables of cross_tuned minus the best of boosting, logistic and random forest "
+    "pass_if": ["mean ROC-AUC over the test tables of cross_tuned minus the best of boosting, logistic, random forest and TabICL "
                 "(the baseline with the highest mean at k = 50) above 0, with the 2.5th percentile of a bootstrap over "
                 "tables (2,000 draws) above 0",
                 "mean ROC-AUC of cross_tuned minus base_tuned above 0 (the cross-table training is what helps)"],
-    "reported_not_gated": "k = 200 and k = 1,000 (12 tables); cross_zero; base_zero; F1 at 0.5",
+    "reported_not_gated": "k = 200 and k = 1,000 (12 tables); cross_zero; base_zero; F1 and accuracy at 0.5 beside the "
+                          "majority class's accuracy (the 2026 re-evaluation of tabular language models found near-zero "
+                          "lift over the majority on binary tasks)",
 }
-ARMS_TREES = ("boosting", "logistic", "random_forest")
+ARMS_TREES = ("boosting", "logistic", "random_forest", "tabicl")   # the baselines; tabicl is written by tabicl_arm.py
 
 
 def now() -> str:
@@ -429,7 +433,7 @@ def evaluate(part: str) -> None:
 
 # ------------------------------------------------------------------ score (reads the test labels once)
 def score() -> None:
-    from sklearn.metrics import f1_score, roc_auc_score
+    from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
     out = RESULTS / "TTC-005_stage2.json"
     if out.exists():
         raise SystemExit(f"{out} exists: the unseen tables' test rows were already scored once")
@@ -437,14 +441,16 @@ def score() -> None:
     tests = json.loads((RUN / "manifest.json").read_text())["test_tables"]
     per: dict[str, dict[str, float]] = {}
     f1s: dict[str, dict[str, float]] = {}
+    accs: dict[str, dict[str, float]] = {}
     for t in tests:
         d = RUN / "tests" / t.replace("/", "__")
         y = pd.read_parquet(d / "test_y.parquet")["y"].to_numpy()
-        per[t], f1s[t] = {}, {}
+        per[t], f1s[t], accs[t] = {}, {}, {"majority": float(max(y.mean(), 1 - y.mean()))}
         for f in sorted((d / "pred").glob("*.json")):
             p = np.array(json.loads(f.read_text())["p"])
             per[t][f.stem] = float(roc_auc_score(y, p))
             f1s[t][f.stem] = float(f1_score(y, (p >= 0.5).astype(int)))
+            accs[t][f.stem] = float(accuracy_score(y, (p >= 0.5).astype(int)))
     arms = sorted({a for v in per.values() for a in v})
     rng = np.random.default_rng(SEED)
 
@@ -465,7 +471,9 @@ def score() -> None:
             boots = [float(dv[rng.integers(0, len(dv), len(dv))].mean()) for _ in range(2000)]
             diffs[f"cross_tuned_minus_{other}"] = {"mean": float(dv.mean()), "95": [float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))],
                                                    "tables_better": int((dv > 0).sum()), "tables": len(dv)}
+        acc = {a[: -len(f"_{k}") - 1]: round(float(np.mean([accs[t][a] - accs[t]["majority"] for t in ts])), 4) for a in names}
         summary[str(k)] = {"tables": len(ts), "mean_auc": {a: round(v, 4) for a, v in sorted(means.items(), key=lambda x: -x[1])},
+                           "mean_accuracy_minus_majority": acc,
                            "best_baseline": best_base, "differences": diffs}
     zt = tables_with("base_zero", "cross_zero")
     summary["zero"] = {"tables": len(zt), "mean_auc": {a: round(float(np.mean([per[t][a] for t in zt])), 4) for a in ("base_zero", "cross_zero")}}
@@ -478,6 +486,7 @@ def score() -> None:
                                             "unseen": len(sp["unseen"]), "test_tables": len(tests)},
            "summary": summary, "per_table_auc": {t: {a: round(v, 4) for a, v in per[t].items()} for t in per},
            "per_table_f1_at_0.5": {t: {a: round(v, 4) for a, v in f1s[t].items()} for t in f1s},
+           "per_table_accuracy_at_0.5": {t: {a: round(v, 4) for a, v in accs[t].items()} for t in accs},
            "test_tables": tests}
     RESULTS.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(doc, indent=1) + "\n")

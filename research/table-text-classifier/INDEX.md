@@ -12,7 +12,12 @@ No champion yet. The first measured result recorded in this track becomes the ba
 
 ## Experiments
 
-No experiments in this folder yet.
+| Experiment | Result files | Notebooks | Scripts | Entry point |
+|---|---:|---:|---:|---|
+| [.gitkeep](experiments/.gitkeep) | 0 | 0 | 0 | [.gitkeep](experiments/.gitkeep) |
+| [collect](experiments/collect) | 2 | 0 | 2 | [collect](experiments/collect) |
+| [stage1](experiments/stage1) | 3 | 0 | 3 | [stage1](experiments/stage1) |
+| [stage2](experiments/stage2) | 0 | 0 | 1 | [stage2](experiments/stage2) |
 
 ## Notebooks
 
@@ -20,7 +25,7 @@ No notebooks yet.
 
 ## Evaluation
 
-No evaluation artifacts yet.
+- [.gitkeep](evaluation/.gitkeep)
 
 ## Reports and research notes
 
