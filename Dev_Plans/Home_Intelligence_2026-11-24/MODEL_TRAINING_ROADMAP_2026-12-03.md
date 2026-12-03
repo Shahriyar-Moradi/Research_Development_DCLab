@@ -4,6 +4,8 @@
 
 For the data contract, experiment steps and acceptance tests for an individual target, use the [ten model implementation plans](model_plans/README.md).
 
+For company deployments, follow the [private enterprise delivery plan](PRIVATE_ENTERPRISE_DELIVERY.md). It covers model distribution, training and serving inside the customer's boundary, and the acceptance test the customer's own engineers can run offline.
+
 Start by evaluating the saved **Decision LLM** checkpoint against its untuned base, the existing rules and the small classifiers. That comparison needs no new training. In parallel with data preparation, use the independently labelled identifier and leakage cases to identify where the small models could help today. The next GPU training slot belongs to the **Workflow LLM** after the owner's review and a memory-safe smoke test. Keep the GPU queue serial. A model that fails its comparison still delivers a useful result if its failure identifies which data to collect.
 
 ## What the ten names count

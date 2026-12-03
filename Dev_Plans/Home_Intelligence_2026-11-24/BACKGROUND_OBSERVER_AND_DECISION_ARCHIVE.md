@@ -2,6 +2,8 @@
 
 **Engineering plan · 2 December 2026 · Proposed**
 
+For a company installation, the [private enterprise delivery plan](PRIVATE_ENTERPRISE_DELIVERY.md) governs every archive, retry and support export. The customer's observer writes to customer-controlled storage and can operate while disconnected from DCLab.
+
 While the Lead and specialists work, a separate team records what happened. It should be possible to open one answer in Home and trace it back to the user's words, the task each specialist received, the data version it saw, the options it considered, the code or tool that ran, the errors and repairs, the decision actually applied and any later outcome. The same history should supply several training sets without asking the agents to repeat the work.
 
 **Design choice.** Save the permitted source material or a reference to an already durable, immutable version at the moment it is produced. Give each source a receipt. Perform expensive work later in background jobs. Those jobs can stop for hours and resume from their last confirmed position. A pointer to a mutable file, an in-memory event or a hash without retrievable content cannot serve as a durable capture.
