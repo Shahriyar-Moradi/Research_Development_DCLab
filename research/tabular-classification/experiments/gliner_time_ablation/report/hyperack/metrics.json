@@ -1,0 +1,161 @@
+{
+  "dataset": "hyperack",
+  "split": "development_only",
+  "baseline": {
+    "source_sha256": "937834153a0a047de4ed387a043894e6f9fde0e7db9dbc7cf280ecd599b4766b",
+    "fields": [
+      "deliverey_category_id",
+      "total_distance",
+      "sum_product",
+      "first_customer_fare",
+      "created_hour_utc",
+      "created_weekday_utc"
+    ],
+    "fit_rows": 7104,
+    "dev_rows": 1781,
+    "dev_positives": 819,
+    "baseline": {
+      "without_time": {
+        "auc": 0.9188960727422266,
+        "ap": 0.9276866030538569
+      },
+      "with_time": {
+        "auc": 0.9139625678087216,
+        "ap": 0.9242130677975233
+      }
+    },
+    "prevalence": 0.45985401459854014,
+    "dev_start_date": "2022-10-17"
+  },
+  "bootstrap_unit": "source order creation date",
+  "arms": {
+    "without_time": {
+      "xgboost": {
+        "auc": 0.9188960727422266,
+        "ap": 0.9276866030538569
+      },
+      "base": {
+        "rows": 1781,
+        "positive": 819,
+        "auc": 0.8749552595706442,
+        "ap": 0.9043400104963144,
+        "seconds": 128.77729679099866,
+        "fit_rows": 0,
+        "train_seconds": 0,
+        "score_min": 0.5399347543716431,
+        "score_max": 0.6769492626190186,
+        "distinct_scores": 1752,
+        "scores_within_1e_6_of_half": 0,
+        "predicted_positives": 1781
+      },
+      "tuned": {
+        "rows": 1781,
+        "positive": 819,
+        "auc": 0.9159203582280505,
+        "ap": 0.9210553452498025,
+        "seconds": 207.26334124999994,
+        "fit_rows": 7104,
+        "train_seconds": 738.6294668750052,
+        "training_device": "mps",
+        "adapter_sha256": "e0a77932ab9e8fd1a4dde66dec80c75cdd207f9a7d635be3593362478a085480",
+        "score_min": 0.07205969095230103,
+        "score_max": 0.9999991655349731,
+        "distinct_scores": 1060,
+        "scores_within_1e_6_of_half": 0,
+        "predicted_positives": 648
+      }
+    },
+    "with_time": {
+      "xgboost": {
+        "auc": 0.9139625678087216,
+        "ap": 0.9242130677975233
+      },
+      "base": {
+        "rows": 1781,
+        "positive": 819,
+        "auc": 0.879435648666418,
+        "ap": 0.9053456857707121,
+        "seconds": 153.2302672079968,
+        "fit_rows": 0,
+        "train_seconds": 0,
+        "score_min": 0.5886256694793701,
+        "score_max": 0.7035738229751587,
+        "distinct_scores": 1758,
+        "scores_within_1e_6_of_half": 0,
+        "predicted_positives": 1781
+      },
+      "tuned": {
+        "rows": 1781,
+        "positive": 819,
+        "auc": 0.5013098474636937,
+        "ap": 0.460624768489937,
+        "seconds": 176.47318929200992,
+        "fit_rows": 7104,
+        "train_seconds": 958.6998690420005,
+        "training_device": "mps",
+        "adapter_sha256": "8c5127f2fbc4576ce2a30ad7fbcd0951469bec77fd72d2cfcbfbcfe4ba7a5fd4",
+        "score_min": 0.4999999403953552,
+        "score_max": 0.5000000596046448,
+        "distinct_scores": 3,
+        "scores_within_1e_6_of_half": 1781,
+        "predicted_positives": 439
+      }
+    }
+  },
+  "comparisons": {
+    "time_effect_base": {
+      "auc_difference": 0.004480389095773751,
+      "interval_95": [
+        -0.004266804650901748,
+        0.013837937052627224
+      ],
+      "draws": 2000,
+      "groups": 30
+    },
+    "time_effect_tuned": {
+      "auc_difference": -0.41461051076435684,
+      "interval_95": [
+        -0.42698500650809207,
+        -0.4020019224221889
+      ],
+      "draws": 2000,
+      "groups": 30
+    },
+    "tuning_effect_without_time": {
+      "auc_difference": 0.040965098657406274,
+      "interval_95": [
+        0.02777918678187552,
+        0.05524774923015042
+      ],
+      "draws": 2000,
+      "groups": 30
+    },
+    "tuning_effect_with_time": {
+      "auc_difference": -0.3781258012027243,
+      "interval_95": [
+        -0.39424134386850035,
+        -0.36165653114085866
+      ],
+      "draws": 2000,
+      "groups": 30
+    },
+    "tuned_vs_xgboost_without_time": {
+      "auc_difference": -0.0029757145141761088,
+      "interval_95": [
+        -0.009482513051000119,
+        0.0035434389086134457
+      ],
+      "draws": 2000,
+      "groups": 30
+    },
+    "tuned_vs_xgboost_with_time": {
+      "auc_difference": -0.412652720345028,
+      "interval_95": [
+        -0.4259965537604389,
+        -0.39756708700909826
+      ],
+      "draws": 2000,
+      "groups": 30
+    }
+  }
+}

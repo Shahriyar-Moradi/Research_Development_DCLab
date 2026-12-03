@@ -1,0 +1,173 @@
+{
+  "dataset": "telco",
+  "split": "development_only",
+  "baseline": {
+    "source_sha256": "88be4b93fbe0cc83421af1c503794c97c342eca914c1576db7c276e61d61358a",
+    "fields": [
+      "gender",
+      "SeniorCitizen",
+      "Partner",
+      "Dependents",
+      "tenure",
+      "PhoneService",
+      "MultipleLines",
+      "InternetService",
+      "OnlineSecurity",
+      "OnlineBackup",
+      "DeviceProtection",
+      "TechSupport",
+      "StreamingTV",
+      "StreamingMovies",
+      "Contract",
+      "PaperlessBilling",
+      "PaymentMethod",
+      "MonthlyCharges",
+      "TotalCharges"
+    ],
+    "fit_rows": 4500,
+    "dev_rows": 500,
+    "dev_positives": 122,
+    "baseline": {
+      "without_time": {
+        "auc": 0.8692753057507157,
+        "ap": 0.677570890142708
+      },
+      "with_time": {
+        "auc": 0.8714003816462833,
+        "ap": 0.684802475393989
+      }
+    },
+    "prevalence": 0.244
+  },
+  "bootstrap_unit": "row",
+  "arms": {
+    "without_time": {
+      "xgboost": {
+        "auc": 0.8692753057507157,
+        "ap": 0.677570890142708
+      },
+      "base": {
+        "rows": 500,
+        "positive": 122,
+        "auc": 0.6217798594847775,
+        "ap": 0.31095673709590765,
+        "seconds": 60.70031108400144,
+        "fit_rows": 0,
+        "train_seconds": 0,
+        "score_min": 0.32995855808258057,
+        "score_max": 0.8930423259735107,
+        "distinct_scores": 500,
+        "scores_within_1e_6_of_half": 0,
+        "predicted_positives": 429
+      },
+      "tuned": {
+        "rows": 500,
+        "positive": 122,
+        "auc": 0.8541287188828172,
+        "ap": 0.6043049714764223,
+        "seconds": 54.67289770799107,
+        "fit_rows": 4500,
+        "train_seconds": null,
+        "adapter_sha256": "9e311d8aa3ec5f748479e85a808c795d25f8e152f644030a635ebe7cb52484dc",
+        "training_device": "cpu",
+        "score_min": 0.00014591217041015625,
+        "score_max": 0.7714328765869141,
+        "distinct_scores": 490,
+        "scores_within_1e_6_of_half": 0,
+        "predicted_positives": 79
+      }
+    },
+    "with_time": {
+      "xgboost": {
+        "auc": 0.8714003816462833,
+        "ap": 0.684802475393989
+      },
+      "base": {
+        "rows": 500,
+        "positive": 122,
+        "auc": 0.6363084395871281,
+        "ap": 0.3175470245657974,
+        "seconds": 79.37475704200187,
+        "fit_rows": 0,
+        "train_seconds": 0,
+        "score_min": 0.3448827266693115,
+        "score_max": 0.8961684703826904,
+        "distinct_scores": 500,
+        "scores_within_1e_6_of_half": 0,
+        "predicted_positives": 440
+      },
+      "tuned": {
+        "rows": 500,
+        "positive": 122,
+        "auc": 0.49867724867724866,
+        "ap": 0.244,
+        "seconds": 151.1101404580113,
+        "fit_rows": 4500,
+        "train_seconds": 2671.3476382920053,
+        "adapter_sha256": "c93b0c8c570c92686245f1dd4fb630a95a3933a8b7b332adbd2f1f013cb226ef",
+        "training_device": "cpu",
+        "score_min": 0.5,
+        "score_max": 0.5000000596046448,
+        "distinct_scores": 2,
+        "scores_within_1e_6_of_half": 500,
+        "predicted_positives": 63
+      }
+    }
+  },
+  "comparisons": {
+    "time_effect_base": {
+      "auc_difference": 0.014528580102350586,
+      "interval_95": [
+        0.005472829760788586,
+        0.023628059401383513
+      ],
+      "draws": 2000,
+      "groups": 500
+    },
+    "time_effect_tuned": {
+      "auc_difference": -0.3554514702055685,
+      "interval_95": [
+        -0.38766804979021285,
+        -0.31815946797974703
+      ],
+      "draws": 2000,
+      "groups": 500
+    },
+    "tuning_effect_without_time": {
+      "auc_difference": 0.23234885939803962,
+      "interval_95": [
+        0.17698073335223538,
+        0.2839761040810788
+      ],
+      "draws": 2000,
+      "groups": 500
+    },
+    "tuning_effect_with_time": {
+      "auc_difference": -0.13763119090987946,
+      "interval_95": [
+        -0.18661264931694563,
+        -0.08824326107260297
+      ],
+      "draws": 2000,
+      "groups": 500
+    },
+    "tuned_vs_xgboost_without_time": {
+      "auc_difference": -0.015146586867898493,
+      "interval_95": [
+        -0.033791978683387146,
+        0.002983919927825787
+      ],
+      "draws": 2000,
+      "groups": 500
+    },
+    "tuned_vs_xgboost_with_time": {
+      "auc_difference": -0.37272313296903464,
+      "interval_95": [
+        -0.405910503903329,
+        -0.33533762256725724
+      ],
+      "draws": 2000,
+      "groups": 500
+    }
+  }
+}
