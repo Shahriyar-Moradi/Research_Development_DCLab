@@ -1,0 +1,119 @@
+{
+ "package": "table-text-classifier-stage1",
+ "title": "Tables as text: GLiNER trained as a row classifier, against gradient boosting and logistic regression on six tables",
+ "date": "2026-12-03",
+ "request": "The owner asked for a decision model that works as a classifier (churn, late delivery) like XGBoost or a random forest, built from GLiNER models alone or with Qwen behind them, by turning tabular rows into text; then to test it, to add the two real tables (Telco, HyperAck) with 20 % kept for validation and test, and to collect public tables from Hugging Face and Kaggle for a cross-table model.",
+ "spec": "research/table-text-classifier/README.md: prediction contract, six arms, TTC_GATE_v1 pinned before any run (best text arm within 0.02 ROC-AUC of gradient boosting on 3 of 4 tables)",
+ "plan": [
+  "write rows as 'column: value (band)' with quintile bands fitted on training rows only",
+  "arms: logistic, gradient boosting (all rows and the same 5,000 rows), GLiNER untrained, GLiNER with LoRA, GLiNER plus untrained Qwen3-4B on unsure rows",
+  "four tables (two invented replicas with time splits, Telco, UCI bank marketing without duration), then the owner's Telco and HyperAck at 80/10/10",
+  "holdout read once by a scoring step that refuses to rewrite its result",
+  "collect open-licence classification tables from OpenML, Hugging Face and Kaggle and index them for stage 2, removing copies of the test tables"
+ ],
+ "decisions": [
+  {
+   "decision": "score only after every arm wrote its predictions; F1 at a cut-off chosen on validation rows added before scoring",
+   "why": "on validation rows the tuned GLiNER ranked well but never passed 0.5"
+  },
+  {
+   "decision": "GLiNER settings v2 (task_lr 1e-4, 2 epochs, best checkpoint every half epoch) chosen on validation rows, all tables retrained, v1 kept unscored",
+   "why": "v1 (task_lr 5e-4) collapsed on every table"
+  },
+  {
+   "decision": "Qwen dropped from stage 2 unless trained",
+   "why": "it lowered ROC-AUC on 5 of 6 tables"
+  }
+ ],
+ "change": "research/table-text-classifier (stage1.py, real.py, collect.py, index.py, results TTC-001/002/003), reports/training report 4 and restyle.py's per-page footer",
+ "findings": [
+  {
+   "verdict": "confirmed",
+   "id": "T1",
+   "source": "self",
+   "severity": "behaviour",
+   "defect": "GLiNER LoRA training collapsed: loss jumped to about 11 and stayed; the model gave exactly 0.5 to every row",
+   "scenario": "Telco, 4,500 training rows, task_lr 5e-4, 3 epochs: collapsed before the first epoch check; validation AUC 0.50, 'leaves' for 99 % of rows",
+   "cause": "head learning rate too high for this task; best-checkpoint saving hid it on tables that collapsed after epoch 1",
+   "fix": "task_lr 1e-4, 2 epochs, a check every half epoch; probe on Telco training rows first (validation AUC 0.855 after 450 steps)",
+   "test": "after retraining: no validation loss near 11, no prediction exactly 0.5 on any table",
+   "impact": "stage-1 GLiNER numbers would have understated GLiNER; Telco's arm was dead"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "T2",
+   "source": "self",
+   "severity": "behaviour",
+   "defect": "Qwen option scoring with a cached prompt start scored rows on a wrong prefix",
+   "scenario": "delivery_late: the first two rows began with the same value, so the cached start included it; cached and whole scores differed by 0.16 and 2.0 nats",
+   "cause": "the shared start was measured on two real rows instead of on the prompt frame",
+   "fix": "measure the start on two placeholder rows, check every row against it (fall back to the whole computation), float32",
+   "test": "TTC_QWEN_CHECK_ONLY=8: cached and whole scores within 0.0005 on 8 rows of every table",
+   "impact": "the built-in check on the first rows stopped the run before any wrong prediction was saved"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "T3",
+   "source": "self",
+   "severity": "flaky",
+   "defect": "two background wait loops never ended",
+   "scenario": "while pgrep -f 'stage1/stage1.py' ...; the loop's own zsh command line contains the pattern",
+   "cause": "pgrep -f matches the waiting shell itself",
+   "fix": "stopped them; chained the runs in one script with set -e",
+   "test": "the chain ran start to end (16:35 to 23:20)",
+   "impact": "about two hours of idle GPU before it was noticed"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "T4",
+   "source": "self",
+   "severity": "leakage",
+   "defect": "column-name matching missed copies of the test tables whose columns were renamed",
+   "scenario": "OpenML stores some copies with columns V1, V2, ...; Kaggle copies under other names",
+   "cause": "Jaccard on column names only",
+   "fix": "also match the dataset name and the test table's row count with a close column count",
+   "test": "index: 48 test copies removed (30 bank marketing, 18 Telco), was 15",
+   "impact": "stage 2 would have trained on the tables it is tested on"
+  }
+ ],
+ "measurements": [
+  {
+   "name": "TTC-001 stage 1, four tables, test rows scored once",
+   "gate": "TTC_GATE_v1: best text arm within 0.02 ROC-AUC of gradient boosting on 3 of 4 tables",
+   "fixed_before_run": true,
+   "result": "passed 3 of 4; trained GLiNER vs boosting: churn +0.051, delivery +0.007, Telco +0.011, bank -0.096",
+   "verdict": "pass",
+   "cost_eur": 0.0,
+   "limits": [
+    "boosting untuned",
+    "GLiNER settings changed once on validation rows",
+    "Telco and bank are public"
+   ]
+  },
+  {
+   "name": "TTC-003 owner's Telco and HyperAck, 80/10/10",
+   "gate": "same rule on 2 of 2",
+   "fixed_before_run": true,
+   "result": "passed 2 of 2; Telco 0.847 vs boosting 0.843, logistic 0.849; HyperAck 0.914 vs 0.929, 0.898",
+   "verdict": "pass",
+   "cost_eur": 0.0,
+   "limits": [
+    "one split each",
+    "HyperAck's earlier champion was measured on another split, so it is not comparable"
+   ]
+  }
+ ],
+ "outcome": "GLiNER trained on rows as text reaches about logistic regression's level, not above gradient boosting; Qwen behind it hurts; 1,306 public tables indexed for a cross-table stage 2 that waits for the owner's OK",
+ "lessons": [
+  "check the training loss curve before trusting a best checkpoint: saving the best copy hides a collapse that comes later",
+  "a cache shortcut needs a per-row check, not only a check on the first rows",
+  "never wait on pgrep -f with a pattern the waiting shell's own command line contains",
+  "match test-table copies by name and shape as well as by column names"
+ ],
+ "risks": [
+  "gate margin thin with untuned boosting",
+  "GLiNER probabilities are not calibrated",
+  "607 usable stage-2 tables have a guessed target"
+ ],
+ "commits": []
+}

@@ -87,6 +87,7 @@ flowchart LR
 | Track | Question | Headline so far |
 |---|---|---|
 | [tabular-classification](tabular-classification/INDEX.md) | Most accurate *honest* classifier for tabular business data (HyperAck + 10 public datasets) | Safe champion ROC-AUC 0.9455; leakage was the largest effect |
+| [table-text-classifier](table-text-classifier/INDEX.md) | Can GLiNER, fed rows written as text, classify as well as gradient boosting? | About logistic's level, not above boosting (Telco 0.847, HyperAck 0.914); stage 2 across 1,306 tables waits |
 | [churn-prediction](churn-prediction/INDEX.md) | Reliable churn ranking; do deep tabular models help? | Logistic regression 0.850 matched or beat boosting and transformers |
 | [tabular-foundation-models](tabular-foundation-models/INDEX.md) | Can TabPFN beat tuned boosting without tuning? | Best on Telco churn (0.850); HyperAck rerun needed without leaky fares |
 | [llm-fine-tuning](llm-fine-tuning/INDEX.md) | Can a small fine-tuned model reason like a large one with retrieval? | 326 evidence-grounded examples, trainer and evaluator ready |

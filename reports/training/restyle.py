@@ -78,8 +78,11 @@ def restyle(page: str, css: str) -> str:
 
     page = re.sub(r"(<table.*?</table>)", r'<div class="tw">\1</div>', page, flags=re.S)
     date = re.search(r"(\d{1,2} \w+ \d{4})", sub)
+    # a page may say what its numbers are (report 4 scores test rows); otherwise the first reports' line
+    own = re.search(r'<meta name="report-foot" content="([^"]*)">', page)
+    footnote = own.group(1) if own else "dev scores only, no sealed set used"
     foot = (f'<footer class="foot"><span>DCLab R&amp;D · {html.unescape(title).replace("&", "&amp;")}</span>'
-            f'<span>{date.group(1) if date else ""} · dev scores only, no sealed set used</span></footer>')
+            f'<span>{date.group(1) if date else ""} · {footnote}</span></footer>')
     page = re.sub(r"\s*</main>", f"\n\n{foot}\n</div>\n</main>", page, count=1)
     return page
 

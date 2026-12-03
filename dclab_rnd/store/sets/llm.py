@@ -282,7 +282,7 @@ def _lost_or(at: Any, later: str) -> str:
 # readings only; as m4 examples they sat in sealed-pending files only because their draft id split as sealed
 # 37.0: the exam's simulated person speaks for a written person from a hidden truth; its lines are a simulation, never DCLab's work
 # and its judge's verdicts teach a judge (m7), not the workflow LLM
-NOT_WORKFLOW = frozenset({"routing_labeler", "exam_person", "exam_judge"})
+NOT_WORKFLOW = frozenset({"routing_labeler", "exam_person", "exam_judge", "exam_sit"})  # exam_sit: a tuned model answering the frozen exam, never a training row
 # 37.0: every exchange of the conversation exam has a draft id starting "exam:" (Home's own calls in the exam too): kept for
 # training, filed under a stage of its own and marked simulated, never among real people's conversations
 EXAM_DRAFT = "exam:"
@@ -314,7 +314,7 @@ def home_thinking(sessions: Iterable[StoreRecord], exchanges: Iterable[StoreReco
 
 
 # Purposes whose words never reach a Home conversation: a label or a judge's verdict written afterwards, or a vector
-NOT_IN_CONVERSATION = frozenset({"routing_labeler", "exam_judge", "embedding"})
+NOT_IN_CONVERSATION = frozenset({"routing_labeler", "exam_judge", "exam_sit", "embedding"})
 MODEL_QUESTION_SOURCES = ("critic", "advisory", "second_opinion")  # a question a model asked, not the rules
 
 

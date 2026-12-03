@@ -685,6 +685,7 @@
     "storing-32-32-people",
     "synthetic-two-ways",
     "system-tasks-b7",
+    "table-text-classifier-stage1",
     "team-agents",
     "team-b1-brain-switch",
     "team-b2-helper-arm",
@@ -733,14 +734,14 @@
     "username-login",
     "watch-b4"
   ],
-  "total": 7792,
-  "train": 6239,
+  "total": 7800,
+  "train": 6247,
   "val": 1553,
   "by_task": {
-    "fix_finding": 4854,
-    "judge_measurement": 1037,
-    "plan_package": 723,
-    "retrospective": 712,
+    "fix_finding": 4858,
+    "judge_measurement": 1039,
+    "plan_package": 724,
+    "retrospective": 713,
     "review_change": 466
   },
   "val_packages": [

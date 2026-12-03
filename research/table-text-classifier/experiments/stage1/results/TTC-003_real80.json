@@ -1,0 +1,214 @@
+{
+ "id": "TTC-003",
+ "title": "The owner's two real tables, 80 / 10 / 10, GLiNER on every training row",
+ "scored": "2026-12-03T19:22:51Z",
+ "gate": {
+  "name": "TTC_GATE_v1",
+  "auc_gap_at_most": 0.02,
+  "tables_needed": 2,
+  "of_tables": 2,
+  "bootstrap": 2000
+ },
+ "primary_metric": "roc_auc",
+ "tables": {
+  "telco_churn": {
+   "rows": 7043,
+   "holdout": 705,
+   "positive_rate_holdout": 0.2652,
+   "source": "data/project/telco/WA_Fn-UseC_-Telco-Customer-Churn.csv (sha256 88be4b93...358a)",
+   "split": "random",
+   "best_text_arm": "gliner_ft",
+   "close_to_gbm": true,
+   "arms": {
+    "gbm": {
+     "roc_auc": 0.8428,
+     "average_precision": 0.6666,
+     "accuracy": 0.7986,
+     "log_loss": 0.4218,
+     "seconds": 1.64,
+     "train_seconds": null,
+     "asked_qwen": null,
+     "f1_at_0.5": 0.5563
+    },
+    "gliner_ft": {
+     "roc_auc": 0.847,
+     "average_precision": 0.6619,
+     "accuracy": 0.7943,
+     "log_loss": 0.5781,
+     "seconds": 118.32,
+     "train_seconds": 5014.7,
+     "asked_qwen": null,
+     "f1_at_0.5": 0.5455,
+     "auc_minus_gbm": 0.0042,
+     "auc_minus_gbm_95": [
+      -0.01177733780845048,
+      0.019714088644112154
+     ],
+     "auc_minus_logistic_95": [
+      -0.012477597521373762,
+      0.009136320236069013
+     ],
+     "dev_cutoff": 0.276,
+     "f1_at_dev_cutoff": 0.6223,
+     "precision_at_dev_cutoff": 0.619,
+     "recall_at_dev_cutoff": 0.6257,
+     "accuracy_at_dev_cutoff": 0.7986
+    },
+    "gliner_qwen": {
+     "roc_auc": 0.8367,
+     "average_precision": 0.5711,
+     "accuracy": 0.7957,
+     "log_loss": 1.0311,
+     "seconds": 92.58,
+     "train_seconds": null,
+     "asked_qwen": 66,
+     "f1_at_0.5": 0.5886,
+     "auc_minus_gbm": -0.0061,
+     "auc_minus_gbm_95": [
+      -0.025307242997705183,
+      0.012556537668302213
+     ],
+     "auc_minus_logistic_95": [
+      -0.027458793386276555,
+      0.002841651804609428
+     ]
+    },
+    "gliner_zero": {
+     "roc_auc": 0.722,
+     "average_precision": 0.4338,
+     "accuracy": 0.5986,
+     "log_loss": 0.6697,
+     "seconds": 59.26,
+     "train_seconds": null,
+     "asked_qwen": null,
+     "f1_at_0.5": 0.5195,
+     "auc_minus_gbm": -0.1208,
+     "auc_minus_gbm_95": [
+      -0.15922379766311998,
+      -0.08394539371148323
+     ],
+     "auc_minus_logistic_95": [
+      -0.16476605474855363,
+      -0.08966901015946135
+     ]
+    },
+    "logistic": {
+     "roc_auc": 0.8487,
+     "average_precision": 0.6563,
+     "accuracy": 0.7943,
+     "log_loss": 0.4132,
+     "seconds": 0.06,
+     "train_seconds": null,
+     "asked_qwen": null,
+     "f1_at_0.5": 0.5748,
+     "auc_minus_gbm": 0.0059,
+     "auc_minus_gbm_95": [
+      -0.0076996539536063726,
+      0.019528856560137794
+     ]
+    }
+   }
+  },
+  "hyperack": {
+   "rows": 11118,
+   "holdout": 1112,
+   "positive_rate_holdout": 0.4766,
+   "source": "data/project/hyperack/hyper_ackt-dataset.csv (sha256 93783415...766b)",
+   "split": "time",
+   "best_text_arm": "gliner_ft",
+   "close_to_gbm": true,
+   "arms": {
+    "gbm": {
+     "roc_auc": 0.9295,
+     "average_precision": 0.9205,
+     "accuracy": 0.8651,
+     "log_loss": 0.3169,
+     "seconds": 1.58,
+     "train_seconds": null,
+     "asked_qwen": null,
+     "f1_at_0.5": 0.8515
+    },
+    "gliner_ft": {
+     "roc_auc": 0.9137,
+     "average_precision": 0.9287,
+     "accuracy": 0.8633,
+     "log_loss": 0.4453,
+     "seconds": 154.71,
+     "train_seconds": 6793.5,
+     "asked_qwen": null,
+     "f1_at_0.5": 0.8413,
+     "auc_minus_gbm": -0.0158,
+     "auc_minus_gbm_95": [
+      -0.029269581082388495,
+      -0.0033382028306291004
+     ],
+     "auc_minus_logistic_95": [
+      0.0022237468388233623,
+      0.02964174651232986
+     ],
+     "dev_cutoff": 0.9921,
+     "f1_at_dev_cutoff": 0.8493,
+     "precision_at_dev_cutoff": 0.9709,
+     "recall_at_dev_cutoff": 0.7547,
+     "accuracy_at_dev_cutoff": 0.8723
+    },
+    "gliner_qwen": {
+     "roc_auc": 0.9106,
+     "average_precision": 0.9288,
+     "accuracy": 0.8696,
+     "log_loss": 0.5211,
+     "seconds": 61.06,
+     "train_seconds": null,
+     "asked_qwen": 39,
+     "f1_at_0.5": 0.8469,
+     "auc_minus_gbm": -0.0188,
+     "auc_minus_gbm_95": [
+      -0.03424617500031208,
+      -0.004472491622866776
+     ],
+     "auc_minus_logistic_95": [
+      -0.00341978370798742,
+      0.02880961506819394
+     ]
+    },
+    "gliner_zero": {
+     "roc_auc": 0.6028,
+     "average_precision": 0.5936,
+     "accuracy": 0.5638,
+     "log_loss": 0.6774,
+     "seconds": 76.08,
+     "train_seconds": null,
+     "asked_qwen": null,
+     "f1_at_0.5": 0.393,
+     "auc_minus_gbm": -0.3267,
+     "auc_minus_gbm_95": [
+      -0.36181775463044447,
+      -0.2915602082910179
+     ],
+     "auc_minus_logistic_95": [
+      -0.330310794390641,
+      -0.2590201988253606
+     ]
+    },
+    "logistic": {
+     "roc_auc": 0.8978,
+     "average_precision": 0.8999,
+     "accuracy": 0.8732,
+     "log_loss": 0.3476,
+     "seconds": 0.02,
+     "train_seconds": null,
+     "asked_qwen": null,
+     "f1_at_0.5": 0.8505,
+     "auc_minus_gbm": -0.0316,
+     "auc_minus_gbm_95": [
+      -0.04841784877447258,
+      -0.015042452604552859
+     ]
+    }
+   }
+  }
+ },
+ "tables_close": 2,
+ "gate_passed": true,
+ "note": "HyperAck's earlier champion (ROC-AUC 0.9455, research/tabular-classification) used another split: not comparable."
+}

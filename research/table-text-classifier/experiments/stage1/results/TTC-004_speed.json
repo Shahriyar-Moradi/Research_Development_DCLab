@@ -1,0 +1,97 @@
+{
+ "id": "TTC-004",
+ "made": "2026-12-03T20:43:50Z",
+ "machine": "MacBookPro18,4 (M1 Max, 64 GB), CPU only",
+ "batch_rows": 1000,
+ "threads": 10,
+ "tables": {
+  "telco_churn": {
+   "train_rows": 5634,
+   "validation_rows": 704,
+   "columns": 19,
+   "models": {
+    "logistic": {
+     "fit_seconds": 0.082,
+     "validation_auc": 0.8536,
+     "ms_per_row_in_batch": 0.0044,
+     "ms_one_row": 2.697
+    },
+    "gbm (sklearn HistGB)": {
+     "fit_seconds": 0.745,
+     "validation_auc": 0.8343,
+     "ms_per_row_in_batch": 0.0106,
+     "ms_one_row": 5.79
+    },
+    "xgboost": {
+     "fit_seconds": 0.275,
+     "validation_auc": 0.8078,
+     "ms_per_row_in_batch": 0.002,
+     "ms_one_row": 1.812
+    },
+    "lightgbm": {
+     "fit_seconds": 0.608,
+     "validation_auc": 0.8344,
+     "ms_per_row_in_batch": 0.0026,
+     "ms_one_row": 1.612
+    },
+    "random_forest": {
+     "fit_seconds": 0.289,
+     "validation_auc": 0.8318,
+     "ms_per_row_in_batch": 0.0437,
+     "ms_one_row": 16.654
+    },
+    "gliner (trained)": {
+     "fit_seconds": 5014.7,
+     "validation_auc": 0.8415,
+     "ms_per_row_in_batch": 89.77,
+     "ms_one_row": 220.4,
+     "note": "batch of 200 rows in groups of 32; validation AUC on the rows that also chose its checkpoint"
+    }
+   }
+  },
+  "hyperack": {
+   "train_rows": 8894,
+   "validation_rows": 1112,
+   "columns": 10,
+   "models": {
+    "logistic": {
+     "fit_seconds": 0.007,
+     "validation_auc": 0.9113,
+     "ms_per_row_in_batch": 0.0008,
+     "ms_one_row": 0.737
+    },
+    "gbm (sklearn HistGB)": {
+     "fit_seconds": 0.681,
+     "validation_auc": 0.9436,
+     "ms_per_row_in_batch": 0.0047,
+     "ms_one_row": 3.215
+    },
+    "xgboost": {
+     "fit_seconds": 0.275,
+     "validation_auc": 0.9381,
+     "ms_per_row_in_batch": 0.0009,
+     "ms_one_row": 0.631
+    },
+    "lightgbm": {
+     "fit_seconds": 0.517,
+     "validation_auc": 0.9452,
+     "ms_per_row_in_batch": 0.0013,
+     "ms_one_row": 0.424
+    },
+    "random_forest": {
+     "fit_seconds": 0.408,
+     "validation_auc": 0.9382,
+     "ms_per_row_in_batch": 0.0369,
+     "ms_one_row": 14.835
+    },
+    "gliner (trained)": {
+     "fit_seconds": 6793.5,
+     "validation_auc": 0.9233,
+     "ms_per_row_in_batch": 76.14,
+     "ms_one_row": 209.8,
+     "note": "batch of 200 rows in groups of 32; validation AUC on the rows that also chose its checkpoint"
+    }
+   }
+  }
+ }
+}

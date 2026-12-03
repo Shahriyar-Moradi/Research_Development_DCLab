@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training Round 1 — Report 4</title>
+<meta name="report-foot" content="test rows scored once, after every model was trained">
+<meta name="report-style" content="v2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+/* The shared look of every training report (v2, 2026-12-03). restyle.py copies it into each page,
+   so a page and its PDF stand alone. Change the look here, then run restyle.py on the reports. */
+:root {
+  --ink:#141b2d; --soft:#5b6478; --faint:#8a93a6; --line:#e3e7ef; --bg:#f4f6fa; --paper:#ffffff; --card:#f7f9fc;
+  --accent:#3355ff; --accent2:#7a4dff; --accentbg:#eef1ff;
+  --ok:#137a4a; --okbg:#e3f6ec; --warn:#8f5600; --warnbg:#fff3dd; --bad:#b0262c; --badbg:#fde9ea; --ex:#6b45d6; --exbg:#f2edff;
+  --hero1:#0f1a3a; --hero2:#25358a; --shadow:0 1px 2px rgba(20,27,45,.05), 0 6px 20px rgba(20,27,45,.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink:#e8ecf5; --soft:#a9b2c6; --faint:#7d869a; --line:#2a3246; --bg:#0d1220; --paper:#141b2c; --card:#1a2236;
+    --accent:#7d93ff; --accent2:#a98bff; --accentbg:#1f2950;
+    --ok:#5fd39a; --okbg:#133626; --warn:#f2b45a; --warnbg:#3a2a10; --bad:#ff8a8f; --badbg:#3d1a1d; --ex:#b59bff; --exbg:#271f45;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25);
+  }
+}
+* { box-sizing:border-box; }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; background:var(--bg); color:var(--ink);
+  font:16px/1.65 "Inter", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-feature-settings:"cv11","ss01"; }
+main { max-width:960px; margin:0 auto; padding:0 20px 56px; }
+.sheet { background:var(--paper); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow);
+  padding:34px 44px 40px; margin-top:-56px; position:relative; }
+
+/* Cover */
+.hero { background:radial-gradient(1200px 400px at 85% -20%, rgba(122,77,255,.45), transparent 60%),
+  linear-gradient(135deg, var(--hero1), var(--hero2)); color:#fff; padding:44px 20px 96px; }
+.hero .in { max-width:960px; margin:0 auto; padding:0 44px; }
+.eyebrow { display:inline-flex; gap:8px; align-items:center; font-size:12.5px; font-weight:600; letter-spacing:.08em;
+  text-transform:uppercase; color:#c9d3ff; }
+.eyebrow .pill { background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22); color:#fff; border-radius:99px;
+  padding:2px 10px; letter-spacing:.04em; }
+.hero h1 { font-size:40px; line-height:1.15; letter-spacing:-.02em; margin:12px 0 10px; font-weight:750; }
+.hero .sub { color:#d6ddf7; font-size:16.5px; max-width:760px; margin:0; }
+
+/* Key numbers */
+.cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px,1fr)); gap:14px; margin:0 0 8px; }
+.card { background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:16px 18px 14px; position:relative; overflow:hidden; }
+.card::before { content:""; position:absolute; inset:0 0 auto 0; height:4px; background:linear-gradient(90deg, var(--accent), var(--accent2)); }
+.card .k { font-size:11.5px; font-weight:650; text-transform:uppercase; letter-spacing:.07em; color:var(--soft); }
+.card .v { font-size:26px; font-weight:750; letter-spacing:-.01em; margin-top:4px; line-height:1.2; }
+.card .n { font-size:13px; color:var(--soft); margin-top:4px; line-height:1.4; }
+
+/* Contents */
+.toc { margin:26px 0 6px; padding:18px 22px; background:var(--card); border:1px solid var(--line); border-radius:14px; }
+.toc .t { font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--soft); margin-bottom:8px; }
+.toc ol { list-style:none; margin:0; padding:0; columns:2; column-gap:28px; }
+.toc li { margin:0; padding:3px 0; break-inside:avoid; font-size:14.5px; }
+.toc a { color:var(--ink); text-decoration:none; display:flex; gap:10px; align-items:baseline; }
+.toc a:hover { color:var(--accent); }
+.toc .tn { min-width:26px; font-size:12px; font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums; }
+
+/* Headings */
+h2 { font-size:24px; line-height:1.3; letter-spacing:-.015em; margin:46px 0 12px; padding-top:22px; border-top:1px solid var(--line);
+  display:flex; gap:12px; align-items:center; scroll-margin-top:16px; }
+h2 .no { flex:none; display:inline-grid; place-items:center; min-width:34px; height:34px; padding:0 10px; border-radius:10px;
+  background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#fff; font-size:15px; font-weight:750; letter-spacing:0; }
+h3 { font-size:17.5px; margin:26px 0 6px; letter-spacing:-.005em; }
+h3::before { content:""; display:inline-block; width:8px; height:8px; border-radius:2px; background:var(--accent); margin:0 10px 2px 0; }
+p { margin:8px 0; }
+strong { font-weight:650; }
+a { color:var(--accent); }
+ol, ul { margin:8px 0 12px; padding-left:24px; }
+li { margin:5px 0; }
+li::marker { color:var(--accent); font-weight:650; }
+.small { font-size:13.5px; color:var(--soft); }
+
+/* Tables */
+.tw { margin:12px 0 18px; border:1px solid var(--line); border-radius:12px; overflow-x:auto; background:var(--paper); }
+table { width:100%; border-collapse:collapse; font-size:14.5px; }
+th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { background:var(--card); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--soft); }
+tr:last-child td { border-bottom:0; }
+tbody tr:nth-child(even) td, table tr:nth-child(even) td { background:color-mix(in srgb, var(--card) 60%, transparent); }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+/* Status pills */
+.tag { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:650; padding:2px 10px 2px 8px; border-radius:99px; white-space:nowrap; }
+.tag::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+.ok { color:var(--ok); background:var(--okbg); }
+.warn { color:var(--warn); background:var(--warnbg); }
+.bad { color:var(--bad); background:var(--badbg); }
+
+/* Callouts */
+.box { position:relative; background:var(--accentbg); color:var(--ink); border:1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius:12px; padding:14px 18px 14px 54px; margin:16px 0; }
+.box::before { content:"i"; position:absolute; left:16px; top:14px; width:24px; height:24px; border-radius:50%; display:grid; place-items:center;
+  font:700 13px/1 Georgia, serif; color:#fff; background:var(--accent); }
+.box.ex { background:var(--exbg); border-color:color-mix(in srgb, var(--ex) 25%, transparent); }
+.box.ex::before { content:"e.g."; font:700 9.5px/1 "Inter", sans-serif; background:var(--ex); }
+.box.warn { background:var(--warnbg); border-color:color-mix(in srgb, var(--warn) 30%, transparent); }
+.box.warn::before { content:"!"; background:var(--warn); }
+.box.bad { background:var(--badbg); border-color:color-mix(in srgb, var(--bad) 30%, transparent); }
+.box.bad::before { content:"×"; background:var(--bad); font-size:16px; }
+.box ol, .box ul { margin-bottom:2px; }
+
+/* Label / value grid */
+.step { display:grid; grid-template-columns:160px 1fr; margin:10px 0 8px; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+.step > div { padding:9px 14px; border-bottom:1px solid var(--line); }
+.step > div:nth-last-child(-n+2) { border-bottom:0; }
+.step .l { font-size:13px; font-weight:700; color:var(--soft); background:var(--card); }
+
+/* Code */
+code { font:13px/1.4 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--card); border:1px solid var(--line);
+  padding:1px 5px; border-radius:5px; overflow-wrap:break-word; }
+pre { font:12.5px/1.55 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; background:#0f1626; color:#dbe3f5;
+  padding:14px 16px; border-radius:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
+pre code { background:none; border:0; padding:0; color:inherit; }
+
+/* Footer */
+.foot { margin-top:40px; padding-top:16px; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:12px;
+  flex-wrap:wrap; font-size:12.5px; color:var(--faint); }
+
+@media (max-width:700px) {
+  main { padding:0 12px 40px; }
+  .sheet { padding:22px 18px 28px; border-radius:14px; }
+  .hero { padding:32px 16px 84px; } .hero .in { padding:0 4px; } .hero h1 { font-size:30px; }
+  .toc ol { columns:1; }
+  .step { grid-template-columns:1fr; } .step .l { border-bottom:0; padding-bottom:2px; }
+  h2 { font-size:21px; }
+}
+@media print {
+  :root { --bg:#fff; }
+  * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body { background:#fff; font-size:13.5px; }
+  main { max-width:none; padding:0; }
+  .hero { padding:30px 0 70px; border-radius:0; } .hero .in { padding:0 10mm; } .hero h1 { font-size:32px; }
+  .sheet { box-shadow:none; border:0; margin-top:-48px; padding:20px 10mm 0; border-radius:16px 16px 0 0; }
+  .cards { grid-template-columns:repeat(auto-fit, minmax(140px,1fr)); gap:10px; } .card .v { font-size:22px; }
+  table { font-size:12.5px; } th, td { padding:6px 9px; }
+  h2 { break-after:avoid; margin-top:30px; } h3 { break-after:avoid; }
+  .box, .card, pre, tr, .step, .toc { break-inside:avoid; }
+  .toc a { color:var(--ink); }
+  @page { size:A4; margin:12mm 0 14mm; }
+  @page :first { margin-top:0; }
+}
+</style>
+</head>
+<body>
+<header class="hero">
+<div class="in">
+<div class="eyebrow">DCLab R&amp;D · Training Round 1<span class="pill">Report 4</span></div>
+<h1>Training Round 1 — Report 4</h1>
+<p class="sub">DCLab R&amp;D · 3 December 2026, 23:30 · GLiNER as a table classifier: rows written as text, trained, and tested against gradient boosting and logistic regression on six tables</p>
+</div>
+</header>
+<main>
+<div class="sheet">
+
+<style>
+  .viz { width:100%; height:auto; display:block; margin:6px 0 4px; font-family:inherit; }
+  .viz { --s-base:#f47230; --s-tuned:#257de0; --s-rule:#00b894; --s-zero:#9aa0a6; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .viz { --s-base:#e76624; --s-tuned:#338ced; --s-rule:#00a888; --s-zero:#7d838a; } }
+  .viz .grid { stroke:var(--line); stroke-width:1; }
+  .viz .ax { fill:var(--faint); font-size:12px; font-variant-numeric:tabular-nums; }
+  .viz .lab { fill:var(--ink); font-size:12.5px; }
+  .viz .span { stroke:var(--line); stroke-width:3; stroke-linecap:round; }
+  .viz .ci { stroke:var(--s-tuned); stroke-width:2; stroke-linecap:round; opacity:.55; }
+  .viz .s-base { fill:var(--s-base); stroke:var(--paper); stroke-width:2; }
+  .viz .s-tuned { fill:var(--s-tuned); stroke:var(--paper); stroke-width:2; }
+  .viz .s-rule { fill:var(--s-rule); stroke:var(--paper); stroke-width:2; }
+  .viz .s-zero { fill:var(--s-zero); stroke:var(--paper); stroke-width:2; }
+  .viz .stop { stroke:var(--bad); stroke-width:1.5; stroke-dasharray:4 4; }
+  .viz .note { fill:var(--soft); font-size:12px; }
+  .viz circle:hover, .viz rect:hover, .viz path:hover { stroke:var(--ink); }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:13.5px; color:var(--soft); margin:8px 0 2px; }
+  .legend span { display:inline-flex; align-items:center; gap:7px; }
+  .legend i { display:inline-block; width:11px; height:11px; }
+  .legend .lb { background:#f47230; border-radius:50%; }
+  .legend .lt { background:#257de0; transform:rotate(45deg) scale(.85); }
+  .legend .lr { background:#00b894; border-radius:2px; }
+  .legend .lz { background:#9aa0a6; border-radius:50%; }
+  .figure { border:1px solid var(--line); border-radius:12px; padding:12px 16px 10px; margin:12px 0 16px; break-inside:avoid; }
+  .figure .cap { font-size:13px; color:var(--soft); margin-top:2px; }
+  table.dense { font-size:13px; table-layout:fixed; } table.dense th { letter-spacing:.02em; white-space:normal; } table.dense th:first-child { width:22%; }
+  table.dense th, table.dense td { padding:7px 8px; white-space:normal; }
+  @media print { table.dense { font-size:10.5px; } table.dense th { font-size:9.5px; } table.dense th, table.dense td { padding:5px 6px; } }
+</style>
+
+<div class="cards">
+  <div class="card"><div class="k">Gate (pinned before the run)</div><div class="v">Passed</div><div class="n">3 of 4 tables; 2 of 2 real tables</div></div>
+  <div class="card"><div class="k">Trained GLiNER, Telco</div><div class="v">0.847</div><div class="n">boosting 0.843 · logistic 0.849</div></div>
+  <div class="card"><div class="k">Trained GLiNER, HyperAck</div><div class="v">0.914</div><div class="n">boosting 0.929 · logistic 0.898</div></div>
+  <div class="card"><div class="k">Verdict</div><div class="v">About logistic's level</div><div class="n">not better than boosting; Qwen did not help</div></div>
+</div>
+
+<nav class="toc">
+<div class="t">In this report</div>
+<ol>
+<li><a href="#in-one-paragraph"><span class="tn">1</span><span>In one paragraph</span></a></li>
+<li><a href="#what-we-built"><span class="tn">2</span><span>What we built</span></a></li>
+<li><a href="#the-six-tables-and-the-rules"><span class="tn">3</span><span>The six tables and the rules</span></a></li>
+<li><a href="#what-went-wrong-and-was-fixed-before-the-test-ro"><span class="tn">4</span><span>What went wrong, and was fixed before the test rows were read</span></a></li>
+<li><a href="#results-on-the-test-rows"><span class="tn">5</span><span>Results on the test rows</span></a></li>
+<li><a href="#yes-no-decisions-and-probabilities"><span class="tn">6</span><span>Yes/no decisions and probabilities</span></a></li>
+<li><a href="#qwen-behind-gliner"><span class="tn">7</span><span>Qwen behind GLiNER</span></a></li>
+<li><a href="#cost"><span class="tn">8</span><span>Cost</span></a></li>
+<li><a href="#what-this-means-honestly"><span class="tn">9</span><span>What this means, honestly</span></a></li>
+<li><a href="#data-collected-for-stage-2"><span class="tn">10</span><span>Data collected for stage 2</span></a></li>
+<li><a href="#the-next-step-needs-your-ok"><span class="tn">11</span><span>The next step (needs your OK)</span></a></li>
+<li><a href="#where-everything-is"><span class="tn">12</span><span>Where everything is</span></a></li>
+</ol>
+</nav>
+
+<h2 id="in-one-paragraph"><span class="no">1</span>In one paragraph</h2>
+<p>We wrote every row of a table as a short sentence and trained GLiNER2.5-Decide (a small 0.5-billion-parameter model
+that picks one label for a text) to answer the table's yes/no question, such as "will this customer leave?". On six
+tables it reached about the same ranking quality as <strong>logistic regression</strong>, the simple baseline. It was
+<strong>not better than gradient boosting</strong> on any table where the difference is clear: it lost clearly on bank
+marketing and on HyperAck, and it won clearly only on the invented churn table, where boosting itself was weak (its win on Telco, +0.011, is barely above zero). Qwen
+behind GLiNER made results slightly worse every time. Training GLiNER took 14 minutes to nearly 2 hours per table,
+against about 1 second for boosting. The gate we pinned before the run passed. So the next step is worth trying, but
+the reason is not that GLiNER beats the trees on one table. The reason to go on is stage 2: one model trained on
+many tables, which might work on a <em>new</em> table with very few rows. Trees cannot do that.</p>
+
+<h2 id="what-we-built"><span class="no">2</span>What we built</h2>
+<p><strong>Rows as text.</strong> Each row becomes "column: value (band); …". For a number, the band (very low, low,
+middle, high, very high) is cut from the training rows only, so the model can read "34 (middle)" without
+knowing the scale. One Telco row, as GLiNER sees it:</p>
+<div class="box ex"><code>gender: Male; SeniorCitizen: No; Partner: No; Dependents: No; tenure: 34 (middle); PhoneService: Yes; …
+Contract: One year; PaperlessBilling: No; PaymentMethod: Mailed check; MonthlyCharges: 57 (middle); TotalCharges: 1.89e+03 (middle)</code></div>
+<p><strong>The question.</strong> GLiNER gets the row and a task with two labels, for example "customer leaves" with
+the labels <em>leaves</em> and <em>stays</em>. Its confidence for <em>leaves</em> is the probability we score.</p>
+<p><strong>Training.</strong> A small add-on (LoRA, 1.6% of the weights) is trained on the training rows. The best
+copy is chosen on validation rows. It ran on the Mac's CPU: the Apple GPU was measured and was no faster.</p>
+<p><strong>Qwen behind it.</strong> When GLiNER's probability was between 0.35 and 0.65 (unsure), Qwen3-4B (not
+trained) was shown 16 solved rows from the same table and asked the same question. Its yes/no probability replaced
+GLiNER's on those rows.</p>
+
+<h2 id="the-six-tables-and-the-rules"><span class="no">3</span>The six tables and the rules</h2>
+<div class="tw"><table><thead><tr><th>Table</th><th>Question</th><th>Split</th><th>Columns never used</th></tr></thead><tbody>
+<tr><td>Subscription churn (invented, seed 0)</td><td>Will the subscriber leave?</td><td>oldest 75% train, latest 25% test</td><td><code>final_refund_amount</code>, <code>subscriber_id</code></td></tr>
+<tr><td>Delivery late (invented, seed 0)</td><td>Will the delivery take more than 35 minutes?</td><td>oldest 75% train, latest 25% test</td><td><code>actual_minutes</code>, <code>delivered_at</code>, <code>courier_rating</code>, <code>order_id</code></td></tr>
+<tr><td>Telco churn</td><td>Will the customer leave?</td><td>random 75/25, same share of yes</td><td><code>customerID</code></td></tr>
+<tr><td>Bank marketing (UCI)</td><td>Will the client subscribe?</td><td>random 75/25</td><td><code>duration</code> (known only after the call)</td></tr>
+<tr><td>Telco churn, all rows (your request)</td><td>Will the customer leave?</td><td>80% train, 10% validation, 10% test</td><td><code>customerID</code></td></tr>
+<tr><td>HyperAck (your request)</td><td>Will the order be hyper acknowledged?</td><td>by time: oldest 80%, next 10%, latest 10%</td><td><code>final_customer_fare</code>, <code>final_biker_fare</code>, the timestamps</td></tr>
+</tbody></table></div>
+<p>In the first four tables GLiNER trained on at most 5,000 rows (10% of them for validation). The trees were
+trained on all training rows, and also on the same 5,000 rows (<code>gbm_small</code>), which scored almost the same
+except on bank marketing. In the two real tables, every model saw the same 80%. The test rows were read once, by the
+scoring step, after every model had written its predictions. The scoring step refuses to run a second time.</p>
+<div class="box warn"><strong>The gate</strong> (<code>TTC_GATE_v1</code>, written before any run): stage 2 is worth building if the best
+text model's ROC-AUC is at most 0.02 below gradient boosting on at least 3 of the 4 tables. ROC-AUC measures how well
+a model ranks yes-rows above no-rows: 0.5 is a coin flip, 1.0 is perfect. Every difference carries a 95% range from
+2,000 resamples of the test rows.</div>
+
+<h2 id="what-went-wrong-and-was-fixed-before-the-test-ro"><span class="no">4</span>What went wrong, and was fixed before the test rows were read</h2>
+<div class="step">
+<div class="l">GLiNER's training collapsed</div><div> With the first settings (head learning rate 5e-4,
+3 epochs), the training loss jumped to about 11 and stayed there on all four tables. A collapsed model gives exactly
+0.5 to every row. Telco collapsed before its first check, and its saved copy said "leaves" for 99% of the validation rows
+(AUC 0.50). A test on Telco's training rows at a 5× lower rate (1e-4) stayed stable. We then retrained every table
+with the new settings: rate 1e-4, 2 epochs, a check every half epoch, the best copy kept. After retraining, no table
+collapsed and no row got exactly 0.5. The settings were chosen on validation rows only. The old models are kept and
+were not scored.</div>
+<div class="l">Qwen scored some rows on the wrong prompt</div><div> To save time, the prompt's
+shared start is computed once and reused. That start was measured on the first two rows. When both rows began with
+the same value, the reused start included that value, and other rows were scored as if they began with it too.
+A built-in check on the first rows caught it (0.9 and 2.0 nats apart). Now the start is measured on two placeholder rows, and every row
+is checked against it. The full and reused scores now agree within 0.0005.</div>
+<div class="l">Two waiting loops never ended</div><div> They waited for "no process named stage1.py", but
+their own command line contained that name. They were stopped, and the runs were chained in one script instead.</div></div>
+
+<h2 id="results-on-the-test-rows"><span class="no">5</span>Results on the test rows</h2>
+<div class="figure">
+<div class="legend"><span><i class="lb"></i>Gradient boosting</span><span><i class="lr"></i>Logistic regression</span><span><i class="lt"></i>GLiNER, trained</span><span><i class="lz"></i>GLiNER, untrained</span></div>
+<svg class="viz" viewBox="0 0 760 264" role="img" aria-label="ROC-AUC on the test rows, per table and model">
+<line class="grid" x1="280.0" y1="20" x2="280.0" y2="238"/><text class="ax" x="280.0" y="256" text-anchor="middle">0.5</text>
+<line class="grid" x1="380.0" y1="20" x2="380.0" y2="238"/><text class="ax" x="380.0" y="256" text-anchor="middle">0.6</text>
+<line class="grid" x1="480.0" y1="20" x2="480.0" y2="238"/><text class="ax" x="480.0" y="256" text-anchor="middle">0.7</text>
+<line class="grid" x1="580.0" y1="20" x2="580.0" y2="238"/><text class="ax" x="580.0" y="256" text-anchor="middle">0.8</text>
+<line class="grid" x1="680.0" y1="20" x2="680.0" y2="238"/><text class="ax" x="680.0" y="256" text-anchor="middle">0.9</text>
+<text class="lab" x="218" y="51.0" text-anchor="end">Subscription churn (invented)</text>
+<line class="span" x1="438.2" y1="47.0" x2="534.1" y2="47.0"/>
+<circle class="s-base" cx="438.2" cy="47.0" r="6"><title>Subscription churn (invented) · Boosting: 0.658</title></circle>
+<rect class="s-rule" x="528.1" y="41.0" width="12" height="12" rx="2"><title>Subscription churn (invented) · Logistic: 0.754</title></rect>
+<path class="s-tuned" d="M489.5,40.0 L496.5,47.0 L489.5,54.0 L482.5,47.0 Z"><title>Subscription churn (invented) · GLiNER trained: 0.710</title></path>
+<circle class="s-zero" cx="455.1" cy="47.0" r="6"><title>Subscription churn (invented) · GLiNER untrained: 0.675</title></circle>
+<text class="lab" x="218" y="85.0" text-anchor="end">Delivery late (invented)</text>
+<line class="span" x1="302.5" y1="81.0" x2="516.7" y2="81.0"/>
+<circle class="s-base" cx="501.2" cy="81.0" r="6"><title>Delivery late (invented) · Boosting: 0.721</title></circle>
+<rect class="s-rule" x="510.7" y="75.0" width="12" height="12" rx="2"><title>Delivery late (invented) · Logistic: 0.737</title></rect>
+<path class="s-tuned" d="M508.3,74.0 L515.3,81.0 L508.3,88.0 L501.3,81.0 Z"><title>Delivery late (invented) · GLiNER trained: 0.728</title></path>
+<circle class="s-zero" cx="302.5" cy="81.0" r="6"><title>Delivery late (invented) · GLiNER untrained: 0.522</title></circle>
+<text class="lab" x="218" y="119.0" text-anchor="end">Telco churn</text>
+<line class="span" x1="489.0" y1="115.0" x2="623.8" y2="115.0"/>
+<circle class="s-base" cx="611.2" cy="115.0" r="6"><title>Telco churn · Boosting: 0.831</title></circle>
+<rect class="s-rule" x="617.8" y="109.0" width="12" height="12" rx="2"><title>Telco churn · Logistic: 0.844</title></rect>
+<path class="s-tuned" d="M622.3,108.0 L629.3,115.0 L622.3,122.0 L615.3,115.0 Z"><title>Telco churn · GLiNER trained: 0.842</title></path>
+<circle class="s-zero" cx="489.0" cy="115.0" r="6"><title>Telco churn · GLiNER untrained: 0.709</title></circle>
+<text class="lab" x="218" y="153.0" text-anchor="end">Bank marketing</text>
+<line class="span" x1="276.8" y1="149.0" x2="579.4" y2="149.0"/>
+<circle class="s-base" cx="579.4" cy="149.0" r="6"><title>Bank marketing · Boosting: 0.799</title></circle>
+<rect class="s-rule" x="543.2" y="143.0" width="12" height="12" rx="2"><title>Bank marketing · Logistic: 0.769</title></rect>
+<path class="s-tuned" d="M483.6,142.0 L490.6,149.0 L483.6,156.0 L476.6,149.0 Z"><title>Bank marketing · GLiNER trained: 0.704</title></path>
+<circle class="s-zero" cx="276.8" cy="149.0" r="6"><title>Bank marketing · GLiNER untrained: 0.497</title></circle>
+<text class="lab" x="218" y="187.0" text-anchor="end">Telco churn, all rows</text>
+<line class="span" x1="502.0" y1="183.0" x2="628.7" y2="183.0"/>
+<circle class="s-base" cx="622.8" cy="183.0" r="6"><title>Telco churn, all rows · Boosting: 0.843</title></circle>
+<rect class="s-rule" x="622.7" y="177.0" width="12" height="12" rx="2"><title>Telco churn, all rows · Logistic: 0.849</title></rect>
+<path class="s-tuned" d="M627.0,176.0 L634.0,183.0 L627.0,190.0 L620.0,183.0 Z"><title>Telco churn, all rows · GLiNER trained: 0.847</title></path>
+<circle class="s-zero" cx="502.0" cy="183.0" r="6"><title>Telco churn, all rows · GLiNER untrained: 0.722</title></circle>
+<text class="lab" x="218" y="221.0" text-anchor="end">HyperAck</text>
+<line class="span" x1="382.8" y1="217.0" x2="709.5" y2="217.0"/>
+<circle class="s-base" cx="709.5" cy="217.0" r="6"><title>HyperAck · Boosting: 0.929</title></circle>
+<rect class="s-rule" x="671.8" y="211.0" width="12" height="12" rx="2"><title>HyperAck · Logistic: 0.898</title></rect>
+<path class="s-tuned" d="M693.7,210.0 L700.7,217.0 L693.7,224.0 L686.7,217.0 Z"><title>HyperAck · GLiNER trained: 0.914</title></path>
+<circle class="s-zero" cx="382.8" cy="217.0" r="6"><title>HyperAck · GLiNER untrained: 0.603</title></circle>
+</svg>
+<div class="cap">ROC-AUC on each table's test rows (higher is better; 0.5 = coin flip). Hover a mark for its value.</div>
+</div>
+<div class="tw"><table class="dense"><thead><tr><th>Table</th><th class="num">Test rows</th><th class="num">Yes share</th><th class="num">Boosting</th><th class="num">Logistic</th><th class="num">GLiNER untrained</th><th class="num">GLiNER trained</th><th class="num">GLiNER + Qwen</th></tr></thead><tbody><tr><td>Subscription churn (invented)</td><td class="num">750</td><td class="num">26%</td><td class="num">0.658</td><td class="num"><strong>0.754</strong></td><td class="num">0.675</td><td class="num">0.710</td><td class="num">0.705</td></tr>
+<tr><td>Delivery late (invented)</td><td class="num">2,000</td><td class="num">29%</td><td class="num">0.721</td><td class="num"><strong>0.737</strong></td><td class="num">0.522</td><td class="num">0.728</td><td class="num">0.713</td></tr>
+<tr><td>Telco churn</td><td class="num">1,761</td><td class="num">27%</td><td class="num">0.831</td><td class="num"><strong>0.844</strong></td><td class="num">0.709</td><td class="num">0.842</td><td class="num">0.821</td></tr>
+<tr><td>Bank marketing</td><td class="num">11,303</td><td class="num">12%</td><td class="num"><strong>0.799</strong></td><td class="num">0.769</td><td class="num">0.497</td><td class="num">0.704</td><td class="num">0.704</td></tr>
+<tr><td>Telco churn, all rows</td><td class="num">705</td><td class="num">27%</td><td class="num">0.843</td><td class="num"><strong>0.849</strong></td><td class="num">0.722</td><td class="num">0.847</td><td class="num">0.837</td></tr>
+<tr><td>HyperAck</td><td class="num">1,112</td><td class="num">48%</td><td class="num"><strong>0.929</strong></td><td class="num">0.898</td><td class="num">0.603</td><td class="num">0.914</td><td class="num">0.911</td></tr></tbody></table></div>
+<p>The best model on each row is in bold. Untrained GLiNER is far behind everywhere (0.50 to 0.72). It does not
+know these tables, and on bank marketing it ranks no better than a coin flip. Training is what makes it useful.</p>
+
+<div class="figure">
+<svg class="viz" viewBox="0 0 760 264" role="img" aria-label="Trained GLiNER minus gradient boosting, with 95 percent ranges">
+<line class="grid" x1="292.5" y1="20" x2="292.5" y2="238"/><text class="ax" x="292.5" y="256" text-anchor="middle">−0.100</text>
+<line class="grid" x1="396.7" y1="20" x2="396.7" y2="238"/><text class="ax" x="396.7" y="256" text-anchor="middle">−0.050</text>
+<line class="grid" x1="500.8" y1="20" x2="500.8" y2="238"/><text class="ax" x="500.8" y="256" text-anchor="middle">0</text>
+<line class="grid" x1="605.0" y1="20" x2="605.0" y2="238"/><text class="ax" x="605.0" y="256" text-anchor="middle">+0.050</text>
+<line class="grid" x1="709.2" y1="20" x2="709.2" y2="238"/><text class="ax" x="709.2" y="256" text-anchor="middle">+0.100</text>
+<line class="stop" x1="459.2" y1="16" x2="459.2" y2="238"/><text class="note" x="453.2" y="14" text-anchor="end">gate: −0.02</text>
+<text class="lab" x="218" y="51.0" text-anchor="end">Subscription churn (invented)</text>
+<line class="ci" x1="529.9" y1="47.0" x2="690.7" y2="47.0"/>
+<circle class="s-tuned" cx="607.5" cy="47.0" r="6"><title>Subscription churn (invented): +0.051 (+0.014 to +0.091)</title></circle>
+<text class="lab" x="218" y="85.0" text-anchor="end">Delivery late (invented)</text>
+<line class="ci" x1="484.4" y1="81.0" x2="550.5" y2="81.0"/>
+<circle class="s-tuned" cx="515.6" cy="81.0" r="6"><title>Delivery late (invented): +0.007 (−0.008 to +0.024)</title></circle>
+<text class="lab" x="218" y="119.0" text-anchor="end">Telco churn</text>
+<line class="ci" x1="501.1" y1="115.0" x2="546.1" y2="115.0"/>
+<circle class="s-tuned" cx="524.0" cy="115.0" r="6"><title>Telco churn: +0.011 (+0.000 to +0.022)</title></circle>
+<text class="lab" x="218" y="153.0" text-anchor="end">Bank marketing</text>
+<line class="ci" x1="276.4" y1="149.0" x2="325.8" y2="149.0"/>
+<circle class="s-tuned" cx="301.2" cy="149.0" r="6"><title>Bank marketing: −0.096 (−0.108 to −0.084)</title></circle>
+<text class="lab" x="218" y="187.0" text-anchor="end">Telco churn, all rows</text>
+<line class="ci" x1="476.3" y1="183.0" x2="541.9" y2="183.0"/>
+<circle class="s-tuned" cx="509.6" cy="183.0" r="6"><title>Telco churn, all rows: +0.004 (−0.012 to +0.020)</title></circle>
+<text class="lab" x="218" y="221.0" text-anchor="end">HyperAck</text>
+<line class="ci" x1="439.9" y1="217.0" x2="493.9" y2="217.0"/>
+<circle class="s-tuned" cx="467.9" cy="217.0" r="6"><title>HyperAck: −0.016 (−0.029 to −0.003)</title></circle>
+</svg>
+<div class="cap">Trained GLiNER minus gradient boosting, with its 95% range. Right of 0 is better than boosting. Left of the dashed line fails the gate on that table.</div>
+</div>
+<div class="tw"><table class="dense"><thead><tr><th>Table</th><th class="num">GLiNER − boosting</th><th class="num">95% range</th><th>vs boosting</th><th class="num">GLiNER − logistic, 95% range</th><th>vs logistic</th><th>Within 0.02 (gate)</th></tr></thead><tbody><tr><td>Subscription churn (invented)</td><td class="num">+0.051</td><td class="num">+0.014 to +0.091</td><td><span class="tag ok">better</span></td><td class="num">−0.070 to −0.018</td><td><span class="tag bad">worse</span></td><td><span class="tag ok">yes</span></td></tr>
+<tr><td>Delivery late (invented)</td><td class="num">+0.007</td><td class="num">−0.008 to +0.024</td><td><span class="tag warn">tie</span></td><td class="num">−0.019 to +0.002</td><td><span class="tag warn">tie</span></td><td><span class="tag ok">yes</span></td></tr>
+<tr><td>Telco churn</td><td class="num">+0.011</td><td class="num">+0.000 to +0.022</td><td><span class="tag ok">better</span></td><td class="num">−0.009 to +0.006</td><td><span class="tag warn">tie</span></td><td><span class="tag ok">yes</span></td></tr>
+<tr><td>Bank marketing</td><td class="num">−0.096</td><td class="num">−0.108 to −0.084</td><td><span class="tag bad">worse</span></td><td class="num">−0.077 to −0.054</td><td><span class="tag bad">worse</span></td><td><span class="tag bad">no</span></td></tr>
+<tr><td>Telco churn, all rows</td><td class="num">+0.004</td><td class="num">−0.012 to +0.020</td><td><span class="tag warn">tie</span></td><td class="num">−0.012 to +0.009</td><td><span class="tag warn">tie</span></td><td><span class="tag ok">yes</span></td></tr>
+<tr><td>HyperAck</td><td class="num">−0.016</td><td class="num">−0.029 to −0.003</td><td><span class="tag bad">worse</span></td><td class="num">+0.002 to +0.030</td><td><span class="tag ok">better</span></td><td><span class="tag ok">yes</span></td></tr></tbody></table></div>
+<p><strong>How to read this.</strong> "Tie" means the 95% range includes 0, so we cannot tell the two apart.
+Against <strong>logistic regression</strong>, trained GLiNER ties on three tables, is better on HyperAck, and is worse on the
+invented churn table and on bank marketing. Against <strong>boosting</strong>, it ties on two tables, is better on two, and is
+worse on two. Its two wins are on the invented churn table, where boosting is weak and logistic beats both, and on
+Telco in the 75/25 split, by only +0.011. On Telco with all rows, the same comparison is a tie.</p>
+
+<h2 id="yes-no-decisions-and-probabilities"><span class="no">6</span>Yes/no decisions and probabilities</h2>
+<div class="tw"><table class="dense"><thead><tr><th>Table</th><th class="num">F1 boost. at 0.5</th><th class="num">F1 logist. at 0.5</th><th class="num">F1 GLiNER at 0.5</th><th class="num">GLiNER cut-off</th><th class="num">F1 GLiNER at cut-off</th><th class="num">Prec.</th><th class="num">Recall</th><th class="num">Log loss GLiNER / boost.</th></tr></thead><tbody><tr><td>Subscription churn (invented)</td><td class="num">0.266</td><td class="num">0.176</td><td class="num">0.365</td><td class="num">0.031</td><td class="num">0.481</td><td class="num">40%</td><td class="num">61%</td><td class="num">0.780 / 0.610</td></tr>
+<tr><td>Delivery late (invented)</td><td class="num">0.444</td><td class="num">0.458</td><td class="num">0.450</td><td class="num">0.089</td><td class="num">0.536</td><td class="num">48%</td><td class="num">61%</td><td class="num">0.648 / 0.527</td></tr>
+<tr><td>Telco churn</td><td class="num">0.562</td><td class="num">0.572</td><td class="num">0.592</td><td class="num">0.099</td><td class="num">0.615</td><td class="num">52%</td><td class="num">75%</td><td class="num">0.540 / 0.435</td></tr>
+<tr><td>Bank marketing</td><td class="num">0.327</td><td class="num">0.284</td><td class="num">0.288</td><td class="num">0.948</td><td class="num">0.272</td><td class="num">66%</td><td class="num">17%</td><td class="num">0.659 / 0.283</td></tr>
+<tr><td>Telco churn, all rows</td><td class="num">0.556</td><td class="num">0.575</td><td class="num">0.545</td><td class="num">0.276</td><td class="num">0.622</td><td class="num">62%</td><td class="num">63%</td><td class="num">0.578 / 0.422</td></tr>
+<tr><td>HyperAck</td><td class="num">0.852</td><td class="num">0.851</td><td class="num">0.841</td><td class="num">0.992</td><td class="num">0.849</td><td class="num">97%</td><td class="num">75%</td><td class="num">0.445 / 0.317</td></tr></tbody></table></div>
+<p>Trained GLiNER's probabilities are squeezed toward 0 or 1, so 0.5 is a poor cut-off. The cut-off chosen on
+validation rows (best F1 there) and used once on the test rows gives a fairer picture. With it, GLiNER's F1 is above
+the other models' F1 at 0.5 on four tables. On bank marketing the chosen cut-off (0.948) was too strict, and recall fell
+to 17%. Log loss measures how honest the probabilities are (lower is better). It is worse for GLiNER on every table,
+so its probability is a <em>ranking</em>, not a trustworthy percentage. Before GLiNER's numbers are shown to a person
+as "chance of leaving", they need calibrating.</p>
+
+<h2 id="qwen-behind-gliner"><span class="no">7</span>Qwen behind GLiNER</h2>
+<div class="tw"><table><thead><tr><th>Table</th><th class="num">Rows Qwen was asked</th><th class="num">GLiNER alone</th><th class="num">GLiNER + Qwen</th><th class="num">Change</th></tr></thead><tbody><tr><td>Subscription churn (invented)</td><td class="num">42</td><td class="num">0.710</td><td class="num">0.705</td><td class="num">−0.005</td></tr>
+<tr><td>Delivery late (invented)</td><td class="num">150</td><td class="num">0.728</td><td class="num">0.713</td><td class="num">−0.015</td></tr>
+<tr><td>Telco churn</td><td class="num">142</td><td class="num">0.842</td><td class="num">0.821</td><td class="num">−0.021</td></tr>
+<tr><td>Bank marketing</td><td class="num">0</td><td class="num">0.704</td><td class="num">0.704</td><td class="num">+0.000</td></tr>
+<tr><td>Telco churn, all rows</td><td class="num">66</td><td class="num">0.847</td><td class="num">0.837</td><td class="num">−0.010</td></tr>
+<tr><td>HyperAck</td><td class="num">39</td><td class="num">0.914</td><td class="num">0.911</td><td class="num">−0.003</td></tr></tbody></table></div>
+<p>Qwen was asked only on GLiNER's unsure rows (0 on bank marketing, where GLiNER is never unsure). It never helped.
+It lowered ROC-AUC on five tables and left bank marketing unchanged. An untrained 4-billion-parameter model shown 16
+examples reads these rows worse than a GLiNER trained on thousands of them. Qwen is dropped from stage 2 unless it
+is itself trained.</p>
+
+<h2 id="cost"><span class="no">8</span>Cost</h2>
+<div class="tw"><table class="dense"><thead><tr><th>Table</th><th class="num">GLiNER: train</th><th class="num">GLiNER: predict test rows</th><th class="num">Boosting: train and predict</th></tr></thead><tbody><tr><td>Subscription churn (invented)</td><td class="num">14 min</td><td class="num">34 s</td><td class="num">1.4 s</td></tr>
+<tr><td>Delivery late (invented)</td><td class="num">40 min</td><td class="num">117 s</td><td class="num">1.2 s</td></tr>
+<tr><td>Telco churn</td><td class="num">66 min</td><td class="num">190 s</td><td class="num">1.1 s</td></tr>
+<tr><td>Bank marketing</td><td class="num">52 min</td><td class="num">748 s</td><td class="num">0.6 s</td></tr>
+<tr><td>Telco churn, all rows</td><td class="num">84 min</td><td class="num">118 s</td><td class="num">1.6 s</td></tr>
+<tr><td>HyperAck</td><td class="num">113 min</td><td class="num">155 s</td><td class="num">1.6 s</td></tr></tbody></table></div>
+<p>GLiNER is hundreds to thousands of times slower to train than boosting, and tens to a thousand times slower to predict. On one
+table with thousands of labelled rows, that cost buys nothing. It is worth paying only if one model can serve many
+tables, which is stage 2's question.</p>
+
+<h2 id="what-this-means-honestly"><span class="no">9</span>What this means, honestly</h2>
+<ul>
+<li><strong>The idea works:</strong> a language-style model trained on rows written as words becomes a real classifier.
+On Telco and HyperAck it ranks about as well as the simple and strong baselines.</li>
+<li><strong>It does not beat the trees.</strong> Where the difference is clear, gradient boosting won on bank marketing
+(by 0.096) and on HyperAck (by 0.016). GLiNER's two wins are small, or on an invented table where boosting with default
+settings was weak.</li>
+<li><strong>The gate passed with the minimum:</strong> 3 of the 4 tables it counts (5 of all 6) were within 0.02 of boosting, and the boosting
+here is untuned (default settings). A tuned boosting model would likely widen the gap. Our earlier HyperAck champion
+reached 0.9455 on a different split, so it cannot be compared directly.</li>
+<li><strong>The settings were changed once, after the collapse.</strong> They were chosen on validation rows, before any
+test row was read, and the change is recorded. It is still one adjustment the trees did not get.</li>
+<li><strong>Telco and bank marketing are public.</strong> GLiNER's base model may have seen text about them. The invented
+tables and HyperAck cannot have been seen. GLiNER does no better on the public tables than on these, so there is no sign that it
+remembered them.</li>
+<li><strong>Where it could matter:</strong> trees need hundreds of labelled rows from <em>the same table</em>. A model that
+reads column names and values as words could, after training on many tables, work on a new table with 50 labelled
+rows. Stage 2 tests exactly that.</li>
+</ul>
+
+<h2 id="data-collected-for-stage-2"><span class="no">10</span>Data collected for stage 2</h2>
+<p>We collected public classification tables with open licences, all kept whole on this Mac in
+<code>data/downloads/tables/</code> (about 40 GB; the collector stops at that cap). 2,963 tables were collected and
+<strong>1,306 are usable</strong>: 699 from OpenML, 561 from Kaggle, and 46 from Hugging Face. Of these, 844 are yes/no and 462 have 3 to 20
+classes, with 113 million rows in all. Each usable table has a target, 2 to 20 classes, at least 200 rows, and is not a duplicate (843 removed).
+<strong>48 copies of our test tables were removed</strong> (30 bank marketing, 18 Telco), found by column names, dataset
+name, or row count. 607 usable tables have a guessed target column, and a sample will be checked by hand before training.
+Some licences are non-commercial: fine for research, and recorded per table.</p>
+
+<h2 id="the-next-step-needs-your-ok"><span class="no">11</span>The next step (needs your OK)</h2>
+<ol>
+<li><strong>Split by table.</strong> 85% of the usable tables train one GLiNER. 15% are held out whole and never seen in training.</li>
+<li><strong>Train once</strong> on about 90 rows from each training table (about 100,000 rows, one night on the CPU),
+with the new settings and checks for collapse.</li>
+<li><strong>Test on the unseen tables</strong> with 50, 200 and 1,000 of their own rows: the cross-table GLiNER as it is, and briefly
+tuned on those rows, against boosting and logistic regression trained on the same rows. The rule for success is
+written before the run.</li>
+<li><strong>Also:</strong> calibrate GLiNER's probabilities. Drop Qwen. Tune boosting on the real tables, so the bar is fair.</li>
+</ol>
+<div class="box warn"><strong>Not ready for the product.</strong> On a single table with enough rows, use boosting or logistic
+regression: they are as good or better, far cheaper, and give honest probabilities. Trained GLiNER is a
+research result, not a replacement for the engine's models.</div>
+
+<h2 id="where-everything-is"><span class="no">12</span>Where everything is</h2>
+<ul>
+<li>Track: <code>research/table-text-classifier/</code> (README with the contract, gate and fixes; <code>data.md</code>)</li>
+<li>Code: <code>experiments/stage1/stage1.py</code>, <code>real.py</code>; collector <code>experiments/collect/collect.py</code>, <code>index.py</code></li>
+<li>Results: <code>experiments/stage1/results/TTC-001_stage1.json</code>, <code>TTC-003_real80.json</code>, <code>experiments/collect/results/TTC-002_index.json</code></li>
+<li>Models and predictions: <code>training_records/training_bundle/round1/runs/table_text/</code> (not in git)</li>
+</ul>
+
+<footer class="foot"><span>DCLab R&amp;D · Training Round 1 — Report 4</span><span>3 December 2026 · test rows scored once, after every model was trained</span></footer>
+</div>
+</main>
+</body>
+</html>
