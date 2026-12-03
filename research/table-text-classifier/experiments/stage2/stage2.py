@@ -6,8 +6,11 @@ than boosting, logistic regression and a random forest when only 50 (also 200, 1
     PY=training_records/training_bundle/round1/.venv-train/bin/python
     $PY research/table-text-classifier/experiments/stage2/stage2.py split     # tables → groups → 85 % train, 15 % unseen
     $PY .../stage2.py build                                                  # training rows; the unseen tables' pools and tests
-    $PY .../stage2.py train                                                  # the cross-table GLiNER (one night on the CPU)
-    $PY .../stage2.py evaluate trees|gliner                                  # the arms on every unseen table (predictions only)
+    $PY .../stage2.py fit_set                                                # the rows the training reads: 40,000, cut to 128 words
+    $PY .../stage2.py smoke                                                  # every step of train and evaluate on a few rows (2 min)
+    $PY .../stage2.py train                                                  # the cross-table GLiNER (about 8 hours, Apple GPU)
+    $PY .../stage2.py evaluate trees                                         # the baselines on every unseen table (minutes)
+    $PY .../stage2.py evaluate gliner 50                                     # the gate's GLiNER arms (about 3 hours); then 200
     training_records/training_bundle/round1/.venv-tabicl/bin/python .../tabicl_arm.py   # TabICLv2 on the same rows
     $PY .../stage2.py score                                                  # reads the unseen tables' test labels, once
 
@@ -17,6 +20,12 @@ names (Jaccard 0.6 or more), and whole groups are held out. The test tables: bin
 rows and a minority class of at least 5 %, one a group, no free-text table (a text column averaging more than 50
 characters), at most 40 of them in a seeded order; 1,000 labelled rows on the first 12.
 Labels never leave this Mac's run folder; the result file holds names, counts and scores only.
+
+Compute, measured 2026-12-04 before any training (30 steps of 8 rows): 0.61 rows a second on the CPU and 0.71 on the
+Apple GPU with whole rows, 1.34 on the GPU with rows cut to 128 words (2.71 at 64). A batch is padded to its longest
+row and one row in ten is longer than 128 words (the longest 5,654), so the long rows set the speed. GLiNER2's trainer
+knows CUDA and the CPU only: `device()` sends it to the Apple GPU (TTC_DEVICE=cpu keeps the CPU). Hence ROW_WORDS,
+FIT_ROWS and KS_GLINER below, fixed before any stage 2 model was trained; the gate's rule is unchanged.
 """
 
 from __future__ import annotations
@@ -46,12 +55,15 @@ INDEX = HERE.parent / "collect" / "results" / "TTC-002_index.json"
 SEED = 0
 MAX_FEATURES = 40
 HOLD_SHARE = 0.15
-TRAIN_ROWS = 100_000          # about one night at 3.5 rows a second
+TRAIN_ROWS = 100_000          # rows built (shuffled); the training reads the first FIT_ROWS of them
+FIT_ROWS = 40_000             # about 64 a training table: about 8 hours at the measured 1.34 rows a second
+ROW_WORDS, PART_WORDS = 128, 24   # a row's text for GLiNER: whole "column: value" parts within 128 words, a part 24 at most
 PER_TABLE_MIN, PER_TABLE_MAX = 20, 400
 DEV_TABLES, DEV_PER = 100, 10  # validation rows from training tables (other rows), for the loss checks
 READ_CAP = 200_000            # rows read from one table at most
 EVAL_TABLES, EVAL_MIN_ROWS, EVAL_MIN_MINOR = 40, 2000, 0.05
 KS = (50, 200, 1000)
+KS_GLINER = (50, 200)         # the GLiNER arms; k = 1,000 only when asked (`evaluate gliner 1000`): about 15 more hours
 K1000_TABLES = 12
 TEST_ROWS = 500
 MAX_LABEL = 40
@@ -71,6 +83,10 @@ GATE = {
     "reported_not_gated": "k = 200 and k = 1,000 (12 tables); cross_zero; base_zero; F1 and accuracy at 0.5 beside the "
                           "majority class's accuracy (the 2026 re-evaluation of tabular language models found near-zero "
                           "lift over the majority on binary tasks)",
+    "amended": "2026-12-04, still before any stage 2 model was trained, for compute only (whole rows trained at 0.6 to "
+               "0.7 rows a second, measured): GLiNER reads a row cut to 128 words (training and test tables alike; the "
+               "baselines read every column), the cross-table training reads 40,000 of the 98,898 built rows, and the "
+               "GLiNER arms run k = 1,000 only on request. The pass rule is unchanged.",
 }
 ARMS_TREES = ("boosting", "logistic", "random_forest", "tabicl")   # the baselines; tabicl is written by tabicl_arm.py
 
@@ -218,6 +234,56 @@ def line(text: str, task: str, labels: list[str], true: str) -> str:
     return json.dumps({"input": text, "output": {"classifications": [{"task": task, "labels": labels, "true_label": [true]}]}})
 
 
+def cap_text(text: str) -> str:
+    """A row's text within ROW_WORDS words: whole 'column: value' parts in the table's column order."""
+    out, n = [], 0
+    for part in text.split("; "):
+        w = part.split()[:PART_WORDS]
+        if n + len(w) > ROW_WORDS:
+            break
+        out.append(" ".join(w))
+        n += len(w)
+    return "; ".join(out)
+
+
+def device() -> str:
+    """'mps' after pointing GLiNER2's trainer at the Apple GPU (it picks CUDA or the CPU only), else 'cpu'."""
+    import torch
+    if os.environ.get("TTC_DEVICE") == "cpu" or not torch.backends.mps.is_available():
+        return "cpu"
+    from gliner2.training import trainer as T
+
+    def _setup_device(self: Any) -> None:
+        self.device = torch.device("mps")
+        self.is_distributed = False
+        self.config.fp16 = False                                    # no mixed precision on the Apple GPU
+        self.config.bf16 = False
+        self.model.to(self.device)
+        self.model.float()
+    for name in dir(T):
+        if name.endswith("Trainer"):
+            getattr(T, name)._setup_device = _setup_device
+    return "mps"
+
+
+def fit(start: str, data: Path, out: Path, settings: dict[str, Any], dev: Path | None = None, eval_steps: int = 0) -> Any:
+    from gliner2.training import train_gliner2
+    kw: dict[str, Any] = ({"eval_data": [str(dev)], "eval_strategy": "steps", "eval_steps": eval_steps} if dev
+                          else {"eval_strategy": "no"})
+    return train_gliner2(start, [str(data)], output_dir=str(out), num_workers=0, pin_memory=False, report_to_wandb=False,
+                         **kw, **settings)
+
+
+def load(start: str, adapter: Path | None = None, dev: str = "cpu") -> Any:
+    """A GLiNER for prediction: `start` alone, or with a LoRA merged into it, on `dev`."""
+    from gliner2 import GLiNER2
+    m = GLiNER2.from_pretrained(start)
+    if adapter is not None:
+        from peft import PeftModel
+        m = PeftModel.from_pretrained(m, str(adapter)).merge_and_unload()
+    return m.to(dev) if dev != "cpu" else m
+
+
 # ------------------------------------------------------------------ build
 def build() -> None:
     sp = json.loads((RUN / "split.json").read_text())
@@ -294,35 +360,98 @@ def build() -> None:
 
 
 # ------------------------------------------------------------------ train
+def fit_set() -> None:
+    """What the training reads: the first FIT_ROWS of the shuffled rows and the dev rows, each cut by `cap_text`."""
+    counts = {}
+    for src, dst, cap in (("train.jsonl", "train_fit.jsonl", FIT_ROWS), ("dev.jsonl", "dev_fit.jsonl", 10**9)):
+        n = cut = words = 0
+        with open(RUN / src) as f, open(RUN / dst, "w") as g:
+            for raw in f:
+                if n >= cap or not raw.strip():
+                    continue
+                r = json.loads(raw)
+                text = cap_text(r["input"])
+                cut += text != r["input"]
+                words += len(text.split())
+                r["input"] = text
+                g.write(json.dumps(r) + "\n")
+                n += 1
+        counts[dst] = {"rows": n, "rows_cut": cut, "mean_words": round(words / max(1, n), 1)}
+    doc = {"made": now(), "row_words": ROW_WORDS, "part_words": PART_WORDS, "fit_rows": FIT_ROWS, "files": counts,
+           "settings_pretrain": PRE, "settings_tune": TUNE, "ks_gliner": list(KS_GLINER), "gate": GATE}
+    (RUN / "fit.json").write_text(json.dumps(doc, indent=1))
+    print(json.dumps({k: v for k, v in doc.items() if k != "gate"}, indent=1))
+
+
 def train() -> None:
-    from gliner2.training import train_gliner2
     out = RUN / "cross"
     if (out / "best" / "adapter_model.safetensors").exists():
         print("trained already")
         return
-    n = sum(1 for _ in open(RUN / "train.jsonl"))
+    if not (RUN / "fit.json").exists():
+        raise SystemExit("run `stage2.py fit_set` first")
+    n = sum(1 for _ in open(RUN / "train_fit.jsonl"))
+    dev = device()
     t0 = time.monotonic()
-    result = train_gliner2(S.gliner_base(), [str(RUN / "train.jsonl")], output_dir=str(out), eval_data=[str(RUN / "dev.jsonl")],
-                           num_workers=0, pin_memory=False, eval_strategy="steps", report_to_wandb=False,
-                           eval_steps=max(1, math.ceil(n / PRE["batch_size"] / 8)), **PRE)
-    (RUN / "cross_run.json").write_text(json.dumps({"settings": PRE, "seconds": round(time.monotonic() - t0, 1), "rows": n,
-                                                     "result": result}, indent=1, default=str))
+    result = fit(S.gliner_base(), RUN / "train_fit.jsonl", out, PRE, dev=RUN / "dev_fit.jsonl",
+                 eval_steps=max(1, math.ceil(n / PRE["batch_size"] / 8)))
+    (RUN / "cross_run.json").write_text(json.dumps({"settings": PRE, "device": dev, "seconds": round(time.monotonic() - t0, 1),
+                                                     "rows": n, "row_words": ROW_WORDS, "result": result}, indent=1, default=str))
     merged(force=True)
 
 
-def merged(force: bool = False) -> str:
+def merged(force: bool = False, root: Path | None = None) -> str:
     """The cross-table GLiNER as a whole model (base + its LoRA), so a table's own LoRA can be trained on top of it."""
-    path = RUN / "cross_merged"
+    root = root or RUN
+    path = root / "cross_merged"
     if force or not (path / "config.json").exists():
-        from gliner2 import GLiNER2
-        from peft import PeftModel
-        m = PeftModel.from_pretrained(GLiNER2.from_pretrained(S.gliner_base()), str(RUN / "cross" / "best")).merge_and_unload()
+        m = load(S.gliner_base(), root / "cross" / "best")
         m.save_pretrained(str(path))
         base = Path(S.gliner_base())
         for f in base.iterdir():                                    # the processor's files (tokenizer and its settings)
             if f.is_file() and not (path / f.name).exists():
                 (path / f.name).write_bytes(f.read_bytes())
     return str(path)
+
+
+def adapter_of(out: Path) -> Path:
+    return next(p for p in (out / "final", out / "best", out) if (p / "adapter_model.safetensors").exists())
+
+
+def smoke() -> None:
+    """Every step of `train` and `evaluate gliner` on a few rows, in its own folder: the real run and every test row untouched."""
+    import shutil
+    root = RUN / "smoke"
+    shutil.rmtree(root, ignore_errors=True)
+    root.mkdir(parents=True)
+    took: dict[str, Any] = {"device": device()}
+    for src, dst, k in (("train_fit.jsonl", "train.jsonl", 48), ("dev_fit.jsonl", "dev.jsonl", 16)):
+        with open(RUN / src) as f:
+            (root / dst).write_text("".join(next(f) for _ in range(k)))
+    t0 = time.monotonic()
+    fit(S.gliner_base(), root / "train.jsonl", root / "cross", PRE, dev=root / "dev.jsonl", eval_steps=3)
+    took["train_48_rows_s"] = round(time.monotonic() - t0, 1)
+    path = merged(force=True, root=root)
+    t = next(iter(json.loads((RUN / "manifest.json").read_text())["test_tables"]))
+    d = RUN / "tests" / t.replace("/", "__")
+    info = json.loads((d / "info.json").read_text())
+    pool = [cap_text(x) for x in pd.read_parquet(d / "texts.parquet")["text"].tolist()[:32]]   # labelled pool rows only
+    y = pd.read_parquet(d / "pool_y.parquet")["y"].to_numpy()[:32]
+    on_cpu = gliner_p(load(path), info, pool)
+    t0 = time.monotonic()
+    on_dev = gliner_p(load(path, dev=took["device"]), info, pool)
+    took["predict_32_rows_s"] = round(time.monotonic() - t0, 1)
+    took["cpu_against_device_max_difference"] = round(float(np.abs(on_cpu - on_dev).max()), 4)
+    words = {1: info["positive"], 0: next(w for w in info["labels"] if w != info["positive"])}
+    (root / "tune.jsonl").write_text("".join(line(pool[i], info["task"], info["labels"], words[int(y[i])]) + "\n" for i in range(16)))
+    t0 = time.monotonic()
+    fit(path, root / "tune.jsonl", root / "tuned", {**TUNE, "num_epochs": 1})
+    took["tune_16_rows_s"] = round(time.monotonic() - t0, 1)
+    p = gliner_p(load(path, adapter_of(root / "tuned"), took["device"]), info, pool[16:])
+    took["tuned_probabilities_in_0_1"] = bool(((p >= 0) & (p <= 1)).all() and np.isfinite(p).all())
+    took["probabilities_differ"] = bool(np.ptp(p) > 0)
+    shutil.rmtree(root)
+    print(json.dumps(took, indent=1))
 
 
 # ------------------------------------------------------------------ evaluate
@@ -378,22 +507,25 @@ def save(d: Path, arm: str, p: np.ndarray, extra: dict[str, Any]) -> None:
     (d / "pred" / f"{arm}.json").write_text(json.dumps({"p": [float(x) for x in p], **extra}))
 
 
-def evaluate(part: str) -> None:
-    """part 'trees' (one process) or 'gliner' (another: PyTorch and LightGBM-style OpenMP in one process hung, 2026-12-04)."""
+def evaluate(part: str, ks_asked: tuple[int, ...] = ()) -> None:
+    """part 'trees' (one process) or 'gliner' (another: PyTorch and LightGBM-style OpenMP in one process hung, 2026-12-04).
+
+    `evaluate gliner 50` runs the gate's arms; `evaluate gliner 200` (and 1000) the reported ones. A table's own LoRA is
+    deleted once its predictions are saved (TTC_KEEP_TUNED=1 keeps it): 150 or so adapters of 30 MB add nothing."""
+    import shutil
     sp = json.loads((RUN / "split.json").read_text())
     tests = json.loads((RUN / "manifest.json").read_text())["test_tables"]
     if part == "gliner":
-        from gliner2 import GLiNER2
-        from gliner2.training import train_gliner2
-        from peft import PeftModel
-        base_model = GLiNER2.from_pretrained(S.gliner_base())
-        cross_model = GLiNER2.from_pretrained(merged())
+        dev = device()
+        base_model = cross_model = None
     for n, t in enumerate(tests):
         d = RUN / "tests" / t.replace("/", "__")
         info = json.loads((d / "info.json").read_text())
         pool_y = pd.read_parquet(d / "pool_y.parquet")["y"].to_numpy()
         ks = [k for k in KS if k < 1000 or t in sp["k1000_tables"]]
         ks = [k for k in ks if k <= len(pool_y)]
+        if part == "gliner":
+            ks = [k for k in ks if k in (ks_asked or KS_GLINER)]
         if part == "trees":
             F = pd.read_parquet(d / "features.parquet")
             Xpool, Xtest = F.iloc[:info["pool"]], F.iloc[info["pool"]:]
@@ -405,12 +537,17 @@ def evaluate(part: str) -> None:
                     save(d, f"{arm}_{k}", p, {"seconds": round(time.monotonic() - t0, 2)})
             print(f"trees {n + 1}/{len(tests)} {t}", flush=True)
             continue
-        texts = pd.read_parquet(d / "texts.parquet")["text"].tolist()
+        texts = [cap_text(x) for x in pd.read_parquet(d / "texts.parquet")["text"].tolist()]
         pool_t, test_t = texts[:info["pool"]], texts[info["pool"]:]
-        for arm, model in (("base_zero", base_model), ("cross_zero", cross_model)):
+        for arm, start in (("base_zero", S.gliner_base()), ("cross_zero", merged())):
             if not (d / "pred" / f"{arm}.json").exists():
+                if arm == "base_zero":
+                    base_model = base_model or load(start, dev=dev)
+                else:
+                    cross_model = cross_model or load(start, dev=dev)
                 t0 = time.monotonic()
-                save(d, arm, gliner_p(model, info, test_t), {"seconds": round(time.monotonic() - t0, 2)})
+                save(d, arm, gliner_p(base_model if arm == "base_zero" else cross_model, info, test_t),
+                     {"seconds": round(time.monotonic() - t0, 2), "device": dev})
         for k in ks:
             for arm, start in (("cross_tuned", merged()), ("base_tuned", S.gliner_base())):
                 if (d / "pred" / f"{arm}_{k}.json").exists():
@@ -420,14 +557,15 @@ def evaluate(part: str) -> None:
                 tune.write_text("".join(line(pool_t[i], info["task"], info["labels"], words[int(pool_y[i])]) + "\n" for i in range(k)))
                 out = RUN / "tuned" / t.replace("/", "__") / f"{arm}_{k}"
                 t0 = time.monotonic()
-                train_gliner2(start, [str(tune)], output_dir=str(out), num_workers=0, pin_memory=False, eval_strategy="no",
-                              report_to_wandb=False, **TUNE)
+                fit(start, tune, out, TUNE)
                 fit_s = round(time.monotonic() - t0, 1)
-                final = next(p for p in (out / "final", out / "best", out) if (p / "adapter_model.safetensors").exists())
-                model = PeftModel.from_pretrained(GLiNER2.from_pretrained(start), str(final)).merge_and_unload()
+                model = load(start, adapter_of(out), dev)
                 t1 = time.monotonic()
-                save(d, f"{arm}_{k}", gliner_p(model, info, test_t), {"train_seconds": fit_s, "seconds": round(time.monotonic() - t1, 2)})
+                save(d, f"{arm}_{k}", gliner_p(model, info, test_t), {"train_seconds": fit_s, "seconds": round(time.monotonic() - t1, 2),
+                                                                      "device": dev, "settings": TUNE})
                 del model
+                if os.environ.get("TTC_KEEP_TUNED") != "1":
+                    shutil.rmtree(out, ignore_errors=True)
         print(f"gliner {n + 1}/{len(tests)} {t}", flush=True)
 
 
@@ -466,7 +604,7 @@ def score() -> None:
         means = {a[: -len(f"_{k}") - 1]: float(np.mean([per[t][a] for t in ts])) for a in names}
         best_base = max(ARMS_TREES, key=lambda a: means.get(a, -1))
         diffs = {}
-        for other in (best_base, "base_tuned"):
+        for other in ((best_base, "base_tuned") if {"cross_tuned", "base_tuned"} <= set(means) else ()):
             dv = np.array([per[t][f"cross_tuned_{k}"] - per[t][f"{other}_{k}"] for t in ts])
             boots = [float(dv[rng.integers(0, len(dv), len(dv))].mean()) for _ in range(2000)]
             diffs[f"cross_tuned_minus_{other}"] = {"mean": float(dv.mean()), "95": [float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))],
@@ -497,6 +635,8 @@ def score() -> None:
 if __name__ == "__main__":
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
     os.environ.setdefault("HF_HOME", str(S.BUNDLE / "hf"))
+    os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")       # an operation the Apple GPU lacks runs on the CPU
     cmd = sys.argv[1]
-    {"split": split, "build": build, "train": train, "evaluate": lambda: evaluate(sys.argv[2]), "score": score,
+    {"split": split, "build": build, "fit_set": fit_set, "smoke": smoke, "train": train,
+     "evaluate": lambda: evaluate(sys.argv[2], tuple(int(k) for k in sys.argv[3:])), "score": score,
      "merged": lambda: print(merged())}[cmd]()

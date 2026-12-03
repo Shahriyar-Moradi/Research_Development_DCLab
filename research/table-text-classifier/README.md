@@ -75,16 +75,16 @@ well but never passed 0.5. The gate is unchanged.
 | ID | Question | Status | Result file |
 |---|---|---|---|
 | TTC-001 | Stage 1: text arms against the trees on 4 tables | done, gate passed (3 of 4) | `experiments/stage1/results/TTC-001_stage1.json` |
-| TTC-003 | The owner's two real tables (Telco, HyperAck), 80 / 10 / 10, GLiNER on every training row | queued | `experiments/stage1/results/TTC-003_real80.json` |
+| TTC-003 | The owner's two real tables (Telco, HyperAck), 80 / 10 / 10, GLiNER on every training row | done, gate passed (2 of 2) | `experiments/stage1/results/TTC-003_real80.json` |
 | TTC-002 | Stage 2 data: classification tables from OpenML, Hugging Face, Kaggle | collected (40 GB cap) | `experiments/collect/results/TTC-002_catalog.json` |
 | TTC-004 | Prediction speed and validation AUC: LightGBM, XGBoost, HistGB, logistic, random forest, GLiNER on Telco and HyperAck | done | `experiments/stage1/results/TTC-004_speed.json` |
-| TTC-005 | Stage 2: one GLiNER across 628 tables, tested on 31 unseen tables at 50 / 200 / 1,000 rows | data built; training waits for the owner | `experiments/stage2/results/TTC-005_stage2.json` |
+| TTC-005 | Stage 2: one GLiNER across 628 tables, tested on 31 unseen tables at 50 / 200 / 1,000 rows | data built, code smoke-tested on the Apple GPU; training waits for the owner | `experiments/stage2/results/TTC-005_stage2.json` |
 
 ## Stage 2 (TTC-005): design and gate, pinned 2026-12-04 before any stage 2 model was trained
 
 `TTC_GATE_v1` passed, the owner said go (2026-12-04), and asked to stop before the training starts: the split and the
 training rows are built, nothing is trained yet. Code: `experiments/stage2/stage2.py` (`split | build | train |
-evaluate trees|gliner | score`); run folder `training_records/training_bundle/round1/runs/table_text/stage2/`.
+fit_set | smoke | train | evaluate trees|gliner | score`); run folder `training_records/training_bundle/round1/runs/table_text/stage2/`.
 
 1. **Tables.** Of TTC-002's 1,306 usable tables, the 739 whose target the source marks (OpenML) or a column clearly
    names, with at most 40 features (the 567 with a guessed last-column target, and wider tables, are left out).
@@ -95,9 +95,11 @@ evaluate trees|gliner | score`); run folder `training_records/training_bundle/ro
    labelled rows on the first 12 in the seeded order. Each test table: 500 test rows, and a pool whose first 50, 200,
    1,000 rows are the labelled rows (nested; the first 50 hold both classes). Bands are cut on the table's non-test
    rows without labels. The positive class is the table's minority class.
-4. **Training.** One LoRA on GLiNER2.5-Decide over about 100,000 rows (about 160 from each training table), one pass,
-   stage 1's v2 settings (task_lr 1e-4), validation loss on 10 other rows from 100 training tables every eighth of the
-   pass, the best copy kept. About 8 hours on the CPU.
+4. **Training.** One LoRA on GLiNER2.5-Decide over 40,000 rows (the first 40,000 of the 98,898 shuffled rows built:
+   about 64 from each of 622 training tables), each row's text cut to 128 words (whole `column: value` parts in column
+   order; 9.8 % of the rows are cut), one pass, stage 1's v2 settings (task_lr 1e-4), validation loss on 990 other rows
+   from 100 training tables every eighth of the pass, the best copy kept. On the Apple GPU, about 8 hours. (First
+   written as 100,000 whole rows, "about 8 hours on the CPU": see the compute paragraph.)
 5. **Arms, at each k:** `boosting`, `logistic`, `random_forest` (default settings, fitted on the k rows); `tabicl`
    (TabICLv2, a tabular foundation model, BSD licence, given the k rows as context; `stage2/tabicl_arm.py`, its own
    environment);
@@ -109,6 +111,48 @@ evaluate trees|gliner | score`); run folder `training_records/training_bundle/ro
    2,000-draw bootstrap over tables above 0; and `cross_tuned` minus `base_tuned` has a mean above 0. k = 200 and
    k = 1,000 are reported, not gated, with accuracy beside the majority class's. The test labels are read once, by
    `score`, which refuses to run twice.
+7. **Amended for compute, still before any stage 2 model was trained (2026-12-04).** GLiNER reads a row cut to 128
+   words, on the training tables and the test tables alike (the baselines read every column, so a wide table costs
+   GLiNER, not them); the training reads 40,000 rows, not 98,898; the GLiNER arms run k = 50 and k = 200, and
+   k = 1,000 only if the owner asks (about 15 more hours). The pass rule of `TTC_GATE_v2` is unchanged.
+
+**Compute, measured before training (2026-12-04).** The first plan was wrong by about five times: it took stage 1's
+speed on one table of short, equal rows. Here a batch is padded to its longest row and 7.4 % of the built rows are
+longer than 128 words (the longest 5,654), so the long rows set the speed. GLiNER2's trainer also knows CUDA and the
+CPU only, so on a Mac it had always trained on the CPU; `stage2.device()` points it at the Apple GPU (and
+`TTC_DEVICE=cpu` keeps the CPU).
+
+| Rows | Device | Rows a second (batch 8) | 40,000 rows |
+|---|---|---|---|
+| whole | CPU | 0.61 | 18 hours |
+| whole | Apple GPU | 0.71 | 16 hours |
+| cut to 128 words | CPU | 0.69 | 16 hours |
+| cut to 128 words | Apple GPU | 1.34 | 8.3 hours |
+| cut to 64 words | Apple GPU | 2.71 | 4.1 hours |
+
+Batch 16 on the GPU was no faster (0.56 in a noisier run), so batch 8 stays. Prediction: 64 ms a row on the GPU against
+110 on the CPU, the same probabilities. **Limit of these numbers:** each is 24 to 30 steps including warm-up, and
+another session's two GLiNER trainings (one on the CPU, one on the GPU) were running on the Mac at the same time, so
+they are lower bounds; the real run's first minutes give the true speed. 64 words was not chosen: it would cut about
+one row in three.
+
+**Run plan (the owner, 2026-12-04: "make everything ready for training", "stop before starting new training").**
+Done and checked: `split`, `build`, `fit_set` (the 40,000 cut rows), `smoke` (48 rows trained with a validation check
+on the GPU, merged into the base, saved, reloaded, a table's own LoRA trained on top of it, predictions on labelled
+pool rows; GPU and CPU probabilities equal; no test row read). Each step below is one run, one model on the GPU at a
+time, and waits for the owner's go.
+
+| Step | Command (`stage2.py …`) | Time | What it gives |
+|---|---|---|---|
+| 1 | `train` | about 8 hours, GPU | the cross-table GLiNER; then the loss curve is read (stage 1's v1 collapsed) |
+| 2 | `evaluate trees`, then `tabicl_arm.py` | minutes, CPU | the four baselines' predictions |
+| 3 | `evaluate gliner 50` | about 3 hours, GPU | the gate's arms: 62 small trainings and the zero-shot arms |
+| 4 | `evaluate gliner 200` | about 8 hours, GPU | the reported arms at 200 rows (may be skipped: `score` reports what exists) |
+| 5 | `score` | seconds | the test labels read once, `TTC_GATE_v2` judged, training report 5 |
+
+Nothing else may train on the Mac during steps 1, 3 and 4 (the nightly store run at 01:30 will slow them a little).
+Not in this plan yet: other open decision models (Kev, Wald-4B, JEV-9B, Clef) as zero-shot arms; none is downloaded,
+each needs the owner's choice and OK (1 to 20 GB each), and they must be added before `score` runs.
 
 **What others found (searched 2026-12-04, before training; the owner asked whether anyone did this and whether it is right).**
 Rows as text across many tables is an established idea with mixed evidence: TabLLM (2023) beat XGBoost only at very few
@@ -130,7 +174,8 @@ LightGBM or XGBoost for one row (TTC-004), so even a pass makes GLiNER a small-d
 
 - On tables of numbers, trees usually win; a text model loses detail when 14 and 18 months both read as "low".
 - GLiNER reads at most a few hundred tokens: a wide table must be cut to its columns.
-- GLiNER2 trains on the CPU on a Mac (no Apple GPU path), so training rows are capped at 5,000 a table.
+- GLiNER2's trainer picks CUDA or the CPU only, so stage 1 trained on the CPU (rows capped at 5,000 a table). Stage 2
+  points it at the Apple GPU (`stage2.device()`); the gain is small (see stage 2's compute paragraph).
 - Telco and bank marketing are public: a base model may have seen them. Stage 2's tables must exclude every table it
   is tested on.
 
@@ -140,7 +185,7 @@ LightGBM or XGBoost for one row (TTC-004), so even a pass makes GLiNER a small-d
 README.md          ← this file: question, contract, experiment log, conclusions
 INDEX.md           ← generated by `make research-index`
 data.md            ← sources, licences, SHA-256 of every input file
-experiments/       ← stage1/ (the four-table test), collect/ (stage 2's tables)
+experiments/       ← stage1/ (the four-table test), collect/ (stage 2's tables), stage2/ (the cross-table test)
 reports/           ← written reports
 ```
 
