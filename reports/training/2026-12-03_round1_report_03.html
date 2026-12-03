@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training Round 1 — Report 3</title>
+<meta name="report-style" content="v2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+/* The shared look of every training report (v2, 2026-12-03). restyle.py copies it into each page,
+   so a page and its PDF stand alone. Change the look here, then run restyle.py on the reports. */
+:root {
+  --ink:#141b2d; --soft:#5b6478; --faint:#8a93a6; --line:#e3e7ef; --bg:#f4f6fa; --paper:#ffffff; --card:#f7f9fc;
+  --accent:#3355ff; --accent2:#7a4dff; --accentbg:#eef1ff;
+  --ok:#137a4a; --okbg:#e3f6ec; --warn:#8f5600; --warnbg:#fff3dd; --bad:#b0262c; --badbg:#fde9ea; --ex:#6b45d6; --exbg:#f2edff;
+  --hero1:#0f1a3a; --hero2:#25358a; --shadow:0 1px 2px rgba(20,27,45,.05), 0 6px 20px rgba(20,27,45,.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink:#e8ecf5; --soft:#a9b2c6; --faint:#7d869a; --line:#2a3246; --bg:#0d1220; --paper:#141b2c; --card:#1a2236;
+    --accent:#7d93ff; --accent2:#a98bff; --accentbg:#1f2950;
+    --ok:#5fd39a; --okbg:#133626; --warn:#f2b45a; --warnbg:#3a2a10; --bad:#ff8a8f; --badbg:#3d1a1d; --ex:#b59bff; --exbg:#271f45;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25);
+  }
+}
+* { box-sizing:border-box; }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; background:var(--bg); color:var(--ink);
+  font:16px/1.65 "Inter", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-feature-settings:"cv11","ss01"; }
+main { max-width:960px; margin:0 auto; padding:0 20px 56px; }
+.sheet { background:var(--paper); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow);
+  padding:34px 44px 40px; margin-top:-56px; position:relative; }
+
+/* Cover */
+.hero { background:radial-gradient(1200px 400px at 85% -20%, rgba(122,77,255,.45), transparent 60%),
+  linear-gradient(135deg, var(--hero1), var(--hero2)); color:#fff; padding:44px 20px 96px; }
+.hero .in { max-width:960px; margin:0 auto; padding:0 44px; }
+.eyebrow { display:inline-flex; gap:8px; align-items:center; font-size:12.5px; font-weight:600; letter-spacing:.08em;
+  text-transform:uppercase; color:#c9d3ff; }
+.eyebrow .pill { background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22); color:#fff; border-radius:99px;
+  padding:2px 10px; letter-spacing:.04em; }
+.hero h1 { font-size:40px; line-height:1.15; letter-spacing:-.02em; margin:12px 0 10px; font-weight:750; }
+.hero .sub { color:#d6ddf7; font-size:16.5px; max-width:760px; margin:0; }
+
+/* Key numbers */
+.cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px,1fr)); gap:14px; margin:0 0 8px; }
+.card { background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:16px 18px 14px; position:relative; overflow:hidden; }
+.card::before { content:""; position:absolute; inset:0 0 auto 0; height:4px; background:linear-gradient(90deg, var(--accent), var(--accent2)); }
+.card .k { font-size:11.5px; font-weight:650; text-transform:uppercase; letter-spacing:.07em; color:var(--soft); }
+.card .v { font-size:26px; font-weight:750; letter-spacing:-.01em; margin-top:4px; line-height:1.2; }
+.card .n { font-size:13px; color:var(--soft); margin-top:4px; line-height:1.4; }
+
+/* Contents */
+.toc { margin:26px 0 6px; padding:18px 22px; background:var(--card); border:1px solid var(--line); border-radius:14px; }
+.toc .t { font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--soft); margin-bottom:8px; }
+.toc ol { list-style:none; margin:0; padding:0; columns:2; column-gap:28px; }
+.toc li { margin:0; padding:3px 0; break-inside:avoid; font-size:14.5px; }
+.toc a { color:var(--ink); text-decoration:none; display:flex; gap:10px; align-items:baseline; }
+.toc a:hover { color:var(--accent); }
+.toc .tn { min-width:26px; font-size:12px; font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums; }
+
+/* Headings */
+h2 { font-size:24px; line-height:1.3; letter-spacing:-.015em; margin:46px 0 12px; padding-top:22px; border-top:1px solid var(--line);
+  display:flex; gap:12px; align-items:center; scroll-margin-top:16px; }
+h2 .no { flex:none; display:inline-grid; place-items:center; min-width:34px; height:34px; padding:0 10px; border-radius:10px;
+  background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#fff; font-size:15px; font-weight:750; letter-spacing:0; }
+h3 { font-size:17.5px; margin:26px 0 6px; letter-spacing:-.005em; }
+h3::before { content:""; display:inline-block; width:8px; height:8px; border-radius:2px; background:var(--accent); margin:0 10px 2px 0; }
+p { margin:8px 0; }
+strong { font-weight:650; }
+a { color:var(--accent); }
+ol, ul { margin:8px 0 12px; padding-left:24px; }
+li { margin:5px 0; }
+li::marker { color:var(--accent); font-weight:650; }
+.small { font-size:13.5px; color:var(--soft); }
+
+/* Tables */
+.tw { margin:12px 0 18px; border:1px solid var(--line); border-radius:12px; overflow-x:auto; background:var(--paper); }
+table { width:100%; border-collapse:collapse; font-size:14.5px; }
+th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { background:var(--card); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--soft); }
+tr:last-child td { border-bottom:0; }
+tbody tr:nth-child(even) td, table tr:nth-child(even) td { background:color-mix(in srgb, var(--card) 60%, transparent); }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+/* Status pills */
+.tag { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:650; padding:2px 10px 2px 8px; border-radius:99px; white-space:nowrap; }
+.tag::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+.ok { color:var(--ok); background:var(--okbg); }
+.warn { color:var(--warn); background:var(--warnbg); }
+.bad { color:var(--bad); background:var(--badbg); }
+
+/* Callouts */
+.box { position:relative; background:var(--accentbg); color:var(--ink); border:1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius:12px; padding:14px 18px 14px 54px; margin:16px 0; }
+.box::before { content:"i"; position:absolute; left:16px; top:14px; width:24px; height:24px; border-radius:50%; display:grid; place-items:center;
+  font:700 13px/1 Georgia, serif; color:#fff; background:var(--accent); }
+.box.ex { background:var(--exbg); border-color:color-mix(in srgb, var(--ex) 25%, transparent); }
+.box.ex::before { content:"e.g."; font:700 9.5px/1 "Inter", sans-serif; background:var(--ex); }
+.box.warn { background:var(--warnbg); border-color:color-mix(in srgb, var(--warn) 30%, transparent); }
+.box.warn::before { content:"!"; background:var(--warn); }
+.box.bad { background:var(--badbg); border-color:color-mix(in srgb, var(--bad) 30%, transparent); }
+.box.bad::before { content:"×"; background:var(--bad); font-size:16px; }
+.box ol, .box ul { margin-bottom:2px; }
+
+/* Label / value grid */
+.step { display:grid; grid-template-columns:160px 1fr; margin:10px 0 8px; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+.step > div { padding:9px 14px; border-bottom:1px solid var(--line); }
+.step > div:nth-last-child(-n+2) { border-bottom:0; }
+.step .l { font-size:13px; font-weight:700; color:var(--soft); background:var(--card); }
+
+/* Code */
+code { font:13px/1.4 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--card); border:1px solid var(--line);
+  padding:1px 5px; border-radius:5px; overflow-wrap:break-word; }
+pre { font:12.5px/1.55 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; background:#0f1626; color:#dbe3f5;
+  padding:14px 16px; border-radius:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
+pre code { background:none; border:0; padding:0; color:inherit; }
+
+/* Footer */
+.foot { margin-top:40px; padding-top:16px; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:12px;
+  flex-wrap:wrap; font-size:12.5px; color:var(--faint); }
+
+@media (max-width:700px) {
+  main { padding:0 12px 40px; }
+  .sheet { padding:22px 18px 28px; border-radius:14px; }
+  .hero { padding:32px 16px 84px; } .hero .in { padding:0 4px; } .hero h1 { font-size:30px; }
+  .toc ol { columns:1; }
+  .step { grid-template-columns:1fr; } .step .l { border-bottom:0; padding-bottom:2px; }
+  h2 { font-size:21px; }
+}
+@media print {
+  :root { --bg:#fff; }
+  * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body { background:#fff; font-size:13.5px; }
+  main { max-width:none; padding:0; }
+  .hero { padding:30px 0 70px; border-radius:0; } .hero .in { padding:0 10mm; } .hero h1 { font-size:32px; }
+  .sheet { box-shadow:none; border:0; margin-top:-48px; padding:20px 10mm 0; border-radius:16px 16px 0 0; }
+  .cards { grid-template-columns:repeat(auto-fit, minmax(140px,1fr)); gap:10px; } .card .v { font-size:22px; }
+  table { font-size:12.5px; } th, td { padding:6px 9px; }
+  h2 { break-after:avoid; margin-top:30px; } h3 { break-after:avoid; }
+  .box, .card, pre, tr, .step, .toc { break-inside:avoid; }
+  .toc a { color:var(--ink); }
+  @page { size:A4; margin:12mm 0 14mm; }
+  @page :first { margin-top:0; }
+}
+</style>
+</head>
+<body>
+<header class="hero">
+<div class="in">
+<div class="eyebrow">DCLab R&amp;D · Training Round 1<span class="pill">Report 3</span></div>
+<h1>Training Round 1 — Report 3</h1>
+<p class="sub">DCLab R&amp;D · 3 December 2026, 05:40 · the decision LLM's first test: before and after training, beside the
+rule, and what it means</p>
+</div>
+</header>
+<main>
+<div class="sheet">
+
+<style>
+  .viz { width:100%; height:auto; display:block; margin:6px 0 4px; font-family:inherit; }
+  .viz { --s-base:#f47230; --s-tuned:#257de0; --s-rule:#00b894; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .viz { --s-base:#e76624; --s-tuned:#338ced; --s-rule:#00a888; } }
+  .viz .grid { stroke:var(--line); stroke-width:1; }
+  .viz .ax { fill:var(--faint); font-size:12px; font-variant-numeric:tabular-nums; }
+  .viz .lab { fill:var(--ink); font-size:12.5px; font-family:"JetBrains Mono", ui-monospace, Menlo, monospace; }
+  .viz .span { stroke:var(--line); stroke-width:3; stroke-linecap:round; }
+  .viz .maj { stroke:var(--soft); stroke-width:2; }
+  .viz .s-base { fill:var(--s-base); stroke:var(--paper); stroke-width:2; }
+  .viz .s-tuned { fill:var(--s-tuned); stroke:var(--paper); stroke-width:2; }
+  .viz .s-rule { fill:var(--s-rule); stroke:var(--paper); stroke-width:2; }
+  .viz .line { fill:none; stroke:var(--s-tuned); stroke-width:2; stroke-linejoin:round; }
+  .viz .pt { fill:var(--s-tuned); stroke:var(--paper); stroke-width:2; }
+  .viz .pt.best { fill:var(--paper); stroke:var(--s-tuned); stroke-width:3; }
+  .viz .stop { stroke:var(--bad); stroke-width:1.5; stroke-dasharray:4 4; }
+  .viz .note { fill:var(--soft); font-size:12px; }
+  .viz circle:hover, .viz rect:hover, .viz path.s-tuned:hover { stroke:var(--ink); }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:13.5px; color:var(--soft); margin:8px 0 2px; }
+  .legend span { display:inline-flex; align-items:center; gap:7px; }
+  .legend i { display:inline-block; width:11px; height:11px; }
+  .legend .lb { background:#f47230; border-radius:50%; }
+  .legend .lt { background:#257de0; transform:rotate(45deg) scale(.85); }
+  .legend .lr { background:#00b894; border-radius:2px; }
+  .legend .lm { width:2px; height:14px; background:var(--soft); }
+  .figure { border:1px solid var(--line); border-radius:12px; padding:12px 16px 10px; margin:12px 0 16px; break-inside:avoid; }
+  table.dense { font-size:13px; table-layout:fixed; } table.dense td.num, table.dense th.num { white-space:normal; } table.dense th:first-child { width:25%; } table.dense th:last-child { width:13%; } table.dense code { overflow-wrap:anywhere; } table.dense th { letter-spacing:.02em; } table.dense .tag { white-space:normal; } table.dense th, table.dense td { padding:7px 8px; }
+  @media print { table.dense { font-size:10.5px; } table.dense th, table.dense td { padding:5px 6px; } table.dense code { font-size:10px; } }
+  .figure .cap { font-size:13px; color:var(--soft); margin-top:2px; }
+</style>
+
+<div class="cards">
+  <div class="card"><div class="k">Right answers, trained</div><div class="v">77%</div><div class="n">untrained Qwen: 64% · 1,210 questions</div></div>
+  <div class="card"><div class="k">Gain from training</div><div class="v">+13 points</div><div class="n">95% range +9 to +17</div></div>
+  <div class="card"><div class="k">Against the rule</div><div class="v">71% vs 85%</div><div class="n">on the 909 questions the rule answers</div></div>
+  <div class="card"><div class="k">Verdict</div><div class="v">Not ready</div><div class="n">learned a lot; replaces no rule yet</div></div>
+</div>
+
+<nav class="toc">
+<div class="t">In this report</div>
+<ol>
+<li><a href="#the-short-version"><span class="tn">·</span><span>The short version</span></a></li>
+<li><a href="#words-used-in-this-report"><span class="tn">·</span><span>Words used in this report</span></a></li>
+<li><a href="#what-was-tested"><span class="tn">1</span><span>What was tested</span></a></li>
+<li><a href="#how-the-training-ended"><span class="tn">2</span><span>How the training ended</span></a></li>
+<li><a href="#before-and-after-training"><span class="tn">3</span><span>Before and after training</span></a></li>
+<li><a href="#against-the-rule-decision-by-decision"><span class="tn">4</span><span>Against the rule, decision by decision</span></a></li>
+<li><a href="#a-close-look-at-leakage"><span class="tn">5</span><span>A close look at leakage</span></a></li>
+<li><a href="#why-some-decisions-failed"><span class="tn">6</span><span>Why some decisions failed</span></a></li>
+<li><a href="#can-it-tell-when-it-is-unsure"><span class="tn">7</span><span>Can it tell when it is unsure?</span></a></li>
+<li><a href="#examples"><span class="tn">8</span><span>Examples</span></a></li>
+<li><a href="#is-it-useful-my-honest-view"><span class="tn">9</span><span>Is it useful? My honest view</span></a></li>
+<li><a href="#what-happens-next"><span class="tn">10</span><span>What happens next</span></a></li>
+<li><a href="#where-everything-is"><span class="tn">·</span><span>Where everything is</span></a></li>
+</ol>
+</nav>
+
+<h2 id="the-short-version">The short version</h2>
+<ol>
+  <li><strong>Training worked.</strong> The trained model is right on <strong>77%</strong> of 1,210 practice questions. The same
+  model before training was right on <strong>64%</strong>. The gain is <strong>+9 to +17 points</strong> (95% range), so it is real.</li>
+  <li><strong>It is best on real public tables:</strong> <strong>96%</strong> right (untrained 78%). Example decision: "which
+  column is the one to predict?" It picks it right <strong>90%</strong> of the time; DCLab has no rule for this decision today.</li>
+  <li><strong>The rule is still better.</strong> On the 909 questions where the rule gives an answer, the rule is right on
+  <strong>85%</strong>, the trained model on <strong>71%</strong>. The difference, −18 to −11 points, is real.</li>
+  <li><strong>Leakage, the top risk, is the clearest weak spot.</strong> It finds 34 of 36 real leaks, but it also calls 30 of 64
+  safe columns leaks. Rule: 94% right. Model: 68%.</li>
+  <li><strong>It knows when it is unsure.</strong> When it is at least 70% sure, it is right <strong>93–94%</strong> of the
+  time (on about two thirds of the questions). The untrained model was sure of almost everything and often wrong.</li>
+  <li><strong>Seven decisions had almost no training data</strong> (0 to 16 rows), so the model could not learn them. One more,
+  <code>image.label_suspect</code>, got worse: it learned to say "yes" too often.</li>
+  <li><strong>My view:</strong> keep it as a first try. It is not ready to replace any rule. It may be useful, in shadow, for
+  the two decisions where it beats the rule or where no rule exists. A better second try is cheap (section 9).</li>
+</ol>
+
+<h2 id="words-used-in-this-report">Words used in this report</h2>
+<div class="tw"><table>
+<tr><th style="width:26%">Word</th><th>Meaning, in plain words</th></tr>
+<tr><td><strong>Trained model</strong></td><td>Qwen3-4B-Instruct with the LoRA adapter from step 1,050 (a small add-on of 14.7 M weights learned in this run).</td></tr>
+<tr><td><strong>Untrained model</strong></td><td>The same Qwen3-4B-Instruct with no adapter. It shows what training added.</td></tr>
+<tr><td><strong>Rule</strong></td><td>DCLab's hand-written code that makes the decision today.</td></tr>
+<tr><td><strong>Most common</strong></td><td>The score you get by always giving the answer that is most often right for that decision. A model must beat it to be worth anything.</td></tr>
+<tr><td><strong>Right answer (gold)</strong></td><td>The true answer: planted on purpose in invented tables, read from real public tables, or measured after a run. Never the rule's answer.</td></tr>
+<tr><td><strong>Option scoring</strong></td><td>The model is not asked to write. For each option, we read how likely it finds that answer, and turn this into a probability per option. The option with the highest probability is its answer.</td></tr>
+<tr><td><strong>95% range</strong></td><td>How sure we are about a difference. We redraw the questions 2,000 times, by table group (questions from one table stay together), and keep the middle 95%. If the whole range is above 0, the gain is real.</td></tr>
+<tr><td><strong>Calibration (ECE)</strong></td><td>Does "80% sure" mean right 80% of the time? ECE is the average gap. 0 is perfect; 0.05 is good; 0.3 is bad.</td></tr>
+</table></div>
+
+<h2 id="what-was-tested"><span class="no">1</span>What was tested</h2>
+<div class="step">
+  <div class="l">Questions</div><div>The dev set of the decision LLM (never trained on). At most 100 per decision, drawn with seed 0:
+  1,241 questions over 21 decisions. 31 of them repeat another question word for word, so every comparison below counts
+  <strong>1,210 different questions</strong> from 417 table groups.</div>
+  <div class="l">Same questions</div><div>The trained and the untrained model saw exactly the same 1,241 questions. The rule's answer and
+  GLiNER's answer come from the same rows' records in the lake (<code>lake/gold/decisions/&lt;point&gt;/v1/dev.jsonl</code>).</div>
+  <div class="l">How</div><div>Option scoring (see the words above). No free text, so no answer is ever "unreadable".</div>
+  <div class="l">Time</div><div>Trained model: 32 min (01:57–02:29). Untrained model: 2 h 36 min (02:29–05:05). The untrained run did
+  500 questions in 19 minutes, then slowed down about 8 times. I did not find the cause; the Mac may have slowed the GPU while idle.</div>
+  <div class="l">Not used</div><div>The sealed set. It is run once, only with your yes, by the pinned gate.</div>
+</div>
+
+<h2 id="how-the-training-ended"><span class="no">2</span>How the training ended</h2>
+<p>The run was set for 1,500 steps. At step about 1,170 (01:56), macOS stopped the GPU work with an error
+(<code>kIOGPUCommandBufferCallbackErrorImpactingInteractivity</code>: the system cut a long GPU job because the screen also
+needed the GPU). The last saved copy is from <strong>step 1,050</strong>. By luck it is also the step with the
+<strong>lowest dev loss</strong> of the run, 0.017. That copy is the one tested here. As you asked, it stays as the first try.</p>
+<div class="figure">
+<svg class="viz" viewBox="0 0 760 230" role="img" aria-label="Dev loss by training step">
+<line class="grid" x1="54" y1="196.0" x2="736" y2="196.0"/><text class="ax" x="46" y="200.0" text-anchor="end">0.00</text>
+<line class="grid" x1="54" y1="160.4" x2="736" y2="160.4"/><text class="ax" x="46" y="164.4" text-anchor="end">0.01</text>
+<line class="grid" x1="54" y1="124.8" x2="736" y2="124.8"/><text class="ax" x="46" y="128.8" text-anchor="end">0.02</text>
+<line class="grid" x1="54" y1="89.2" x2="736" y2="89.2"/><text class="ax" x="46" y="93.2" text-anchor="end">0.03</text>
+<line class="grid" x1="54" y1="53.6" x2="736" y2="53.6"/><text class="ax" x="46" y="57.6" text-anchor="end">0.04</text>
+<line class="grid" x1="54" y1="18.0" x2="736" y2="18.0"/><text class="ax" x="46" y="22.0" text-anchor="end">0.05</text>
+<text class="ax" x="54.0" y="218" text-anchor="middle">0</text>
+<text class="ax" x="190.4" y="218" text-anchor="middle">300</text>
+<text class="ax" x="326.8" y="218" text-anchor="middle">600</text>
+<text class="ax" x="463.2" y="218" text-anchor="middle">900</text>
+<text class="ax" x="599.6" y="218" text-anchor="middle">1200</text>
+<text class="ax" x="736.0" y="218" text-anchor="middle">1500</text>
+<line class="stop" x1="586.0" y1="18" x2="586.0" y2="196"/><text class="note" x="592.0" y="30" text-anchor="end" transform="translate(-12,0)">GPU error, run stopped (~1,170)</text>
+<path class="line" d="M88.1 32.2 L122.2 28.7 L156.3 46.5 L190.4 67.8 L224.5 121.2 L258.6 107.0 L292.7 60.7 L326.8 103.4 L360.9 99.9 L395.0 64.3 L429.1 99.9 L463.2 103.4 L497.3 107.0 L531.4 135.5 L565.5 60.7"/>
+<circle class="pt" cx="88.1" cy="32.2" r="4"><title>step 75: dev loss 0.046</title></circle>
+<circle class="pt" cx="122.2" cy="28.7" r="4"><title>step 150: dev loss 0.047</title></circle>
+<circle class="pt" cx="156.3" cy="46.5" r="4"><title>step 225: dev loss 0.042</title></circle>
+<circle class="pt" cx="190.4" cy="67.8" r="4"><title>step 300: dev loss 0.036</title></circle>
+<circle class="pt" cx="224.5" cy="121.2" r="4"><title>step 375: dev loss 0.021</title></circle>
+<circle class="pt" cx="258.6" cy="107.0" r="4"><title>step 450: dev loss 0.025</title></circle>
+<circle class="pt" cx="292.7" cy="60.7" r="4"><title>step 525: dev loss 0.038</title></circle>
+<circle class="pt" cx="326.8" cy="103.4" r="4"><title>step 600: dev loss 0.026</title></circle>
+<circle class="pt" cx="360.9" cy="99.9" r="4"><title>step 675: dev loss 0.027</title></circle>
+<circle class="pt" cx="395.0" cy="64.3" r="4"><title>step 750: dev loss 0.037</title></circle>
+<circle class="pt" cx="429.1" cy="99.9" r="4"><title>step 825: dev loss 0.027</title></circle>
+<circle class="pt" cx="463.2" cy="103.4" r="4"><title>step 900: dev loss 0.026</title></circle>
+<circle class="pt" cx="497.3" cy="107.0" r="4"><title>step 975: dev loss 0.025</title></circle>
+<circle class="pt best" cx="531.4" cy="135.5" r="6"><title>step 1050: dev loss 0.017</title></circle>
+<circle class="pt" cx="565.5" cy="60.7" r="4"><title>step 1125: dev loss 0.038</title></circle>
+<text class="note" x="523.4" y="157.5" text-anchor="middle">step 1,050: 0.017, the copy tested</text>
+</svg>
+<div class="cap">Dev loss (lower is better) every 75 steps, on 25 dev batches. Step 1 (not drawn) was 6.81. Hover a point for its value.</div>
+</div>
+<div class="step">
+  <div class="l">What it learned</div><div>1,050 steps × 4 examples = <strong>4,200 examples</strong>, about <strong>11% of one pass</strong> over the 39,672 training rows.</div>
+  <div class="l">Loss</div><div>The model learned the answer's form in the first 75 steps (6.81 → 0.046). After that the dev loss moved between 0.017 and 0.047, with no clear trend.</div>
+  <div class="l">Time</div><div>2 h 29 min of training (23:27–01:56).</div>
+</div>
+<div class="box warn"><strong>What this means:</strong> most of the decisions were shown only a few times. A decision with 3 training
+rows was very likely never seen at all in these 4,200 examples.</div>
+
+<h2 id="before-and-after-training"><span class="no">3</span>Before and after training</h2>
+<p>Overall: <strong>64% → 77%</strong> right. The gain is <strong>+9 to +17 points</strong> (95% range, by table group). So training clearly helped.</p>
+<div class="tw"><table>
+<tr><th>Where the right answer comes from</th><th class="num">Questions</th><th class="num">Untrained</th><th class="num">Trained</th><th class="num">Gain (95%)</th><th class="num">Rule</th></tr>
+<tr><td><strong>Real public tables</strong></td><td class="num">300</td><td class="num">77.7%</td><td class="num"><strong>95.7%</strong></td><td class="num">+13 to +24</td><td class="num">no answer</td></tr>
+<tr><td><strong>Planted</strong> (invented tables, the trap known)</td><td class="num">837</td><td class="num">61.2%</td><td class="num"><strong>70.3%</strong></td><td class="num">+4 to +15</td><td class="num">85.2%</td></tr>
+<tr><td><strong>Measured</strong> (after a real run)</td><td class="num">70</td><td class="num">38.6%</td><td class="num"><strong>82.9%</strong></td><td class="num">+30 to +59</td><td class="num">88.6%</td></tr>
+<tr><td>Written by a person</td><td class="num">3</td><td class="num">33%</td><td class="num">33%</td><td class="num">–</td><td class="num">0% (2 q.)</td></tr>
+</table></div>
+<div class="box ex"><strong>Example:</strong> a real public table has columns <code>v1</code>, <code>v2</code>, <code>v3</code>, … and <code>Class</code>. The question is
+"which column is the outcome?". The trained model answers <code>Class</code> with 100% confidence. Before training, Qwen was
+right on this decision only 60% of the time; now 90%.</div>
+
+<h2 id="against-the-rule-decision-by-decision"><span class="no">4</span>Against the rule, decision by decision</h2>
+<p>On the 909 questions where the rule gives an answer: <strong>rule 85.3%, trained 71.1%, untrained 59.3%</strong>.
+Trained minus rule: <strong>−18 to −11 points</strong>. The rule is clearly better overall.</p>
+<div class="figure">
+<div class="legend"><span><i class="lb"></i>Untrained Qwen</span><span><i class="lt"></i>Trained (step 1,050)</span><span><i class="lr"></i>Rule</span><span><i class="lm"></i>Always the most common answer</span></div>
+<svg class="viz" viewBox="0 0 760 454" role="img" aria-label="Right answers per decision: untrained, trained, rule and majority">
+<line class="grid" x1="220.0" y1="18" x2="220.0" y2="424"/>
+<text class="ax" x="220.0" y="442" text-anchor="middle">0%</text>
+<line class="grid" x1="323.2" y1="18" x2="323.2" y2="424"/>
+<text class="ax" x="323.2" y="442" text-anchor="middle">20%</text>
+<line class="grid" x1="426.4" y1="18" x2="426.4" y2="424"/>
+<text class="ax" x="426.4" y="442" text-anchor="middle">40%</text>
+<line class="grid" x1="529.6" y1="18" x2="529.6" y2="424"/>
+<text class="ax" x="529.6" y="442" text-anchor="middle">60%</text>
+<line class="grid" x1="632.8" y1="18" x2="632.8" y2="424"/>
+<text class="ax" x="632.8" y="442" text-anchor="middle">80%</text>
+<line class="grid" x1="736.0" y1="18" x2="736.0" y2="424"/>
+<text class="ax" x="736.0" y="442" text-anchor="middle">100%</text>
+<text class="lab" x="208" y="34" text-anchor="end">column.is_identifier</text>
+<line class="span" x1="612.2" y1="30" x2="736.0" y2="30"/>
+<line class="maj" x1="720.5" y1="21" x2="720.5" y2="39"><title>column.is_identifier · always the most common answer: 97%</title></line>
+<rect class="s-rule" x="731.0" y="25" width="10" height="10" rx="2"><title>column.is_identifier · rule: 100% (on 23 of 100 questions)</title></rect>
+<circle class="s-base" cx="612.2" cy="30" r="5.5"><title>column.is_identifier · untrained Qwen: 76%</title></circle>
+<path class="s-tuned" d="M725.7 23 L732.7 30 L725.7 37 L718.7 30 Z"><title>column.is_identifier · trained: 98%</title></path>
+<text class="lab" x="208" y="64" text-anchor="end">column.group</text>
+<line class="span" x1="699.9" y1="60" x2="736.0" y2="60"/>
+<line class="maj" x1="705.0" y1="51" x2="705.0" y2="69"><title>column.group · always the most common answer: 94%</title></line>
+<rect class="s-rule" x="731.0" y="55" width="10" height="10" rx="2"><title>column.group · rule: 100% (on 100 of 100 questions)</title></rect>
+<circle class="s-base" cx="699.9" cy="60" r="5.5"><title>column.group · untrained Qwen: 93%</title></circle>
+<path class="s-tuned" d="M710.2 53 L717.2 60 L710.2 67 L703.2 60 Z"><title>column.group · trained: 95%</title></path>
+<text class="lab" x="208" y="94" text-anchor="end">column.semantic_role</text>
+<line class="span" x1="679.2" y1="90" x2="705.6" y2="90"/>
+<line class="maj" x1="576.0" y1="81" x2="576.0" y2="99"><title>column.semantic_role · always the most common answer: 69%</title></line>
+<rect class="s-rule" x="700.6" y="85" width="10" height="10" rx="2"><title>column.semantic_role · rule: 94% (on 17 of 100 questions)</title></rect>
+<circle class="s-base" cx="679.2" cy="90" r="5.5"><title>column.semantic_role · untrained Qwen: 89%</title></circle>
+<path class="s-tuned" d="M694.7 83 L701.7 90 L694.7 97 L687.7 90 Z"><title>column.semantic_role · trained: 92%</title></path>
+<text class="lab" x="208" y="124" text-anchor="end">column.time</text>
+<line class="span" x1="488.3" y1="120" x2="694.7" y2="120"/>
+<line class="maj" x1="715.4" y1="111" x2="715.4" y2="129"><title>column.time · always the most common answer: 96%</title></line>
+<rect class="s-rule" x="689.7" y="115" width="10" height="10" rx="2"><title>column.time · rule: 92% (on 100 of 100 questions)</title></rect>
+<circle class="s-base" cx="488.3" cy="120" r="5.5"><title>column.time · untrained Qwen: 52%</title></circle>
+<path class="s-tuned" d="M694.7 113 L701.7 120 L694.7 127 L687.7 120 Z"><title>column.time · trained: 92%</title></path>
+<text class="lab" x="208" y="154" text-anchor="end">target.column</text>
+<line class="span" x1="529.6" y1="150" x2="684.4" y2="150"/>
+<line class="maj" x1="349.0" y1="141" x2="349.0" y2="159"><title>target.column · always the most common answer: 25%</title></line>
+<circle class="s-base" cx="529.6" cy="150" r="5.5"><title>target.column · untrained Qwen: 60%</title></circle>
+<path class="s-tuned" d="M684.4 143 L691.4 150 L684.4 157 L677.4 150 Z"><title>target.column · trained: 90%</title></path>
+<text class="lab" x="208" y="184" text-anchor="end">task.framing</text>
+<line class="span" x1="549.2" y1="180" x2="657.0" y2="180"/>
+<line class="maj" x1="514.9" y1="171" x2="514.9" y2="189"><title>task.framing · always the most common answer: 57%</title></line>
+<rect class="s-rule" x="544.2" y="175" width="10" height="10" rx="2"><title>task.framing · rule: 64% (on 58 of 98 questions)</title></rect>
+<circle class="s-base" cx="557.0" cy="180" r="5.5"><title>task.framing · untrained Qwen: 65%</title></circle>
+<path class="s-tuned" d="M657.0 173 L664.0 180 L657.0 187 L650.0 180 Z"><title>task.framing · trained: 85%</title></path>
+<text class="lab" x="208" y="214" text-anchor="end">tuning.accept</text>
+<line class="span" x1="419.0" y1="210" x2="677.0" y2="210"/>
+<line class="maj" x1="669.7" y1="201" x2="669.7" y2="219"><title>tuning.accept · always the most common answer: 87%</title></line>
+<rect class="s-rule" x="672.0" y="205" width="10" height="10" rx="2"><title>tuning.accept · rule: 89% (on 70 of 70 questions)</title></rect>
+<circle class="s-base" cx="419.0" cy="210" r="5.5"><title>tuning.accept · untrained Qwen: 39%</title></circle>
+<path class="s-tuned" d="M647.5 203 L654.5 210 L647.5 217 L640.5 210 Z"><title>tuning.accept · trained: 83%</title></path>
+<text class="lab" x="208" y="244" text-anchor="end">split.strategy</text>
+<line class="span" x1="482.7" y1="240" x2="642.2" y2="240"/>
+<line class="maj" x1="482.7" y1="231" x2="482.7" y2="249"><title>split.strategy · always the most common answer: 51%</title></line>
+<rect class="s-rule" x="637.2" y="235" width="10" height="10" rx="2"><title>split.strategy · rule: 82% (on 55 of 55 questions)</title></rect>
+<circle class="s-base" cx="482.7" cy="240" r="5.5"><title>split.strategy · untrained Qwen: 51%</title></circle>
+<path class="s-tuned" d="M642.2 233 L649.2 240 L642.2 247 L635.2 240 Z"><title>split.strategy · trained: 82%</title></path>
+<text class="lab" x="208" y="274" text-anchor="end">column.category_code</text>
+<line class="span" x1="627.6" y1="270" x2="638.0" y2="270"/>
+<line class="maj" x1="601.8" y1="261" x2="601.8" y2="279"><title>column.category_code · always the most common answer: 74%</title></line>
+<rect class="s-rule" x="622.6" y="265" width="10" height="10" rx="2"><title>column.category_code · rule: 79% (on 100 of 100 questions)</title></rect>
+<circle class="s-base" cx="638.0" cy="270" r="5.5"><title>column.category_code · untrained Qwen: 81%</title></circle>
+<path class="s-tuned" d="M638.0 263 L645.0 270 L638.0 277 L631.0 270 Z"><title>column.category_code · trained: 81%</title></path>
+<text class="lab" x="208" y="304" text-anchor="end">feature.leakage_suspect</text>
+<line class="span" x1="457.4" y1="300" x2="705.0" y2="300"/>
+<line class="maj" x1="550.2" y1="291" x2="550.2" y2="309"><title>feature.leakage_suspect · always the most common answer: 64%</title></line>
+<rect class="s-rule" x="700.0" y="295" width="10" height="10" rx="2"><title>feature.leakage_suspect · rule: 94% (on 100 of 100 questions)</title></rect>
+<circle class="s-base" cx="457.4" cy="300" r="5.5"><title>feature.leakage_suspect · untrained Qwen: 46%</title></circle>
+<path class="s-tuned" d="M570.9 293 L577.9 300 L570.9 307 L563.9 300 Z"><title>feature.leakage_suspect · trained: 68%</title></path>
+<text class="lab" x="208" y="334" text-anchor="end">image.near_copy</text>
+<line class="span" x1="454.5" y1="330" x2="569.2" y2="330"/>
+<line class="maj" x1="501.5" y1="321" x2="501.5" y2="339"><title>image.near_copy · always the most common answer: 55%</title></line>
+<rect class="s-rule" x="564.2" y="325" width="10" height="10" rx="2"><title>image.near_copy · rule: 68% (on 99 of 99 questions)</title></rect>
+<circle class="s-base" cx="454.5" cy="330" r="5.5"><title>image.near_copy · untrained Qwen: 45%</title></circle>
+<path class="s-tuned" d="M517.1 323 L524.1 330 L517.1 337 L510.1 330 Z"><title>image.near_copy · trained: 58%</title></path>
+<text class="lab" x="208" y="364" text-anchor="end">image.label_suspect</text>
+<line class="span" x1="410.7" y1="360" x2="679.9" y2="360"/>
+<line class="maj" x1="590.2" y1="351" x2="590.2" y2="369"><title>image.label_suspect · always the most common answer: 72%</title></line>
+<rect class="s-rule" x="674.9" y="355" width="10" height="10" rx="2"><title>image.label_suspect · rule: 89% (on 92 of 92 questions)</title></rect>
+<circle class="s-base" cx="629.4" cy="360" r="5.5"><title>image.label_suspect · untrained Qwen: 79%</title></circle>
+<path class="s-tuned" d="M410.7 353 L417.7 360 L410.7 367 L403.7 360 Z"><title>image.label_suspect · trained: 37%</title></path>
+<text class="lab" x="208" y="394" text-anchor="end">workflow.next_question</text>
+<line class="span" x1="303.2" y1="390" x2="619.5" y2="390"/>
+<line class="maj" x1="403.1" y1="381" x2="403.1" y2="399"><title>workflow.next_question · always the most common answer: 35%</title></line>
+<rect class="s-rule" x="614.5" y="385" width="10" height="10" rx="2"><title>workflow.next_question · rule: 77% (on 31 of 31 questions)</title></rect>
+<circle class="s-base" cx="303.2" cy="390" r="5.5"><title>workflow.next_question · untrained Qwen: 16%</title></circle>
+<path class="s-tuned" d="M319.9 383 L326.9 390 L319.9 397 L312.9 390 Z"><title>workflow.next_question · trained: 19%</title></path>
+</svg>
+<div class="cap">Right answers per decision (decisions with at least 20 test questions), sorted by the trained model. No green square: the rule gives no answer for that decision. Hover a mark for its exact value. The full numbers are in the table below.</div>
+</div>
+<div class="tw"><table class="dense"><tr><th>Decision</th><th class="num">Test q.</th><th class="num">Train rows</th><th class="num">Most common</th><th class="num">Before</th><th class="num">After</th><th class="num">Rule</th><th class="num">Gain (95%)</th><th>Vs rule</th></tr><tr><td><code>column.is_identifier</code></td><td class="num">100</td><td class="num">14,128</td><td class="num">97%</td><td class="num">76%</td><td class="num"><strong>98%</strong></td><td class="num">100%<br><span class="small">(23 q.)</span></td><td class="num">+13 to +33</td><td><span class="tag warn">same</span></td></tr>
+<tr><td><code>column.group</code></td><td class="num">100</td><td class="num">2,229</td><td class="num">94%</td><td class="num">93%</td><td class="num"><strong>95%</strong></td><td class="num">100%</td><td class="num">+0 to +5</td><td><span class="tag bad">worse</span></td></tr>
+<tr><td><code>column.semantic_role</code></td><td class="num">100</td><td class="num">13,902</td><td class="num">69%</td><td class="num">89%</td><td class="num"><strong>92%</strong></td><td class="num">94%<br><span class="small">(17 q.)</span></td><td class="num">-2 to +9</td><td><span class="tag bad">worse</span></td></tr>
+<tr><td><code>column.time</code></td><td class="num">100</td><td class="num">2,248</td><td class="num">96%</td><td class="num">52%</td><td class="num"><strong>92%</strong></td><td class="num">92%</td><td class="num">+29 to +52</td><td><span class="tag warn">same</span></td></tr>
+<tr><td><code>target.column</code></td><td class="num">100</td><td class="num">376</td><td class="num">25%</td><td class="num">60%</td><td class="num"><strong>90%</strong></td><td class="num">–</td><td class="num">+22 to +39</td><td><span class="tag ok">no rule; useful</span></td></tr>
+<tr><td><code>task.framing</code></td><td class="num">98</td><td class="num">554</td><td class="num">57%</td><td class="num">65%</td><td class="num"><strong>85%</strong></td><td class="num">64%<br><span class="small">(58 q.)</span></td><td class="num">+10 to +29</td><td><span class="tag warn">same</span></td></tr>
+<tr><td><code>tuning.accept</code></td><td class="num">70</td><td class="num">322</td><td class="num">87%</td><td class="num">39%</td><td class="num"><strong>83%</strong></td><td class="num">89%</td><td class="num">+30 to +59</td><td><span class="tag warn">same</span></td></tr>
+<tr><td><code>split.strategy</code></td><td class="num">55</td><td class="num">147</td><td class="num">51%</td><td class="num">51%</td><td class="num"><strong>82%</strong></td><td class="num">82%</td><td class="num">+11 to +51</td><td><span class="tag warn">same</span></td></tr>
+<tr><td><code>column.category_code</code></td><td class="num">100</td><td class="num">1,343</td><td class="num">74%</td><td class="num">81%</td><td class="num"><strong>81%</strong></td><td class="num">79%</td><td class="num">-8 to +8</td><td><span class="tag warn">same</span></td></tr>
+<tr><td><code>feature.leakage_suspect</code></td><td class="num">100</td><td class="num">2,921</td><td class="num">64%</td><td class="num">46%</td><td class="num"><strong>68%</strong></td><td class="num">94%</td><td class="num">+12 to +32</td><td><span class="tag bad">worse</span></td></tr>
+<tr><td><code>image.near_copy</code></td><td class="num">99</td><td class="num">1,402</td><td class="num">55%</td><td class="num">45%</td><td class="num"><strong>58%</strong></td><td class="num">68%</td><td class="num">-13 to +36</td><td><span class="tag warn">same</span></td></tr>
+<tr><td><code>image.label_suspect</code></td><td class="num">92</td><td class="num">77</td><td class="num">72%</td><td class="num">79%</td><td class="num"><strong>37%</strong></td><td class="num">89%</td><td class="num">-55 to -29</td><td><span class="tag bad">too little data</span></td></tr>
+<tr><td><code>workflow.next_question</code></td><td class="num">31</td><td class="num">12</td><td class="num">35%</td><td class="num">16%</td><td class="num"><strong>19%</strong></td><td class="num">77%</td><td class="num">+0 to +10</td><td><span class="tag bad">too little data</span></td></tr>
+<tr><td><code>image.flip_safe</code></td><td class="num">16</td><td class="num">38</td><td class="num">56%</td><td class="num">100%</td><td class="num"><strong>62%</strong></td><td class="num">100%</td><td class="num">-62 to -12</td><td><span class="tag warn">too few q.</span></td></tr>
+<tr><td><code>problem.ready</code></td><td class="num">16</td><td class="num">7</td><td class="num">75%</td><td class="num">44%</td><td class="num"><strong>50%</strong></td><td class="num">75%</td><td class="num">+0 to +19</td><td><span class="tag warn">too few q.</span></td></tr>
+<tr><td><code>data.cleaning_step</code></td><td class="num">13</td><td class="num">16</td><td class="num">38%</td><td class="num">38%</td><td class="num"><strong>69%</strong></td><td class="num">100%</td><td class="num">+7 to +58</td><td><span class="tag warn">too few q.</span></td></tr>
+<tr><td><code>problem.family</code></td><td class="num">9</td><td class="num">3</td><td class="num">22%</td><td class="num">11%</td><td class="num"><strong>22%</strong></td><td class="num">78%</td><td class="num">+0 to +33</td><td><span class="tag warn">too few q.</span></td></tr>
+<tr><td><code>solution.route</code></td><td class="num">8</td><td class="num">7</td><td class="num">25%</td><td class="num">50%</td><td class="num"><strong>62%</strong></td><td class="num">75%</td><td class="num">+0 to +43</td><td><span class="tag warn">too few q.</span></td></tr>
+<tr><td><code>request.intent</code></td><td class="num">1</td><td class="num">1</td><td class="num">100%</td><td class="num">0%</td><td class="num"><strong>0%</strong></td><td class="num">0%</td><td class="num">+0 to +0</td><td><span class="tag warn">too few q.</span></td></tr>
+<tr><td><code>request.options</code></td><td class="num">1</td><td class="num">0</td><td class="num">100%</td><td class="num">100%</td><td class="num"><strong>100%</strong></td><td class="num">–</td><td class="num">+0 to +0</td><td><span class="tag warn">too few q.</span></td></tr>
+<tr><td><code>request.understand_turn</code></td><td class="num">1</td><td class="num">0</td><td class="num">100%</td><td class="num">0%</td><td class="num"><strong>0%</strong></td><td class="num">0%</td><td class="num">+0 to +0</td><td><span class="tag warn">too few q.</span></td></tr></table></div>
+<p class="small">"Before": the untrained Qwen. "After": the trained model. "Gain": after minus before, in points, 95% range. "(N q.)" under a rule score: the rule answered only N of the questions; its score is on those. The verdict compares the
+trained model with the rule on the same questions, with the 95% range: "better" or "worse" only when the whole range is on
+one side of 0.</p>
+
+<h3>Where the trained model is good</h3>
+<ul>
+  <li><code>target.column</code> (which column to predict): <strong>90%</strong>, untrained 60%, always the most common answer 25%. <strong>No rule exists</strong> for it. This is the clearest useful result.</li>
+  <li><code>task.framing</code> (classification, regression or other): <strong>85%</strong> overall. On the 58 questions the rule answers: <strong>78%</strong> against the rule's 64%. The range is 0 to +28 points, so it is <em>probably</em> better, not proven.</li>
+  <li><code>column.time</code>, <code>split.strategy</code>, <code>column.category_code</code>: <strong>as good as the rule</strong> (92%, 82%, 81%).</li>
+  <li><code>column.is_identifier</code>: <strong>98%</strong> (untrained 76%). The rule answers only 23 of these 100 questions; on those, the rule is 100% and the model misses some.</li>
+  <li><code>column.semantic_role</code> (6 options): <strong>92%</strong>; most common 69%.</li>
+</ul>
+
+<h3>Where it is weak</h3>
+<ul>
+  <li><code>feature.leakage_suspect</code>: <strong>68%</strong>, rule 94%. See section 5.</li>
+  <li><code>image.label_suspect</code>: <strong>37%</strong>, worse than before training (79%). It says "yes" on 82 of 92 questions; only 26 are "yes". It learned from just 77 rows.</li>
+  <li><code>image.flip_safe</code>: 62%; rule and untrained 100% (16 questions, 38 training rows).</li>
+  <li><code>workflow.next_question</code>: 19%; rule 77%. Only 12 training rows.</li>
+  <li><code>tuning.accept</code>: 83% (rule 89%) and <code>column.group</code>: 95% (rule 100%): close, but below the rule.</li>
+</ul>
+
+<h2 id="a-close-look-at-leakage"><span class="no">5</span>A close look at leakage</h2>
+<p>Leakage is DCLab's top risk: a column filled in <em>after</em> the outcome is known. Missing one is much worse than a false alarm.</p>
+<div class="tw"><table>
+<tr><th></th><th class="num">Real leaks (36)</th><th class="num">Safe columns (64)</th><th class="num">Right overall</th></tr>
+<tr><td>Trained model</td><td class="num">34 found (94%)</td><td class="num">34 kept (53%) · <strong>30 false alarms</strong></td><td class="num">68%</td></tr>
+<tr><td>Rule</td><td class="num">–</td><td class="num">–</td><td class="num">94%</td></tr>
+<tr><td>Untrained model</td><td class="num">says "yes" to 90 of 100</td><td class="num"></td><td class="num">46%</td></tr>
+</table></div>
+<div class="box ex"><strong>Example of a false alarm:</strong> column <code>f008</code>, integer, 1–10% distinct, outcome
+<code>f010</code>. Right answer: not a leak. The rule says no. The trained model says "leak" with 59% confidence. Names
+like <code>f008</code> tell it nothing, so it falls back to "yes" when unsure.</div>
+<p><strong>What this means:</strong> as a second checker beside the rule it misses little, but half of its alarms would be
+wrong. That is too many to show to a person. It does not replace the rule.</p>
+
+<h2 id="why-some-decisions-failed"><span class="no">6</span>Why some decisions failed</h2>
+<p>Most failures come from the data, not from the training settings:</p>
+<div class="tw"><table>
+<tr><th>Decision</th><th class="num">Training rows</th><th class="num">Test questions</th><th>What happened</th></tr>
+<tr><td><code>request.options</code>, <code>request.understand_turn</code></td><td class="num">0</td><td class="num">1 each</td><td>Never trained. Not a real test.</td></tr>
+<tr><td><code>request.intent</code></td><td class="num">1</td><td class="num">1</td><td>Not a real test.</td></tr>
+<tr><td><code>problem.family</code> (12 options)</td><td class="num">3</td><td class="num">9</td><td>22%; rule 78%.</td></tr>
+<tr><td><code>problem.ready</code>, <code>solution.route</code></td><td class="num">7 each</td><td class="num">16, 8</td><td>50% and 62%; rule 75% each.</td></tr>
+<tr><td><code>workflow.next_question</code></td><td class="num">12</td><td class="num">31</td><td>19%; rule 77%.</td></tr>
+<tr><td><code>data.cleaning_step</code></td><td class="num">16</td><td class="num">13</td><td>69%; rule 100%.</td></tr>
+<tr><td><code>image.flip_safe</code>, <code>image.label_suspect</code></td><td class="num">38, 77</td><td class="num">16, 92</td><td>Learned a wrong habit ("no" too often, "yes" too often).</td></tr>
+</table></div>
+<div class="box warn"><strong>The lesson:</strong> the set is very uneven. Two decisions (<code>is_identifier</code>,
+<code>semantic_role</code>) hold 28,000 of the 39,672 training rows. Decisions with under 100 rows should either get more
+rows or be left out of the model.</div>
+
+<h2 id="can-it-tell-when-it-is-unsure"><span class="no">7</span>Can it tell when it is unsure?</h2>
+<p>Yes, and much better than before training.</p>
+<div class="tw"><table>
+<tr><th></th><th class="num">Calibration error (ECE)</th><th class="num">Average confidence</th><th class="num">Right</th><th class="num">Temperature needed</th></tr>
+<tr><td>Untrained</td><td class="num">0.335 (bad)</td><td class="num">97%</td><td class="num">63%</td><td class="num">9.7 (very overconfident)</td></tr>
+<tr><td>Trained</td><td class="num"><strong>0.057</strong> (good)</td><td class="num">80%</td><td class="num">76%</td><td class="num">1.1 (almost none)</td></tr>
+<tr><td>Trained, after the temperature</td><td class="num">0.052</td><td class="num">–</td><td class="num">76%</td><td class="num">fitted on the other half</td></tr>
+</table></div>
+<p>So the model could answer only when it is sure enough, and leave the rest to the rule. Trained model, all 1,241 questions:</p>
+<div class="tw"><table>
+<tr><th>Answer only when at least … sure</th><th class="num">Share answered</th><th class="num">Right when it answers</th></tr>
+<tr><td>50%</td><td class="num">95%</td><td class="num">79.0%</td></tr>
+<tr><td>60%</td><td class="num">75%</td><td class="num">87.7%</td></tr>
+<tr><td><strong>70%</strong></td><td class="num"><strong>63%</strong></td><td class="num"><strong>93.9%</strong></td></tr>
+<tr><td>80%</td><td class="num">55%</td><td class="num">96.8%</td></tr>
+<tr><td>90%</td><td class="num">46%</td><td class="num">99.0%</td></tr>
+<tr><td>95%</td><td class="num">35%</td><td class="num">99.3%</td></tr>
+</table></div>
+<p class="small">After the temperature (each row's temperature fitted on the other half of the questions). The untrained
+model, after its temperature, answers 0% of the questions at 95% and only 28% at 80%.</p>
+<div class="box"><strong>Why this matters:</strong> a model that knows when it is unsure can be routed safely: it answers
+when it is sure and hands the rest to the rule or a person. That is how DCLab's routing levels (shadow, flag, act with a
+check) are meant to work.</div>
+
+<h2 id="examples"><span class="no">8</span>Examples</h2>
+<div class="tw"><table>
+<tr><th style="width:24%">Decision</th><th>What the model saw</th><th class="num">Right</th><th class="num">Trained (sure)</th><th>Note</th></tr>
+<tr><td><code>target.column</code></td><td>columns <code>v1</code>, <code>v2</code>, <code>v3</code>, … (numbers) and <code>Class</code></td><td class="num">Class</td><td class="num">Class (100%)</td><td><span class="tag ok">right</span></td></tr>
+<tr><td><code>target.column</code></td><td>river data: <code>season</code>, <code>river size</code>, <code>fluid velocity</code>, several <code>concentration</code> and <code>algae</code> columns</td><td class="num">algae_3</td><td class="num">concentration_3 (37%)</td><td><span class="tag bad">wrong</span>, but unsure: it would hand this one on</td></tr>
+<tr><td><code>column.is_identifier</code></td><td><code>feature141</code>, integer, under 1% distinct</td><td class="num">no</td><td class="num">no (99%)</td><td><span class="tag ok">right</span></td></tr>
+<tr><td><code>column.is_identifier</code></td><td><code>f024</code>, text, 1–10% distinct</td><td class="num">yes</td><td class="num">no (85%)</td><td><span class="tag bad">wrong</span>; rule right</td></tr>
+<tr><td><code>feature.leakage_suspect</code></td><td><code>f003</code>, integer, under 1% distinct</td><td class="num">no</td><td class="num">no (68%)</td><td><span class="tag ok">right</span>; untrained said yes</td></tr>
+<tr><td><code>image.label_suspect</code></td><td>2 copies, they agree, neighbours agree 80%</td><td class="num">no</td><td class="num">yes (62%)</td><td><span class="tag bad">wrong</span>: the "yes" habit</td></tr>
+</table></div>
+
+<h2 id="is-it-useful-my-honest-view"><span class="no">9</span>Is it useful? My honest view</h2>
+<ol>
+  <li><strong>As a replacement for the rule: no.</strong> It is worse overall (−18 to −11 points), and much worse on leakage.
+  The pinned gate (<code>training_gate_v1</code>) needs the paired lower bound against the rule to be above 0. Overall it is
+  −18; no single decision clears it (<code>task.framing</code> reaches exactly 0).</li>
+  <li><strong>Where no rule exists: yes, probably.</strong> <code>target.column</code> at 90% is a real skill DCLab does not have
+  in code. It could serve in shadow first (answer beside the person, never used), then flag.</li>
+  <li><strong>Its confidence is trustworthy.</strong> That makes a "sure → answer, unsure → rule" setup possible later.</li>
+  <li><strong>Compared with the small models (classifiers):</strong> m1 scores 99%+ on <code>is_identifier</code> and
+  <code>leakage_suspect</code>, but on its own dev rows, whose labels the rule mostly wrote. Those numbers are not comparable
+  with this test; the LLM is tested on true labels only.</li>
+  <li><strong>A cheap second try would likely help</strong> (your decision, not started):
+    <ul>
+      <li>drop or top up the decisions with under 100 training rows;</li>
+      <li>balance <code>image.label_suspect</code> and <code>feature.leakage_suspect</code> (more "no" examples);</li>
+      <li>train each decision more evenly (today 70% of the rows are two decisions);</li>
+      <li>save a copy every 100 steps, and keep the Mac awake, so a GPU error loses little.</li>
+    </ul>
+  </li>
+</ol>
+
+<h2 id="what-happens-next"><span class="no">10</span>What happens next</h2>
+<ol>
+  <li><strong>You test and review</strong> the model yourself (command below).</li>
+  <li>Then you choose: a second try of the decision LLM (section 9), or move on to the <strong>workflow LLM</strong> (m4), as planned.</li>
+  <li>No sealed gate is run, nothing is pushed, and no model serves until you say so.</li>
+</ol>
+<h3>Try it yourself</h3>
+<pre><code>cd "/Users/shahriar/Desktop/Desktop/Work/MyStartUp/R&amp;D"
+training_records/training_bundle/round1/.venv-train/bin/python -m dclab_rnd.training try-decision \
+  --run training_records/training_bundle/round1/runs/decision_llm/20261202T192733Z</code></pre>
+<p>Pick a decision, change its facts (for example a column's name or its share of distinct values), and see each option's probability.</p>
+
+<h2 id="where-everything-is">Where everything is</h2>
+<div class="tw"><table>
+<tr><th style="width:30%">What</th><th>Where</th></tr>
+<tr><td>The run (settings, log, adapter)</td><td><code>training_records/training_bundle/round1/runs/decision_llm/20261202T192733Z/</code> (step 1,050 = <code>adapter/adapters.safetensors</code>)</td></tr>
+<tr><td>Trained model's test</td><td><code>…/20261202T192733Z/option_scoring/20261203-015642/</code> (<code>SUMMARY.json</code>, <code>option_scores.jsonl</code>)</td></tr>
+<tr><td>Untrained model's test</td><td><code>training_records/training_bundle/round1/runs/option_scoring_base/20261203-022932/</code></td></tr>
+<tr><td>Rule and GLiNER answers</td><td><code>lake/gold/decisions/&lt;decision&gt;/v1/dev.jsonl</code> (<code>rule_answer</code>, <code>other_answers</code>)</td></tr>
+<tr><td>Logs</td><td><code>agent_runs/training_round1/decision_llm_20261202.log</code>, <code>score_base_20261203.log</code></td></tr>
+</table></div>
+<p class="small">All numbers are read from those files. Dev questions only; no sealed set was used.</p>
+
+<footer class="foot"><span>DCLab R&amp;D · Training Round 1 — Report 3</span><span>3 December 2026 · dev scores only, no sealed set used</span></footer>
+</div>
+</main>
+</body>
+</html>
