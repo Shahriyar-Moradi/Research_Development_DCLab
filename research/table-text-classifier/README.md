@@ -95,11 +95,9 @@ fit_set | smoke | train | evaluate trees|gliner | score`); run folder `training_
    labelled rows on the first 12 in the seeded order. Each test table: 500 test rows, and a pool whose first 50, 200,
    1,000 rows are the labelled rows (nested; the first 50 hold both classes). Bands are cut on the table's non-test
    rows without labels. The positive class is the table's minority class.
-4. **Training.** One LoRA on GLiNER2.5-Decide over 40,000 rows (the first 40,000 of the 98,898 shuffled rows built:
-   about 64 from each of 622 training tables), each row's text cut to 128 words (whole `column: value` parts in column
-   order; 9.8 % of the rows are cut), one pass, stage 1's v2 settings (task_lr 1e-4), validation loss on 990 other rows
-   from 100 training tables every eighth of the pass, the best copy kept. On the Apple GPU, about 8 hours. (First
-   written as 100,000 whole rows, "about 8 hours on the CPU": see the compute paragraph.)
+4. **Training.** One LoRA on GLiNER2.5-Decide over the 98,898 rows built (about 160 from each of 622 training tables),
+   one pass, stage 1's v2 settings (task_lr 1e-4), validation loss on 990 other rows from 100 training tables every
+   eighth of the pass, the best copy kept. Batches hold rows of similar length, on the Apple GPU: about 7.5 hours.
 5. **Arms, at each k:** `boosting`, `logistic`, `random_forest` (default settings, fitted on the k rows); `tabicl`
    (TabICLv2, a tabular foundation model, BSD licence, given the k rows as context; `stage2/tabicl_arm.py`, its own
    environment);
@@ -111,46 +109,55 @@ fit_set | smoke | train | evaluate trees|gliner | score`); run folder `training_
    2,000-draw bootstrap over tables above 0; and `cross_tuned` minus `base_tuned` has a mean above 0. k = 200 and
    k = 1,000 are reported, not gated, with accuracy beside the majority class's. The test labels are read once, by
    `score`, which refuses to run twice.
-7. **Amended for compute, still before any stage 2 model was trained (2026-12-04).** GLiNER reads a row cut to 128
-   words, on the training tables and the test tables alike (the baselines read every column, so a wide table costs
-   GLiNER, not them); the training reads 40,000 rows, not 98,898; the GLiNER arms run k = 50 and k = 200, and
-   k = 1,000 only if the owner asks (about 15 more hours). The pass rule of `TTC_GATE_v2` is unchanged.
+7. **Amended for compute, still before any stage 2 model was trained (2026-12-04).** Training batches hold rows of
+   similar length (the library's own length-grouped sampler: shuffle, sort inside windows of 50 batches, shuffle the
+   batches) and training runs on the Apple GPU. A row GLiNER reads is at most 300 words: 1,366 of the 98,898 training
+   rows (1.4 %) lose words, and no row of any test table does. Rows, tables and k are as first pinned; the pass rule
+   of `TTC_GATE_v2` is unchanged. A first amendment the same day (rows cut to 128 words, 40,000 rows, k = 1,000 only on
+   request) was withdrawn before any training: it cost GLiNER columns on the five wide test tables, and grouped batches
+   measured faster without it.
 
-**Compute, measured before training (2026-12-04).** The first plan was wrong by about five times: it took stage 1's
-speed on one table of short, equal rows. Here a batch is padded to its longest row and 7.4 % of the built rows are
-longer than 128 words (the longest 5,654), so the long rows set the speed. GLiNER2's trainer also knows CUDA and the
-CPU only, so on a Mac it had always trained on the CPU; `stage2.device()` points it at the Apple GPU (and
-`TTC_DEVICE=cpu` keeps the CPU).
+**Compute, measured before training (2026-12-04).** The first plan ("about 8 hours on the CPU") was wrong by about
+five times: it took stage 1's speed on one table of short, equal rows. Here a shuffled batch is padded to its longest
+row and 7.4 % of the rows are longer than 128 words (the longest 5,654), so the long rows set the speed. GLiNER2's
+trainer also knows CUDA and the CPU only, so on a Mac it had always trained on the CPU.
 
-| Rows | Device | Rows a second (batch 8) | 40,000 rows |
-|---|---|---|---|
-| whole | CPU | 0.61 | 18 hours |
-| whole | Apple GPU | 0.71 | 16 hours |
-| cut to 128 words | CPU | 0.69 | 16 hours |
-| cut to 128 words | Apple GPU | 1.34 | 8.3 hours |
-| cut to 64 words | Apple GPU | 2.71 | 4.1 hours |
+| Rows | Batches | Device | Rows a second (batch 8) | Note |
+|---|---|---|---|---|
+| whole | shuffled | CPU | 0.61 | 30 steps, another session training on the Mac |
+| whole | shuffled | Apple GPU | 0.71 | 30 steps, the same |
+| cut to 128 words | shuffled | CPU | 0.69 | 24 steps, the same |
+| cut to 128 words | shuffled | Apple GPU | 1.34 | 24 steps, the same |
+| cut to 128 words | shuffled | Apple GPU | 2.73 | 50 steps, the Mac free |
+| **whole (512 word tokens at most)** | **by length** | **Apple GPU** | **3.73** | 50 steps, the Mac free |
+| cut to 128 words | by length | Apple GPU | 3.98 | 50 steps, the Mac free |
 
-Batch 16 on the GPU was no faster (0.56 in a noisier run), so batch 8 stays. Prediction: 64 ms a row on the GPU against
-110 on the CPU, the same probabilities. **Limit of these numbers:** each is 24 to 30 steps including warm-up, and
-another session's two GLiNER trainings (one on the CPU, one on the GPU) were running on the Mac at the same time, so
-they are lower bounds; the real run's first minutes give the true speed. 64 words was not chosen: it would cut about
-one row in three.
+The owner asked whether to cut rows, drop rows or drop tables. Dropping tables is the worst (14 % of training tables
+and 5 of the 31 test tables have about 30 columns or more, and variety across tables is what is tested); fewer rows
+alone left about 20,000 for a night; the cut cost GLiNER columns the baselines keep. Batches by length cost none of
+the three: 98,898 rows at 3.73 rows a second is 7.4 hours. `stage2.group_by_length()` turns the sampler on (the
+library uses it only for its other architecture) and `stage2.device()` points the trainer at the Apple GPU
+(`TTC_DEVICE=cpu` keeps the CPU). Prediction: 64 ms a row on the GPU against 110 on the CPU, the same probabilities.
+**Limits:** each speed is a run of 24 to 50 steps including warm-up; the mean loss over the 50 steps was the same in
+the three free-Mac runs (12.7), which is too short to say grouped batches learn as well: the real run's validation
+loss every eighth of the pass is the check.
 
 **Run plan (the owner, 2026-12-04: "make everything ready for training", "stop before starting new training").**
-Done and checked: `split`, `build`, `fit_set` (the 40,000 cut rows), `smoke` (48 rows trained with a validation check
-on the GPU, merged into the base, saved, reloaded, a table's own LoRA trained on top of it, predictions on labelled
-pool rows; GPU and CPU probabilities equal; no test row read). Each step below is one run, one model on the GPU at a
-time, and waits for the owner's go.
+Done and checked: `split`, `build`, `fit_set` (the 98,898 rows, 300 words at most), `smoke` (48 rows trained with a
+validation check on the GPU in grouped batches, merged into the base, saved, reloaded, a table's own LoRA trained on
+top of it, predictions on labelled pool rows; GPU and CPU probabilities equal; no test row read). Each step below is
+one run, one model on the GPU at a time, and waits for the owner's go.
 
 | Step | Command (`stage2.py …`) | Time | What it gives |
 |---|---|---|---|
-| 1 | `train` | about 8 hours, GPU | the cross-table GLiNER; then the loss curve is read (stage 1's v1 collapsed) |
+| 1 | `train` | about 7.5 hours, GPU | the cross-table GLiNER; then the loss curve is read (stage 1's v1 collapsed) |
 | 2 | `evaluate trees`, then `tabicl_arm.py` | minutes, CPU | the four baselines' predictions |
-| 3 | `evaluate gliner 50` | about 3 hours, GPU | the gate's arms: 62 small trainings and the zero-shot arms |
-| 4 | `evaluate gliner 200` | about 8 hours, GPU | the reported arms at 200 rows (may be skipped: `score` reports what exists) |
-| 5 | `score` | seconds | the test labels read once, `TTC_GATE_v2` judged, training report 5 |
+| 3 | `evaluate gliner 50` | about 1.5 hours, GPU | the gate's arms: 62 small trainings and the zero-shot arms |
+| 4 | `evaluate gliner 200` | about 3.5 hours, GPU | the reported arms at 200 rows |
+| 5 | `evaluate gliner 1000` | about 6.5 hours, GPU | the reported arms at 1,000 rows on 12 tables (may be skipped: `score` reports what exists) |
+| 6 | `score` | seconds | the test labels read once, `TTC_GATE_v2` judged, training report 5 |
 
-Nothing else may train on the Mac during steps 1, 3 and 4 (the nightly store run at 01:30 will slow them a little).
+Nothing else may train on the Mac during steps 1 and 3 to 5 (the nightly store run at 01:30 will slow them a little).
 Not in this plan yet: other open decision models (Kev, Wald-4B, JEV-9B, Clef) as zero-shot arms; none is downloaded,
 each needs the owner's choice and OK (1 to 20 GB each), and they must be added before `score` runs.
 

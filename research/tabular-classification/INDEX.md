@@ -32,6 +32,7 @@ Best deployment-eligible result per dataset from the evidence registry (leakage-
 | [external_projects](experiments/external_projects) | 522 | 40 | 10 | [README.md](experiments/external_projects/README.md) |
 | ↳ 10 sub-projects: [adult_exp](experiments/external_projects/adult_exp), [bank_marketing_exp](experiments/external_projects/bank_marketing_exp), [breast_cancer_exp](experiments/external_projects/breast_cancer_exp), [credit_default_exp](experiments/external_projects/credit_default_exp), [german_credit_exp](experiments/external_projects/german_credit_exp), [heart_disease_exp](experiments/external_projects/heart_disease_exp), [mushroom_exp](experiments/external_projects/mushroom_exp), [online_shoppers_exp](experiments/external_projects/online_shoppers_exp), [spambase_exp](experiments/external_projects/spambase_exp), [wine_quality_exp](experiments/external_projects/wine_quality_exp) | | | | |
 | [four_way_benchmark](experiments/four_way_benchmark) | 44 | 0 | 0 | [four_way_benchmark](experiments/four_way_benchmark) |
+| [gliner_time_ablation](experiments/gliner_time_ablation) | 0 | 0 | 3 | [README.md](experiments/gliner_time_ablation/README.md) |
 | [hyperack_exp](experiments/hyperack_exp) | 18 | 16 | 3 | [README.md](experiments/hyperack_exp/README.md) |
 | [optimized_safe_model](experiments/optimized_safe_model) | 55 | 0 | 9 | [README.md](experiments/optimized_safe_model/README.md) |
 | [safe_leakage_exp](experiments/safe_leakage_exp) | 16 | 0 | 3 | [README.md](experiments/safe_leakage_exp/README.md) |

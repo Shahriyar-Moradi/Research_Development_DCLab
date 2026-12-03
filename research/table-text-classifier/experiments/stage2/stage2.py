@@ -6,11 +6,11 @@ than boosting, logistic regression and a random forest when only 50 (also 200, 1
     PY=training_records/training_bundle/round1/.venv-train/bin/python
     $PY research/table-text-classifier/experiments/stage2/stage2.py split     # tables → groups → 85 % train, 15 % unseen
     $PY .../stage2.py build                                                  # training rows; the unseen tables' pools and tests
-    $PY .../stage2.py fit_set                                                # the rows the training reads: 40,000, cut to 128 words
+    $PY .../stage2.py fit_set                                                # the rows the training reads (a row of 300 words at most)
     $PY .../stage2.py smoke                                                  # every step of train and evaluate on a few rows (2 min)
-    $PY .../stage2.py train                                                  # the cross-table GLiNER (about 8 hours, Apple GPU)
+    $PY .../stage2.py train                                                  # the cross-table GLiNER (about 7.5 hours, Apple GPU)
     $PY .../stage2.py evaluate trees                                         # the baselines on every unseen table (minutes)
-    $PY .../stage2.py evaluate gliner 50                                     # the gate's GLiNER arms (about 3 hours); then 200
+    $PY .../stage2.py evaluate gliner 50                                     # the gate's GLiNER arms (about 1.5 hours); then 200, 1000
     training_records/training_bundle/round1/.venv-tabicl/bin/python .../tabicl_arm.py   # TabICLv2 on the same rows
     $PY .../stage2.py score                                                  # reads the unseen tables' test labels, once
 
@@ -21,11 +21,15 @@ rows and a minority class of at least 5 %, one a group, no free-text table (a te
 characters), at most 40 of them in a seeded order; 1,000 labelled rows on the first 12.
 Labels never leave this Mac's run folder; the result file holds names, counts and scores only.
 
-Compute, measured 2026-12-04 before any training (30 steps of 8 rows): 0.61 rows a second on the CPU and 0.71 on the
-Apple GPU with whole rows, 1.34 on the GPU with rows cut to 128 words (2.71 at 64). A batch is padded to its longest
-row and one row in ten is longer than 128 words (the longest 5,654), so the long rows set the speed. GLiNER2's trainer
-knows CUDA and the CPU only: `device()` sends it to the Apple GPU (TTC_DEVICE=cpu keeps the CPU). Hence ROW_WORDS,
-FIT_ROWS and KS_GLINER below, fixed before any stage 2 model was trained; the gate's rule is unchanged.
+Compute, measured 2026-12-04 before any training. A batch is padded to its longest row, and one row in fourteen is
+longer than 128 words (the longest 5,654), so in shuffled batches the long rows set the speed: 0.61 rows a second on
+the CPU, 0.71 on the Apple GPU (both while another session trained on the Mac). Two fixes, neither of which drops
+data: GLiNER2's trainer knows CUDA and the CPU only, so `device()` sends it to the Apple GPU (TTC_DEVICE=cpu keeps the
+CPU); and `group_by_length()` turns on the library's own length-grouped sampler (shuffle, sort inside windows of 50
+batches, shuffle the batches), which it uses only for its other architecture. On a free GPU, 50 steps of 8 rows:
+whole rows in grouped batches 3.73 rows a second, rows cut to 128 words in shuffled batches 2.73, both 3.98. So the
+rows stay whole (300 words at most: 1.4 % of the training rows lose words, no test row) and all the built rows are read; the cut to
+128 words and the 40,000 rows of the first amendment are withdrawn. The gate's rule never changed.
 """
 
 from __future__ import annotations
@@ -55,15 +59,15 @@ INDEX = HERE.parent / "collect" / "results" / "TTC-002_index.json"
 SEED = 0
 MAX_FEATURES = 40
 HOLD_SHARE = 0.15
-TRAIN_ROWS = 100_000          # rows built (shuffled); the training reads the first FIT_ROWS of them
-FIT_ROWS = 40_000             # about 64 a training table: about 8 hours at the measured 1.34 rows a second
-ROW_WORDS, PART_WORDS = 128, 24   # a row's text for GLiNER: whole "column: value" parts within 128 words, a part 24 at most
+TRAIN_ROWS = 100_000          # rows built (shuffled)
+FIT_ROWS = 100_000            # the training reads them all: about 7.5 hours at the measured 3.73 rows a second
+ROW_WORDS, PART_WORDS = 300, 300  # a row's text for GLiNER: whole "column: value" parts within 300 words (about 512 word tokens)
 PER_TABLE_MIN, PER_TABLE_MAX = 20, 400
 DEV_TABLES, DEV_PER = 100, 10  # validation rows from training tables (other rows), for the loss checks
 READ_CAP = 200_000            # rows read from one table at most
 EVAL_TABLES, EVAL_MIN_ROWS, EVAL_MIN_MINOR = 40, 2000, 0.05
 KS = (50, 200, 1000)
-KS_GLINER = (50, 200)         # the GLiNER arms; k = 1,000 only when asked (`evaluate gliner 1000`): about 15 more hours
+KS_GLINER = KS                # the GLiNER arms; `evaluate gliner 50` runs one k (the gate's), a few hours a run
 K1000_TABLES = 12
 TEST_ROWS = 500
 MAX_LABEL = 40
@@ -83,10 +87,12 @@ GATE = {
     "reported_not_gated": "k = 200 and k = 1,000 (12 tables); cross_zero; base_zero; F1 and accuracy at 0.5 beside the "
                           "majority class's accuracy (the 2026 re-evaluation of tabular language models found near-zero "
                           "lift over the majority on binary tasks)",
-    "amended": "2026-12-04, still before any stage 2 model was trained, for compute only (whole rows trained at 0.6 to "
-               "0.7 rows a second, measured): GLiNER reads a row cut to 128 words (training and test tables alike; the "
-               "baselines read every column), the cross-table training reads 40,000 of the 98,898 built rows, and the "
-               "GLiNER arms run k = 1,000 only on request. The pass rule is unchanged.",
+    "amended": "2026-12-04, still before any stage 2 model was trained, for compute only: batches hold rows of similar "
+               "length (the library's own length-grouped sampler) and training runs on the Apple GPU; a row GLiNER reads "
+               "is at most 300 words (1.4 % of the training rows lose words; no row of a test table does). "
+               " Rows, tables and k are as first pinned. A first amendment the same day (rows cut to 128 words, "
+               "40,000 rows, no k = 1,000) was withdrawn before any training when grouped batches measured faster "
+               "without it. The pass rule is unchanged.",
 }
 ARMS_TREES = ("boosting", "logistic", "random_forest", "tabicl")   # the baselines; tabicl is written by tabicl_arm.py
 
@@ -266,8 +272,32 @@ def device() -> str:
     return "mps"
 
 
+def group_by_length() -> None:
+    """Training batches of rows of similar length: the library's own sampler, which it uses only for its 'boundary' models."""
+    from gliner2.training import trainer as T
+    from gliner2.training.sampler import LengthGroupedSampler
+    from torch.utils.data import DataLoader
+    if getattr(T, "_ttc_grouped", False):
+        return
+    original = T.ExtractorTrainer._create_dataloader
+
+    def grouped(self: Any, dataset: Any, batch_size: int, shuffle: bool = True, is_training: bool = True) -> Any:
+        loader = original(self, dataset, batch_size, shuffle=shuffle, is_training=is_training)
+        if not (is_training and shuffle):
+            return loader                                           # validation keeps its order
+        sampler = LengthGroupedSampler(dataset.lengths, loader.batch_size, seed=self.config.seed,
+                                       window_batches=self.config.length_group_window_batches)
+        return DataLoader(dataset, batch_size=loader.batch_size, sampler=sampler, num_workers=0,
+                          collate_fn=loader.collate_fn, drop_last=loader.drop_last)
+    for name in dir(T):
+        if name.endswith("Trainer"):
+            getattr(T, name)._create_dataloader = grouped
+    T._ttc_grouped = True
+
+
 def fit(start: str, data: Path, out: Path, settings: dict[str, Any], dev: Path | None = None, eval_steps: int = 0) -> Any:
     from gliner2.training import train_gliner2
+    group_by_length()
     kw: dict[str, Any] = ({"eval_data": [str(dev)], "eval_strategy": "steps", "eval_steps": eval_steps} if dev
                           else {"eval_strategy": "no"})
     return train_gliner2(start, [str(data)], output_dir=str(out), num_workers=0, pin_memory=False, report_to_wandb=False,
@@ -361,7 +391,7 @@ def build() -> None:
 
 # ------------------------------------------------------------------ train
 def fit_set() -> None:
-    """What the training reads: the first FIT_ROWS of the shuffled rows and the dev rows, each cut by `cap_text`."""
+    """What the training reads: the built rows and the dev rows, a row within ROW_WORDS words (`cap_text`)."""
     counts = {}
     for src, dst, cap in (("train.jsonl", "train_fit.jsonl", FIT_ROWS), ("dev.jsonl", "dev_fit.jsonl", 10**9)):
         n = cut = words = 0
@@ -371,7 +401,7 @@ def fit_set() -> None:
                     continue
                 r = json.loads(raw)
                 text = cap_text(r["input"])
-                cut += text != r["input"]
+                cut += len(text.split()) < len(r["input"].split())   # rows that lost words
                 words += len(text.split())
                 r["input"] = text
                 g.write(json.dumps(r) + "\n")
@@ -396,7 +426,7 @@ def train() -> None:
     result = fit(S.gliner_base(), RUN / "train_fit.jsonl", out, PRE, dev=RUN / "dev_fit.jsonl",
                  eval_steps=max(1, math.ceil(n / PRE["batch_size"] / 8)))
     (RUN / "cross_run.json").write_text(json.dumps({"settings": PRE, "device": dev, "seconds": round(time.monotonic() - t0, 1),
-                                                     "rows": n, "row_words": ROW_WORDS, "result": result}, indent=1, default=str))
+                                                     "rows": n, "row_words": ROW_WORDS, "batches": "grouped by length", "result": result}, indent=1, default=str))
     merged(force=True)
 
 
