@@ -6,6 +6,8 @@ Start with two newly authored invented families, one retention decision and one 
 
 ## 1. Choose and qualify each local teacher
 
+For additional model families, Mac package sizes and hosted routes eligible for text distillation, use the [expanded Mac and OpenRouter teacher comparison](OPEN_WEIGHT_TEACHERS_MAC_AND_OPENROUTER.md).
+
 Inventory scope is the Round 1 base lock, local Ollama manifests and the oMLX model folders inspected on 3 December. Local layer or shard presence establishes an installation candidate. The first live batch must verify serving, correct identity, tool capabilities, context length and peak memory. Register upstream name and commit, base and conversion provenance, actual package digest, quantization, serving backend, template hash, license copy and hash, terms review date, approved uses and attribution requirements. Approve inference, storing outputs, internal distillation and distributing examples or weights as separate uses. Recheck source-data permissions independently. Record the decision for each use as approved, restricted, pending or denied. Dataset export requires approval for that export's intended use.
 
 | Local asset | Evidence and first assignment |
