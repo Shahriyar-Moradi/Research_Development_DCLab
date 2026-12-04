@@ -95,6 +95,9 @@ GATE = {
                " Rows, tables and k are as first pinned. A first amendment the same day (rows cut to 128 words, "
                "40,000 rows, no k = 1,000) was withdrawn before any training when grouped batches measured faster "
                "without it. The pass rule is unchanged.",
+    "amended_2": "2026-12-04 20:00, after training and before any test label was read, by the owner: the GLiNER arms "
+                 "at k = 1,000 are not run, to free the GPU for stage 2b's experiments. k = 1,000 was reported, not "
+                 "gated, so the pass rule (k = 50) is unchanged; the trees' and TabICL's k = 1,000 arms are kept.",
 }
 ARMS_TREES = ("boosting", "logistic", "random_forest", "tabicl")   # the baselines; tabicl is written by tabicl_arm.py
 
@@ -596,6 +599,7 @@ def evaluate(part: str, ks_asked: tuple[int, ...] = ()) -> None:
     import shutil
     sp = json.loads((RUN / "split.json").read_text())
     tests = json.loads((RUN / "manifest.json").read_text())["test_tables"]
+    worked = 0
     if part == "gliner":
         dev = device()
         base_model = cross_model = None
@@ -607,6 +611,9 @@ def evaluate(part: str, ks_asked: tuple[int, ...] = ()) -> None:
         ks = [k for k in ks if k <= len(pool_y)]
         if part == "gliner":
             ks = [k for k in ks if k in (ks_asked or KS_GLINER)]
+            want = ["base_zero", "cross_zero"] + [f"{a}_{k}" for k in ks for a in ("cross_tuned", "base_tuned")]
+            if all((d / "pred" / f"{a}.json").exists() for a in want):
+                continue
         if part == "trees":
             F = pd.read_parquet(d / "features.parquet")
             Xpool, Xtest = F.iloc[:info["pool"]], F.iloc[info["pool"]:]
@@ -648,9 +655,52 @@ def evaluate(part: str, ks_asked: tuple[int, ...] = ()) -> None:
                 if os.environ.get("TTC_KEEP_TUNED") != "1":
                     shutil.rmtree(out, ignore_errors=True)
         print(f"gliner {n + 1}/{len(tests)} {t}", flush=True)
+        # every new model left memory behind in one process: tuning rose from 20-37 s a table to 900-3,400 s from the
+        # eighth table on, with 27 GB of swap (2026-12-04). TTC_TABLES_PER_PROCESS=N stops after N tables that did work;
+        # run_gliner.sh restarts the command until it prints no PARTIAL, so each process starts with free memory.
+        if part == "gliner":
+            worked += 1
+            if worked >= int(os.environ.get("TTC_TABLES_PER_PROCESS", "0") or 10**9):
+                print("PARTIAL", flush=True)
+                return
 
 
 # ------------------------------------------------------------------ score (reads the test labels once)
+def summarize(per: dict[str, dict[str, float]], accs: dict[str, dict[str, float]]) -> tuple[dict[str, Any], bool]:
+    """The pinned summary and the gate's verdict from per-table AUCs and accuracies (score's numbers, nothing new)."""
+    arms = sorted({a for v in per.values() for a in v})
+    rng = np.random.default_rng(SEED)
+
+    def tables_with(*names: str) -> list[str]:
+        return [t for t in per if all(n in per[t] for n in names)]
+
+    summary: dict[str, Any] = {}
+    for k in KS:
+        names = [a for a in arms if a.endswith(f"_{k}")]
+        ts = tables_with(*names)
+        if not ts:
+            continue
+        means = {a[: -len(f"_{k}")]: float(np.mean([per[t][a] for t in ts])) for a in names}
+        best_base = max(ARMS_TREES, key=lambda a: means.get(a, -1))
+        diffs = {}
+        for other in ((best_base, "base_tuned") if {"cross_tuned", "base_tuned"} <= set(means) else ()):
+            dv = np.array([per[t][f"cross_tuned_{k}"] - per[t][f"{other}_{k}"] for t in ts])
+            boots = [float(dv[rng.integers(0, len(dv), len(dv))].mean()) for _ in range(2000)]
+            diffs[f"cross_tuned_minus_{other}"] = {"mean": float(dv.mean()), "95": [float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))],
+                                                   "tables_better": int((dv > 0).sum()), "tables": len(dv)}
+        acc = {a[: -len(f"_{k}")]: round(float(np.mean([accs[t][a] - accs[t]["majority"] for t in ts])), 4) for a in names}
+        summary[str(k)] = {"tables": len(ts), "mean_auc": {a: round(v, 4) for a, v in sorted(means.items(), key=lambda x: -x[1])},
+                           "mean_accuracy_minus_majority": acc,
+                           "best_baseline": best_base, "differences": diffs}
+    zt = tables_with("base_zero", "cross_zero")
+    summary["zero"] = {"tables": len(zt), "mean_auc": {a: round(float(np.mean([per[t][a] for t in zt])), 4) for a in ("base_zero", "cross_zero")}}
+    s50 = summary.get("50", {})
+    d1 = s50.get("differences", {}).get(f"cross_tuned_minus_{s50.get('best_baseline')}", {})
+    d2 = s50.get("differences", {}).get("cross_tuned_minus_base_tuned", {})
+    passed = bool(d1 and d1["mean"] > 0 and d1["95"][0] > 0 and d2 and d2["mean"] > 0)
+    return summary, passed
+
+
 def score() -> None:
     from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
     out = RESULTS / "TTC-005_stage2.json"
@@ -670,36 +720,7 @@ def score() -> None:
             per[t][f.stem] = float(roc_auc_score(y, p))
             f1s[t][f.stem] = float(f1_score(y, (p >= 0.5).astype(int)))
             accs[t][f.stem] = float(accuracy_score(y, (p >= 0.5).astype(int)))
-    arms = sorted({a for v in per.values() for a in v})
-    rng = np.random.default_rng(SEED)
-
-    def tables_with(*names: str) -> list[str]:
-        return [t for t in per if all(n in per[t] for n in names)]
-
-    summary: dict[str, Any] = {}
-    for k in KS:
-        names = [a for a in arms if a.endswith(f"_{k}")]
-        ts = tables_with(*names)
-        if not ts:
-            continue
-        means = {a[: -len(f"_{k}") - 1]: float(np.mean([per[t][a] for t in ts])) for a in names}
-        best_base = max(ARMS_TREES, key=lambda a: means.get(a, -1))
-        diffs = {}
-        for other in ((best_base, "base_tuned") if {"cross_tuned", "base_tuned"} <= set(means) else ()):
-            dv = np.array([per[t][f"cross_tuned_{k}"] - per[t][f"{other}_{k}"] for t in ts])
-            boots = [float(dv[rng.integers(0, len(dv), len(dv))].mean()) for _ in range(2000)]
-            diffs[f"cross_tuned_minus_{other}"] = {"mean": float(dv.mean()), "95": [float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))],
-                                                   "tables_better": int((dv > 0).sum()), "tables": len(dv)}
-        acc = {a[: -len(f"_{k}") - 1]: round(float(np.mean([accs[t][a] - accs[t]["majority"] for t in ts])), 4) for a in names}
-        summary[str(k)] = {"tables": len(ts), "mean_auc": {a: round(v, 4) for a, v in sorted(means.items(), key=lambda x: -x[1])},
-                           "mean_accuracy_minus_majority": acc,
-                           "best_baseline": best_base, "differences": diffs}
-    zt = tables_with("base_zero", "cross_zero")
-    summary["zero"] = {"tables": len(zt), "mean_auc": {a: round(float(np.mean([per[t][a] for t in zt])), 4) for a in ("base_zero", "cross_zero")}}
-    s50 = summary.get("50", {})
-    d1 = s50.get("differences", {}).get(f"cross_tuned_minus_{s50.get('best_baseline')}", {})
-    d2 = s50.get("differences", {}).get("cross_tuned_minus_base_tuned", {})
-    passed = bool(d1 and d1["mean"] > 0 and d1["95"][0] > 0 and d2 and d2["mean"] > 0)
+    summary, passed = summarize(per, accs)
     doc = {"id": "TTC-005", "title": "Stage 2: one GLiNER across many tables, tested on unseen tables", "scored": now(), "gate": GATE,
            "gate_passed": passed, "split": {"tables": sp["tables"], "groups": sp["groups"], "train": len(sp["train"]),
                                             "unseen": len(sp["unseen"]), "test_tables": len(tests)},
@@ -713,11 +734,32 @@ def score() -> None:
     print("gate passed:", passed)
 
 
+
+def rescore() -> None:
+    """The corrected summary of TTC-005 (2026-12-04 20:10): score's first summary cut one letter too many from each arm's
+    name ('tabicl_50' -> 'tabic'), so the best baseline was read as boosting and the gate's differences were left empty.
+    This recomputes the summary from the per-table AUCs and accuracies score saved; no test label is read again, and the
+    first file stays as written."""
+    src = RESULTS / "TTC-005_stage2.json"
+    out = RESULTS / "TTC-005_stage2_corrected.json"
+    doc = json.loads(src.read_text())
+    per = doc["per_table_auc"]
+    accs = doc["per_table_accuracy_at_0.5"]
+    summary, passed = summarize(per, accs)
+    fixed = {"id": "TTC-005", "corrects": src.name, "made": now(), "why":
+             "score's summary cut one letter too many from each arm's name, so the best baseline and the gate's differences "
+             "were wrong or empty; recomputed from the saved per-table AUCs, no test label read again", "gate": doc["gate"],
+             "gate_passed": passed, "first_file_gate_passed": doc["gate_passed"], "summary": summary}
+    out.write_text(json.dumps(fixed, indent=1) + "\n")
+    print(json.dumps(summary, indent=1))
+    print("gate passed:", passed)
+
+
 if __name__ == "__main__":
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
     os.environ.setdefault("HF_HOME", str(S.BUNDLE / "hf"))
     os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")       # an operation the Apple GPU lacks runs on the CPU
     cmd = sys.argv[1]
     {"split": split, "build": build, "fit_set": fit_set, "smoke": smoke, "train": train, "check": check,
-     "evaluate": lambda: evaluate(sys.argv[2], tuple(int(k) for k in sys.argv[3:])), "score": score,
+     "evaluate": lambda: evaluate(sys.argv[2], tuple(int(k) for k in sys.argv[3:])), "score": score, "rescore": rescore,
      "merged": lambda: print(merged())}[cmd]()

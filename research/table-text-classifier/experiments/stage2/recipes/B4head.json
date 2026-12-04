@@ -1,0 +1,11 @@
+{
+ "id": "B4head",
+ "start": "cross",
+ "what": "LoRA while tuning only on classifier and span_rep",
+ "tune": {
+  "lora_target_modules": [
+   "classifier",
+   "span_rep"
+  ]
+ }
+}

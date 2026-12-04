@@ -13,73 +13,190 @@
   "run train, a collapse check, every arm and score in one chain"
  ],
  "decisions": [
-  {"decision": "keep rows whole and sort batches by length instead of cutting rows to 128 words", "why": "the cut cost GLiNER columns on the five wide test tables while the baselines kept them, and sorted batches of whole rows measured faster than shuffled batches of cut rows"},
-  {"decision": "never drop tables to save time", "why": "variety across tables is what stage 2 tests, and 5 of the 31 test tables are wide"},
-  {"decision": "add a collapse check between training and evaluation, fixed before the run", "why": "stage 1's first training collapsed and its best-copy saving hid it"},
-  {"decision": "do not add other open decision models to this run", "why": "none is downloaded and each download needs the owner's OK; a later comparison must use other rows of the test tables, since score reads these test rows once"}
+  {
+   "decision": "keep rows whole and sort batches by length instead of cutting rows to 128 words",
+   "why": "the cut cost GLiNER columns on the five wide test tables while the baselines kept them, and sorted batches of whole rows measured faster than shuffled batches of cut rows"
+  },
+  {
+   "decision": "never drop tables to save time",
+   "why": "variety across tables is what stage 2 tests, and 5 of the 31 test tables are wide"
+  },
+  {
+   "decision": "add a collapse check between training and evaluation, fixed before the run",
+   "why": "stage 1's first training collapsed and its best-copy saving hid it"
+  },
+  {
+   "decision": "do not add other open decision models to this run",
+   "why": "none is downloaded and each download needs the owner's OK; a later comparison must use other rows of the test tables, since score reads these test rows once"
+  },
+  {
+   "decision": "skip the GLiNER arms at k = 1,000 and score after k = 200",
+   "why": "the owner, to free the GPU for stage 2b; k = 1,000 was reported, not gated, and the change was recorded in the gate before any test label was read"
+  }
  ],
- "change": "research/table-text-classifier/experiments/stage2/stage2.py (device, group_by_length, cap_text, fit_set, fit, load, smoke, check, evaluate by k), stage2/run_all.sh, research/table-text-classifier/README.md",
+ "change": "research/table-text-classifier/experiments/stage2/stage2.py (device, group_by_length, cap_text, fit_set, fit, load, smoke, check, evaluate by k), stage2/run_all.sh, research/table-text-classifier/README.md; stage2/exp.py (audit, rules, build-extra, tune, compare), EXPERIMENTS.md, recipes/, run_finish.sh, run_exp.sh, benchmark.py, pool_check.py, label_meanings.json; stage2.py summarize and rescore; reports/training/build_report_05.py and build_report_06.py",
  "findings": [
-  {"verdict": "confirmed", "id": "S1", "source": "measurement", "severity": "behaviour",
+  {
+   "verdict": "confirmed",
+   "id": "S1",
+   "source": "measurement",
+   "severity": "behaviour",
    "defect": "The written training time was wrong by about five times",
    "scenario": "the plan said 100,000 rows in one night at 3.5 rows a second; 30 real steps ran at 0.61 rows a second on the CPU",
    "cause": "the estimate used stage 1's speed on one table of short equal rows; across 622 tables a shuffled batch is padded to its longest row and 7.4 % of rows are longer than 128 words",
    "fix": "length-sorted batches on the Apple GPU: 3.73 rows a second on whole rows",
    "test": "the real run's progress bar showed 3.8 rows a second and 12,362 steps in about 6.3 hours",
-   "impact": "the owner would have waited days for a run planned as one night"},
-  {"verdict": "confirmed", "id": "S2", "source": "self", "severity": "latent",
+   "impact": "the owner would have waited days for a run planned as one night"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "S2",
+   "source": "self",
+   "severity": "latent",
    "defect": "GLiNER2's trainer never used the Apple GPU",
    "scenario": "every stage 1 training ran on the CPU while an earlier note said the GPU gave no speed-up",
    "cause": "the trainer's device setup has branches for CUDA and the CPU only",
    "fix": "stage2.device() replaces the setup with one that uses the Apple GPU in full precision",
    "test": "the smoke run reports the GPU, and GPU and CPU probabilities on 32 pool rows are equal",
-   "impact": "half or more of the possible training speed was unused"},
-  {"verdict": "confirmed", "id": "S3", "source": "self", "severity": "gap",
+   "impact": "half or more of the possible training speed was unused"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "S3",
+   "source": "self",
+   "severity": "gap",
    "defect": "The train and evaluate code of stage 2 had never run before the long training was planned",
    "scenario": "saving and reloading the merged model and training a second LoRA on top of it were untested",
    "cause": "only split and build had run when the owner asked to stop before training",
    "fix": "a smoke command runs every step on 48 training rows and 32 labelled pool rows in its own folder",
    "test": "stage2.py smoke exits 0 in shuffled and in length-sorted batches",
-   "impact": "a failure after hours of training would have cost the night"},
-  {"verdict": "confirmed", "id": "S4", "source": "self", "severity": "flaky",
+   "impact": "a failure after hours of training would have cost the night"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "S4",
+   "source": "self",
+   "severity": "flaky",
    "defect": "The first speed tests ran while another session trained two GLiNER models on the same Mac",
    "scenario": "the GPU speed of cut rows read 1.34 rows a second then, and 2.73 on a free GPU",
    "cause": "the check before the tests looked only for this track's own processes",
    "fix": "the decisive comparison was rerun on a free GPU, and the README marks the earlier numbers as taken beside other work",
    "test": "the three free-GPU runs used the same 400 rows and the same settings",
-   "impact": "the first amendment (cut rows, 40,000 rows) was built on low numbers and was withdrawn"},
-  {"verdict": "confirmed", "id": "S5", "source": "test", "severity": "behaviour",
+   "impact": "the first amendment (cut rows, 40,000 rows) was built on low numbers and was withdrawn"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "S5",
+   "source": "test",
+   "severity": "behaviour",
    "defect": "The first stage 2 training ran out of GPU memory at step 79",
    "scenario": "length-sorted batches put the longest rows together; rows of a numeric physics table reached 2,260 encoder tokens though they were under 300 words, and the GPU stopped at 86 GB",
    "cause": "rows were capped in words only, and numbers split into many tokens; attention memory grows with the square of the length",
    "fix": "cap_text also caps each row at 512 encoder tokens, keeping whole column parts; 13 more training rows were cut and no test row",
    "test": "the 16 longest rows trained two steps at 33 GB, and the restarted run passed step 79 and finished",
-   "impact": "the night's run would have died again at the first batch of long rows"},
-  {"verdict": "confirmed", "id": "S6", "source": "test", "severity": "behaviour",
+   "impact": "the night's run would have died again at the first batch of long rows"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "S6",
+   "source": "test",
+   "severity": "behaviour",
    "defect": "The tree baselines failed on the first test table with a text column of 526 values",
    "scenario": "evaluate trees stopped after 11 seconds: HistGradientBoosting takes at most 255 categories in a column",
    "cause": "the baselines' code had only run on the smoke test's tables, which had no such column",
    "fix": "for boosting only, a text column keeps its 254 most common values in the k labelled rows and the rest become other",
    "test": "evaluate trees reran over all 31 tables and wrote 74 prediction files for each baseline",
-   "impact": "the chain stopped before any GLiNER evaluation; no test label had been read"},
-  {"verdict": "confirmed", "id": "S7", "source": "measurement", "severity": "gap",
+   "impact": "the chain stopped before any GLiNER evaluation; no test label had been read"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "S7",
+   "source": "measurement",
+   "severity": "gap",
    "defect": "The validation loss suggested the cross model learned only each table's base rate, which was wrong",
    "scenario": "best validation loss 9.52 against 9.64 for a guesser that knows each task's label share",
    "cause": "GLiNER2 sums binary cross-entropy over rows and labels, so overconfident probabilities and rows with many labels dominate the loss while ranking is not measured",
    "fix": "diagnose_dev.py measures AUC inside each table on validation rows only, beside the base model and the spread of predictions",
    "test": "base 0.494, cross 0.708 on 1,191 pairs from 74 tables; 17 tables near constant",
-   "impact": "the run would have been stopped and retrained on a wrong reading"}
+   "impact": "the run would have been stopped and retrained on a wrong reading"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "S8",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "The GLiNER evaluation slowed about a hundred times after its seventh test table",
+   "scenario": "evaluate gliner 50 ran all 31 tables in one process; tuning took 20-37 s an arm on the first 7 tables, then 900-3,400 s, with 27 GB of swap; after 4.6 hours 11 of 31 tables were done",
+   "cause": "every table loads and trains two new models in the same process on the Apple GPU, and their memory was not given back",
+   "fix": "TTC_TABLES_PER_PROCESS stops evaluate after N tables with work and prints PARTIAL; run_gliner.sh restarts it one table a process and resumes from the saved prediction files",
+   "test": "after the restart swap fell from 27 GB to 3 GB and the next table tuned at the early speed",
+   "impact": "k = 200 and k = 1,000 would have taken days; no test label was read"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "S9",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "A test table's sister table was in training",
+   "scenario": "the data audit found openml/735 (cpu_small, training) sharing 0.57 of its kept columns with the test table openml/761 (cpu_act); both are Comp-Activ machine measures",
+   "cause": "the split merged tables at 60 % column-name overlap counting the target column, which lowered the overlap of two tables from one source",
+   "fix": "the fixed test was not changed; results are reported with and without CPU activity; group on predictive columns and on the source family next time",
+   "test": "exp.py audit writes max_col_overlap_unseen for every training table",
+   "impact": "the order of the models is the same without the three flagged tables"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "S10",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "The single score's summary named the wrong best baseline and left the gate's differences empty",
+   "scenario": "stage2.py score at 20:02 wrote best_baseline boosting and differences {} at k = 50 and 200",
+   "cause": "a[: -len(f'_{k}') - 1] cut one letter too many from each arm's name ('tabicl_50' -> 'tabic'), so no baseline matched and the cross_tuned/base_tuned test never ran",
+   "fix": "the slice fixed in a shared summarize(); stage2.py rescore rebuilt the summary from the saved per-table AUCs into TTC-005_stage2_corrected.json without reading a label again; the first file kept",
+   "test": "rescore prints tabicl as the best baseline and both differences with their bootstrap ranges",
+   "impact": "the verdict (gate failed) was right by chance; a passing run would have been reported as failed"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "S11",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "21 % of the training rows came from tables that teach little, 27 % from tables unlike any test",
+   "scenario": "exp.py audit on the 622 training tables after the run",
+   "cause": "the build kept every usable table: 2 one-class, 51 where boosting scores AUC under 0.55, 78 where one column gives AUC 0.95 or more; 168 tables with 3 or more classes while every test is yes/no",
+   "fix": "stage 2b's data experiments C1, C2 and C10 test dropping them",
+   "test": "exp/data_audit.csv and data_audit_summary.json",
+   "impact": "one likely reason the model transfers little before tuning (0.537)"
+  }
  ],
  "measurements": [
-  {"name": "Training speed of the GLiNER2.5-Decide LoRA on stage 2 rows, batch 8, free Apple GPU, 50 steps",
+  {
+   "name": "Training speed of the GLiNER2.5-Decide LoRA on stage 2 rows, batch 8, free Apple GPU, 50 steps",
    "gate": "no gate: a measurement to choose how to fit the run into a night",
    "fixed_before_run": true,
    "result": "cut rows in shuffled batches 2.73 rows a second; whole rows in sorted batches 3.73; cut rows in sorted batches 3.98",
    "verdict": "not scored",
    "cost_eur": 0.0,
-   "limits": ["50 steps including warm-up", "too short to show that sorted batches learn as well as shuffled ones"]}
+   "limits": [
+    "50 steps including warm-up",
+    "too short to show that sorted batches learn as well as shuffled ones"
+   ]
+  },
+  {
+   "name": "TTC-005 single score on 500 test rows of 31 unseen tables (TTC_GATE_v2, k = 50)",
+   "gate": "cross_tuned minus the best baseline above 0 with the bootstrap 2.5th percentile above 0, and cross_tuned minus base_tuned above 0",
+   "fixed_before_run": true,
+   "result": "TabICL 0.774, random forest 0.766, logistic 0.758, boosting 0.704, cross tuned 0.695, base tuned 0.634; cross tuned minus TabICL -0.078 (95 % -0.135 to -0.027, better on 11/31); minus base tuned +0.061 (95 % +0.004 to +0.118, 22/31); k = 200: -0.066 against TabICL",
+   "verdict": "fail",
+   "cost_eur": 0.0,
+   "limits": [
+    "31 tables; two leak the label and one has a sister table in training (the same order without them)",
+    "the GLiNER arms with the most labelled rows were not run (amended before any test label was read)",
+    "one training seed"
+   ]
+  }
  ],
- "outcome": "Stage 2 trained on the Apple GPU on all 98,892 rows in length-sorted batches after a memory crash and a 512-token cap; the collapse check passed; within-table validation AUC rose from 0.494 (base) to 0.708 (cross) with 17 of 74 tables near constant; the baselines were fixed and run, and the GLiNER evaluations and the single scoring were chained; the pass rule never changed.",
+ "outcome": "Stage 2 trained on the Apple GPU on all 98,892 rows in length-sorted batches after a memory crash and a 512-token cap; the collapse check passed; within-table validation AUC rose from 0.494 (base) to 0.708 (cross) with 17 of 74 tables near constant; the baselines were fixed and run, and the GLiNER evaluations and the single scoring were chained; the pass rule never changed. Scored once on 2026-12-04: the gate failed (cross tuned 0.695 vs TabICL 0.774 at 50 rows), while the cross-table training beat the same tuning without it (+0.061). The pool preview matched the test within 0.005. Stage 2b (EXPERIMENTS.md) follows: the A1 cut-off lifted F1 0.26 -> 0.48 on pool rows; phase B runs on 55 selection tables.",
  "lessons": [
   "cap rows in model tokens, not only words, and test the worst batch before a long run",
   "run every arm, baselines included, on a few real tables before the long run",
@@ -87,11 +204,17 @@
   "time a few real steps on the real rows before promising a run's length",
   "padding, not model size, can set the speed when row lengths vary across tables",
   "check every process on the machine, not only your own, before a speed test",
-  "look in the library for a switch before writing new code: the length-grouped sampler already existed"
+  "look in the library for a switch before writing new code: the length-grouped sampler already existed",
+  "run each model of a long evaluation loop in its own process on the Apple GPU, and watch the time per item",
+  "run the scoring code end to end on made-up predictions and check every field before the single real score",
+  "audit the training data (classes, shortcut columns, learnability, overlap with the tests) before training"
  ],
  "risks": [
   "sorted batches are less mixed than shuffled ones; the validation loss during the run is the check",
   "the chance of passing the gate was put at 20 to 30 % before the run"
  ],
- "commits": ["504dc99c", "41304da9"]
+ "commits": [
+  "504dc99c",
+  "41304da9"
+ ]
 }

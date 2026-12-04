@@ -1,0 +1,8 @@
+{
+ "id": "B3b4",
+ "start": "cross",
+ "what": "tuning batch 8 -> 4 (twice the steps)",
+ "tune": {
+  "batch_size": 4
+ }
+}

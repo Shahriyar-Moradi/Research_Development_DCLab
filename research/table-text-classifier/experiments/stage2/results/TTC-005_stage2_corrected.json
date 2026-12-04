@@ -1,0 +1,126 @@
+{
+ "id": "TTC-005",
+ "corrects": "TTC-005_stage2.json",
+ "made": "2026-12-04T16:03:30Z",
+ "why": "score's summary cut one letter too many from each arm's name, so the best baseline and the gate's differences were wrong or empty; recomputed from the saved per-table AUCs, no test label read again",
+ "gate": {
+  "name": "TTC_GATE_v2",
+  "pinned": "2026-12-04, before any stage 2 model was trained (TabICL added to the baselines the same day, also before training: published work says a tabular foundation model is the method to beat at few rows)",
+  "primary": "k = 50 labelled rows of each unseen test table",
+  "pass_if": [
+   "mean ROC-AUC over the test tables of cross_tuned minus the best of boosting, logistic, random forest and TabICL (the baseline with the highest mean at k = 50) above 0, with the 2.5th percentile of a bootstrap over tables (2,000 draws) above 0",
+   "mean ROC-AUC of cross_tuned minus base_tuned above 0 (the cross-table training is what helps)"
+  ],
+  "reported_not_gated": "k = 200 and k = 1,000 (12 tables); cross_zero; base_zero; F1 and accuracy at 0.5 beside the majority class's accuracy (the 2026 re-evaluation of tabular language models found near-zero lift over the majority on binary tasks)",
+  "amended": "2026-12-04, still before any stage 2 model was trained, for compute only: batches hold rows of similar length (the library's own length-grouped sampler) and training runs on the Apple GPU; a row GLiNER reads is at most 300 words (1.4 % of the training rows lose words; no row of a test table does).  Rows, tables and k are as first pinned. A first amendment the same day (rows cut to 128 words, 40,000 rows, no k = 1,000) was withdrawn before any training when grouped batches measured faster without it. The pass rule is unchanged.",
+  "amended_2": "2026-12-04 20:00, after training and before any test label was read, by the owner: the GLiNER arms at k = 1,000 are not run, to free the GPU for stage 2b's experiments. k = 1,000 was reported, not gated, so the pass rule (k = 50) is unchanged; the trees' and TabICL's k = 1,000 arms are kept."
+ },
+ "gate_passed": false,
+ "first_file_gate_passed": false,
+ "summary": {
+  "50": {
+   "tables": 31,
+   "mean_auc": {
+    "tabicl": 0.7738,
+    "random_forest": 0.7663,
+    "logistic": 0.7577,
+    "boosting": 0.7035,
+    "cross_tuned": 0.6954,
+    "base_tuned": 0.6344
+   },
+   "mean_accuracy_minus_majority": {
+    "base_tuned": 0.0165,
+    "boosting": 0.0835,
+    "cross_tuned": 0.0537,
+    "logistic": 0.1089,
+    "random_forest": 0.1056,
+    "tabicl": 0.1081
+   },
+   "best_baseline": "tabicl",
+   "differences": {
+    "cross_tuned_minus_tabicl": {
+     "mean": -0.07841290322580645,
+     "95": [
+      -0.13509475806451615,
+      -0.0271378225806452
+     ],
+     "tables_better": 11,
+     "tables": 31
+    },
+    "cross_tuned_minus_base_tuned": {
+     "mean": 0.06090967741935484,
+     "95": [
+      0.0042241935483870825,
+      0.11794919354838708
+     ],
+     "tables_better": 22,
+     "tables": 31
+    }
+   }
+  },
+  "200": {
+   "tables": 31,
+   "mean_auc": {
+    "tabicl": 0.8343,
+    "random_forest": 0.8161,
+    "logistic": 0.8004,
+    "boosting": 0.7945,
+    "cross_tuned": 0.7687,
+    "base_tuned": 0.7284
+   },
+   "mean_accuracy_minus_majority": {
+    "base_tuned": 0.0689,
+    "boosting": 0.138,
+    "cross_tuned": 0.099,
+    "logistic": 0.1436,
+    "random_forest": 0.1379,
+    "tabicl": 0.1322
+   },
+   "best_baseline": "tabicl",
+   "differences": {
+    "cross_tuned_minus_tabicl": {
+     "mean": -0.06559354838709677,
+     "95": [
+      -0.09682064516129033,
+      -0.03586580645161292
+     ],
+     "tables_better": 4,
+     "tables": 31
+    },
+    "cross_tuned_minus_base_tuned": {
+     "mean": 0.04035483870967743,
+     "95": [
+      0.004334354838709662,
+      0.07947516129032235
+     ],
+     "tables_better": 21,
+     "tables": 31
+    }
+   }
+  },
+  "1000": {
+   "tables": 12,
+   "mean_auc": {
+    "tabicl": 0.8874,
+    "random_forest": 0.866,
+    "boosting": 0.8607,
+    "logistic": 0.8284
+   },
+   "mean_accuracy_minus_majority": {
+    "boosting": 0.1903,
+    "logistic": 0.1635,
+    "random_forest": 0.1903,
+    "tabicl": 0.2117
+   },
+   "best_baseline": "tabicl",
+   "differences": {}
+  },
+  "zero": {
+   "tables": 31,
+   "mean_auc": {
+    "base_zero": 0.5313,
+    "cross_zero": 0.5369
+   }
+  }
+ }
+}

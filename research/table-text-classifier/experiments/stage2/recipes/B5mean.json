@@ -1,0 +1,7 @@
+{
+ "id": "B5mean",
+ "start": "cross",
+ "what": "plain-words task name where label_meanings.json has one",
+ "tune": {},
+ "task": "meaning"
+}

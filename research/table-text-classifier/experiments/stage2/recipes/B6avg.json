@@ -1,0 +1,11 @@
+{
+ "id": "B6avg",
+ "start": "cross",
+ "what": "average of 3 tuning seeds",
+ "tune": {},
+ "seeds": [
+  42,
+  43,
+  44
+ ]
+}

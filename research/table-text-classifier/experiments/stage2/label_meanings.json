@@ -1,0 +1,30 @@
+{
+ "_about": "What each stage 2 test table's label means, written 2026-12-04 from the dataset's name, its columns and its public documentation, before any arm was scored with it; never from pool or test results. 'task' is a plain task name; 'labels' gives each label word's meaning. Tables whose label meaning is not known (OpenML tables binarized to N/P, synthetic tables) are left out on purpose rather than guessed.",
+ "unknown": ["openml/819", "openml/44448", "openml/1222", "openml/761", "openml/976", "openml/923", "openml/728"],
+ "tables": {
+  "openml/46951": {"task": "pumpkin seed variety", "labels": {"CERCEVELIK": "Cercevelik pumpkin seed variety", "URGUP_SIVRISI": "Urgup Sivrisi pumpkin seed variety, a longer and more pointed seed"}},
+  "openml/42493": {"task": "flight delayed", "labels": {"yes": "the flight was delayed", "no": "the flight was on time"}},
+  "kaggle/arunbhuta/credit-analysis-probability-of-default": {"task": "loan default", "labels": {"yes": "the borrower defaulted on the loan", "no": "the borrower repaid the loan"}},
+  "kaggle/sonalshinde123/customer-churn-prediction-dataset": {"task": "customer churn", "labels": {"yes": "the customer left the service", "no": "the customer stayed"}},
+  "openml/46929": {"task": "serious delinquency within two years", "labels": {"yes": "the borrower was 90 or more days past due within the next two years", "no": "the borrower was never 90 days past due"}},
+  "openml/46932": {"task": "credit risk performance", "labels": {"Bad": "the applicant was 90 or more days past due at least once in two years", "Good": "the applicant paid without being 90 days overdue"}},
+  "kaggle/shriyashjagtap/stroke-diagnosis-and-health-metrics-data": {"task": "stroke", "labels": {"yes": "the person had a stroke", "no": "the person did not have a stroke"}},
+  "kaggle/lalit7881/loan-risk-analysis-dataset": {"task": "loan default", "labels": {"yes": "the loan defaulted", "no": "the loan did not default"}},
+  "kaggle/larsen0966/sba-loans-case-data-set": {"task": "loan default", "labels": {"yes": "the small business loan defaulted and was charged off", "no": "the loan was paid in full"}},
+  "openml/44417": {"task": "Higgs boson signal", "labels": {"yes": "a collision event that produced a Higgs boson (signal)", "no": "a background event"}},
+  "kaggle/prakharrathi25/insurance-company-dataset": {"task": "premium renewal paid", "labels": {"yes": "the customer paid the renewal premium", "no": "the customer did not pay the renewal premium"}},
+  "kaggle/isandeep06/customer-churn-prediction-dataset-1m": {"task": "customer churn", "labels": {"yes": "the customer left the service", "no": "the customer stayed"}},
+  "openml/46430": {"task": "vehicle loan default", "labels": {"yes": "the borrower defaulted on the first instalment of the vehicle loan", "no": "the borrower paid"}},
+  "openml/143": {"task": "party of the member of Congress", "labels": {"democrat": "a Democrat", "republican": "a Republican"}},
+  "openml/46517": {"task": "home equity loan default", "labels": {"yes": "the applicant defaulted or was seriously delinquent", "no": "the applicant repaid"}},
+  "kaggle/kaggle/sf-salaries": {"task": "employment status", "labels": {"FT": "a full-time employee", "PT": "a part-time employee"}},
+  "openml/43439": {"task": "missed medical appointment", "labels": {"yes": "the patient did not come to the appointment", "no": "the patient came"}},
+  "kaggle/jackdaoud/marketing-data": {"task": "response to the last campaign", "labels": {"yes": "the customer accepted the offer in the last campaign", "no": "the customer did not accept it"}},
+  "kaggle/mmhlamisa/member-conversion-data-raw-professional": {"task": "trial converted to paid membership", "labels": {"yes": "the trial member became a paying member", "no": "the trial member did not convert"}},
+  "kaggle/aliiihussain/titanic-survival-prediction-dataset": {"task": "Titanic survival", "labels": {"yes": "the passenger survived", "no": "the passenger died"}},
+  "openml/46956": {"task": "high-energy seismic bump next shift", "labels": {"yes": "a hazardous high-energy seismic bump occurred in the next shift", "no": "no hazardous bump occurred"}},
+  "kaggle/mehmetsabrikunt/internet-service-churn": {"task": "internet customer churn", "labels": {"yes": "the customer left the internet provider", "no": "the customer stayed"}},
+  "openml/46298": {"task": "electrical grid stability", "labels": {"stable": "the simulated power grid is stable", "unstable": "the simulated power grid is unstable"}},
+  "kaggle/adrianvinueza/gym-customers-features-and-churn": {"task": "gym membership churn", "labels": {"yes": "the member left the gym", "no": "the member stayed"}}
+ }
+}

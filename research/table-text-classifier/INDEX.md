@@ -4,7 +4,7 @@
 
 **Idea.** Can a small text model (GLiNER2.5-Decide, about 0.5 B parameters; LoRA trains 1.6 % of them), fed each table row written as a short text and fine-tuned with LoRA, classify rows (churn, late delivery, a yes to an offer) as well as gradient boosting? And does a Qwen model behind it, asked only on the rows GLiNER is unsure of, close the gap?
 
-**Status.** active (stage 1) · **Read first:** [README.md](README.md)
+**Status.** active (stage 2 scored, gate failed; stage 2b experiments running) · **Read first:** [README.md](README.md)
 
 ## Champion
 
@@ -17,7 +17,7 @@ No champion yet. The first measured result recorded in this track becomes the ba
 | [.gitkeep](experiments/.gitkeep) | 0 | 0 | 0 | [.gitkeep](experiments/.gitkeep) |
 | [collect](experiments/collect) | 2 | 0 | 2 | [collect](experiments/collect) |
 | [stage1](experiments/stage1) | 3 | 0 | 3 | [stage1](experiments/stage1) |
-| [stage2](experiments/stage2) | 0 | 0 | 2 | [stage2](experiments/stage2) |
+| [stage2](experiments/stage2) | 0 | 0 | 3 | [stage2](experiments/stage2) |
 
 ## Notebooks
 

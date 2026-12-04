@@ -1,0 +1,8 @@
+{
+ "id": "B0s44",
+ "start": "cross",
+ "what": "baseline, seed 44 (noise)",
+ "tune": {
+  "seed": 44
+ }
+}

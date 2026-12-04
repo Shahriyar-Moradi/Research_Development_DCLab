@@ -1,6 +1,6 @@
 # Tables as text: GLiNER as a classifier
 
-**Status:** active (stage 1)
+**Status:** active (stage 2 scored, gate failed; stage 2b experiments running)
 **Owner:** the owner · **Started:** 2026-12-03
 
 ## Research question
@@ -78,7 +78,7 @@ well but never passed 0.5. The gate is unchanged.
 | TTC-003 | The owner's two real tables (Telco, HyperAck), 80 / 10 / 10, GLiNER on every training row | done, gate passed (2 of 2) | `experiments/stage1/results/TTC-003_real80.json` |
 | TTC-002 | Stage 2 data: classification tables from OpenML, Hugging Face, Kaggle | collected (40 GB cap) | `experiments/collect/results/TTC-002_catalog.json` |
 | TTC-004 | Prediction speed and validation AUC: LightGBM, XGBoost, HistGB, logistic, random forest, GLiNER on Telco and HyperAck | done | `experiments/stage1/results/TTC-004_speed.json` |
-| TTC-005 | Stage 2: one GLiNER across 628 tables, tested on 31 unseen tables at 50 / 200 / 1,000 rows | trained 2026-12-04 03:00–10:04 on the Apple GPU; validation within-table AUC 0.71 (base 0.49), near constant on 17 of 74 tables; test scoring running (see `reports/training/TRAINING_LEDGER.md`, T9) | `experiments/stage2/results/TTC-005_stage2.json` |
+| TTC-005 | Stage 2: one GLiNER across 628 tables, tested on 31 unseen tables at 50 / 200 / 1,000 rows | **gate failed** (scored once 2026-12-04): at 50 rows ours 0.695 vs TabICL 0.774 (−0.078, 95 % −0.135 to −0.027); the 622-table training helps (+0.061 over base tuned); report 6, ledger T9 | `experiments/stage2/results/TTC-005_stage2.json`, `TTC-005_stage2_corrected.json` (the summary fixed, L24) |
 
 ## Stage 2 (TTC-005): design and gate, pinned 2026-12-04 before any stage 2 model was trained
 

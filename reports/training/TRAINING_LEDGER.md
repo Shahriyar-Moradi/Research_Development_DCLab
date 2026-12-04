@@ -19,7 +19,7 @@ The detailed reports are beside this file (`2026-12-03_round1_report_0N.html`). 
 | T6 | 2026-12-03 | Option scoring (untrained base, for comparison) | Qwen3-4B-Instruct-2507 | done | 63.1 % on 1,241 dev rows; calibration ECE 0.335 → 0.095 with temperature |
 | T7 | 2026-12-03 | GLiNER table classifier, stage 1 (per table) | GLiNER2.5-Decide | done | gate passed (3 of 4 tables, 2 of 2 real); Telco 0.847, HyperAck 0.914 AUC; about logistic's level, not above boosting |
 | T8 | 2026-12-04 | GLiNER time-feature ablation (other session) | GLiNER2.5-Decide | done | fine-tuning helps without time features; with time features both tuned adapters collapsed to 0.5 |
-| T9 | 2026-12-04 | GLiNER table classifier, stage 2 (cross-table) | GLiNER2.5-Decide | trained; **test scoring running** | trained 03:00–10:04 on the GPU; within-table validation AUC 0.71 vs base 0.49, but near-constant on 17 of 74 tables; test result tonight |
+| T9 | 2026-12-04 | GLiNER table classifier, stage 2 (cross-table) | GLiNER2.5-Decide | done; **gate failed** | 31 unseen tables, 50 rows: ours 0.695 vs TabICL 0.774 (−0.078, 95 % −0.135 to −0.027); the 622-table training helps (+0.061 over base tuned); stage 2b experiments running |
 
 ## Lessons learned (read before any new training)
 
@@ -45,6 +45,10 @@ Each lesson names the training it came from. Add new ones at the end of their gr
   of workflow rows did not fit 2,048 tokens.
 - **L8 (T9).** Activity Monitor counts GPU memory in the Python process on Apple silicon. 63 GB there with 1 GB of
   process memory is the MPS cache, not a leak. Watch swap and memory pressure instead.
+- **L19 (T9).** A loop that loads and trains many models in one process leaks memory on the Apple GPU. Stage 2's
+  evaluation tuned 7 tables in 20–37 s each, then 900–3,400 s each with 27 GB of swap. Run each model (or table) in
+  its own process, write its result to disk, and resume from the saved files. Watch the per-item time, not only
+  "still running".
 
 **Settings**
 
@@ -61,6 +65,23 @@ Each lesson names the training it came from. Add new ones at the end of their gr
   each table, beside a base-rate guesser, never by the loss alone.
 - **L13 (T9).** Report how many tables get near-constant predictions (spread under 0.01). A good average can hide a
   quarter of tables where the model learned only the base rate (17 of 74 in stage 2).
+- **L20 (T9).** Validate a cross-table model on *unseen tables*, not only unseen rows of training tables. Stage 2's
+  validation (rows of seen tables) read 0.708; on unseen tables, untrained, it read 0.545. Hold out whole tables for
+  validation, and check every arm on the test tables' labelled pool rows before the single score.
+- **L21 (T9).** An untrained text classifier on a new table guesses which way the label points when the task name
+  and label words carry no meaning (`Status`, `binaryClass`: N/P). Below-0.5 AUC on many tables is a direction
+  guess, not a bug; check the mapping, then give the meaning ("Status: yes = the loan defaulted") or tune on a few
+  labelled rows.
+- **L22 (T9).** Read the trainer's code for which settings it really uses. In GLiNER2 with LoRA, every trainable
+  weight gets `task_lr`; `encoder_lr` is ignored (`trainer.py:1367`). LoRA alpha (32) and dropout (0) were library
+  defaults, never chosen. Write the effective settings into the run record, not only the ones passed.
+- **L23 (T9).** Audit the training data before training: stage 2 trained on 2 one-class tables (318 rows that teach
+  nothing) and on 172 tables with 3 or more classes (27 % of rows) while every test is yes/no. Check classes,
+  shortcut columns and learnability per table first (`stage2/exp.py audit`).
+- **L24 (T9).** Run the scoring code end to end on made-up predictions and labels, and check every field of its output,
+  before the single real score. Stage 2's `score` cut one letter too many from each arm's name, so its summary named
+  boosting as the best baseline and left the gate's differences empty. The verdict happened to be right; the corrected
+  summary (`TTC-005_stage2_corrected.json`) was rebuilt from the saved per-table AUCs without reading a label again.
 - **L14 (T1).** Small classifiers mostly copy the hand-written rule. They only add value where the rule is weak
   (identifier, leakage suspect). Compare with the rule on the same rows, with intervals, before any claim.
 - **L15 (T5).** An LLM can gain a lot over its untrained self (64 % → 77 %) and still lose to the rule (71 % vs 85 %).
@@ -147,7 +168,7 @@ Each lesson names the training it came from. Add new ones at the end of their gr
   (a failed fit), while the untuned model still ranked. Not yet explained.
 - **Where:** `research/tabular-classification/experiments/gliner_time_ablation/report/README.md` (commit bf324a8c).
 
-### T9. GLiNER table classifier, stage 2 (TTC-005), running
+### T9. GLiNER table classifier, stage 2 (TTC-005)
 
 - **Question:** does one GLiNER trained on many public tables read a new table better than boosting, logistic
   regression, random forest and TabICL with few labelled rows?
@@ -175,10 +196,51 @@ Each lesson names the training it came from. Add new ones at the end of their gr
   "other"); rerun 10:07, TabICL 10:08 to 10:09. 74 prediction files per baseline.
 - **Memory:** Activity Monitor showed 63 GB for the training process. That was the GPU memory PyTorch's MPS allocator
   keeps for reuse (unified memory), not a leak; the process's own memory was about 1 GB; swap reached 6.2 of 7 GB.
+- **Evaluation slowed by a memory leak** (found 14:48): `evaluate gliner 50` ran every table in one process. The first
+  7 tables tuned in 20–37 s per arm; from the 8th, 900–3,400 s, with 27 GB of swap and 0.1 rows/s. After 4.6 hours
+  only 11 of 31 tables were done. Fixed: `run_gliner.sh` runs one table per process (`TTC_TABLES_PER_PROCESS=1`)
+  and resumes from the saved prediction files; no test label was read. Lesson L19.
+- **Early pool check** (`experiments/stage2/pool_check.py`, `pool_check/pool_check_auc.csv`; pool rows only, never
+  a test row): each arm learns from pool rows 1–50 and is checked on rows 51–250 of the 31 test tables. Mean AUC:
+  TabICL 0.770, random forest 0.767, logistic 0.760, boosting 0.697, **untrained cross GLiNER 0.545**, untrained
+  base 0.534. Cross GLiNER is under 0.4 on 9 tables. Its 0.708 on validation came from *seen* tables (unseen rows);
+  on unseen tables, without tuning, it transfers little. Tuned GLiNER was not in this check (GPU busy). Lesson L20.
+  **Why under 0.4 on 8–9 tables: not a code bug.** The label mapping was checked (the returned label is one of the
+  table's words; `positive` is the minority word and y = 1 means it). The model ranks rows but guesses the label's
+  direction: mean |AUC − 0.5| is 0.148 for cross (11 tables above 0.6, 8 below 0.4) and 0.143 for base, against
+  0.27 for the baselines. Even with the direction set right, cross would read about 0.648 (an optimistic bound),
+  under the baselines' 0.77. Task names such as `Status`, `Class` or `binaryClass` with N/P never say what "yes"
+  means. Lesson L21.
+- **Label meanings test** (`experiments/stage2/label_meanings.json`, written from each dataset's name, columns and
+  documentation before any result; 24 of 31 tables, the 7 N/P and synthetic tables left out as unknown; pool rows
+  only). Cross GLiNER untrained: original names 0.537 → plain task name 0.555 → task name and label meanings
+  **0.585** (tables under 0.4: 7 → 3). Paired over tables: +0.048, 95 % CI −0.014 to +0.117, better on 14 of 24.
+  Base GLiNER gains little (0.535 → 0.550). Still far under TabICL (0.735 on the same tables; difference −0.149,
+  CI −0.255 to −0.053). Large gains where the meaning names the thing (pumpkin seeds 0.33 → 0.86, grid stability
+  0.57 → 0.74, internet churn 0.37 → 0.65); none where knowledge of the domain is needed (vote 0.30 → 0.27,
+  Titanic 0.43 → 0.41).
+- **Two test tables leak the label into their columns** (found 2026-12-04, while writing meanings): SBA loans holds
+  `MIS_Status` and `ChgOffDate`, and loan risk scores 1.000 for every baseline. The fixed test is not changed; the
+  result is reported with and without them. Without them the baselines read 0.70–0.71 on the pool check.
 - **Then (chained):** collapse check → trees and TabICL → GLiNER at k = 50, 200 (31 tables) and 1,000 (12 tables),
   each tuned 3 epochs on the first k pool rows, as `cross_tuned` and `base_tuned` → score (once).
 - **Gate `TTC_GATE_v2`, fixed before training:** at k = 50, `cross_tuned` minus the best baseline above 0 with the
   bootstrap 2.5th percentile above 0, and `cross_tuned` minus `base_tuned` above 0.
-- **Result:** _to be filled when `score` finishes (expected about 22:00 on 2026-12-04)._
+- **k = 1,000 GLiNER arms dropped** (the owner, 19:55, before any test label was read; GATE `amended_2`): k = 1,000 was
+  reported, not gated; the trees' and TabICL's k = 1,000 arms were kept. The chain finished k = 200 with
+  `run_finish.sh` and scored at 20:02.
+- **Result (scored once, 2026-12-04 20:02; corrected summary `TTC-005_stage2_corrected.json`): gate failed.**
+  At k = 50 on 31 tables: TabICL 0.774, random forest 0.766, logistic 0.758, boosting 0.704, **cross tuned 0.695**,
+  base tuned 0.634; not tuned: cross 0.537, base 0.531. Check 1, cross tuned minus TabICL: −0.078 (95 % −0.135 to
+  −0.027), better on 11 of 31: **failed**. Check 2, cross tuned minus base tuned: +0.061 (95 % +0.004 to +0.118), better
+  on 22 of 31: passed. At k = 200: TabICL 0.834, cross tuned 0.769 (−0.066, 95 % −0.097 to −0.036). Without the three
+  ⚠ tables (two leak the label; CPU activity's sister was in training): ours 0.685, TabICL 0.751; the same order.
+  The pool preview predicted the test well (cross tuned 0.691 → 0.695; TabICL 0.770 → 0.774). F1 at 0.5: ours 0.26 vs
+  TabICL 0.58 (all 11 metrics: `results/benchmark_test_k50_summary.csv`).
+- **Score bug (L24):** `score` cut one letter too many from each arm's name, so its summary named boosting as the best
+  baseline and left the differences empty; `stage2.py rescore` rebuilt the summary from the saved per-table AUCs
+  without reading a label again. The first file is kept as written.
+- **After the score:** the data audit (L23) and the A1 cut-off (F1 0.26 → 0.48 on pool rows) start stage 2b,
+  `experiments/stage2/EXPERIMENTS.md`; phase B (tuning settings) is running on 55 selection tables.
 - **Where:** `research/table-text-classifier/README.md` (stage 2), `experiments/stage2/`, `runs/table_text/stage2/`
-  (`chain.log`, `cross_run.json`, `check.json`); report 5 when written.
+  (`chain.log`, `cross_run.json`, `check.json`); interim report 5 and the final result in report 6 (2026-12-04).

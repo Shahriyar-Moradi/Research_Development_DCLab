@@ -1,0 +1,8 @@
+{
+ "id": "B2lr3",
+ "start": "cross",
+ "what": "tuning learning rate 1e-4 -> 3e-4",
+ "tune": {
+  "task_lr": 0.0003
+ }
+}

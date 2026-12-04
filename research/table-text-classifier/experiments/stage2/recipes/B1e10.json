@@ -1,0 +1,8 @@
+{
+ "id": "B1e10",
+ "start": "cross",
+ "what": "tuning passes 3 -> 10",
+ "tune": {
+  "num_epochs": 10
+ }
+}
