@@ -61,7 +61,9 @@ MAX_FEATURES = 40
 HOLD_SHARE = 0.15
 TRAIN_ROWS = 100_000          # rows built (shuffled)
 FIT_ROWS = 100_000            # the training reads them all: about 7.5 hours at the measured 3.73 rows a second
-ROW_WORDS, PART_WORDS = 300, 300  # a row's text for GLiNER: whole "column: value" parts within 300 words (about 512 word tokens)
+ROW_WORDS, PART_WORDS = 300, 300  # a row's text for GLiNER: whole "column: value" parts within 300 words
+ROW_TOKENS = 512              # and within 512 of the encoder's tokens: a 300-word row of numbers reached 2,260, and a batch
+                              # of such rows ran the Apple GPU out of memory (86 GB) in the first run, 2026-12-04 02:56
 PER_TABLE_MIN, PER_TABLE_MAX = 20, 400
 DEV_TABLES, DEV_PER = 100, 10  # validation rows from training tables (other rows), for the loss checks
 READ_CAP = 200_000            # rows read from one table at most
@@ -240,15 +242,29 @@ def line(text: str, task: str, labels: list[str], true: str) -> str:
     return json.dumps({"input": text, "output": {"classifications": [{"task": task, "labels": labels, "true_label": [true]}]}})
 
 
+_TOKENIZER: Any = None
+
+
+def tokens(text: str) -> int:
+    """The encoder's token count of a text (DeBERTa-v3's tokenizer, as GLiNER2.5-Decide ships it)."""
+    global _TOKENIZER
+    if _TOKENIZER is None:
+        from transformers import AutoTokenizer
+        _TOKENIZER = AutoTokenizer.from_pretrained(S.gliner_base())
+    return len(_TOKENIZER(text, add_special_tokens=False)["input_ids"])
+
+
 def cap_text(text: str) -> str:
-    """A row's text within ROW_WORDS words: whole 'column: value' parts in the table's column order."""
-    out, n = [], 0
+    """A row's text within ROW_WORDS words and ROW_TOKENS encoder tokens: whole 'column: value' parts in column order."""
+    out, n, t = [], 0, 0
     for part in text.split("; "):
         w = part.split()[:PART_WORDS]
-        if n + len(w) > ROW_WORDS:
+        piece = " ".join(w)
+        k = tokens(piece) + 1                                       # + the separator
+        if n + len(w) > ROW_WORDS or t + k > ROW_TOKENS:
             break
-        out.append(" ".join(w))
-        n += len(w)
+        out.append(piece)
+        n, t = n + len(w), t + k
     return "; ".join(out)
 
 
@@ -407,7 +423,7 @@ def fit_set() -> None:
                 g.write(json.dumps(r) + "\n")
                 n += 1
         counts[dst] = {"rows": n, "rows_cut": cut, "mean_words": round(words / max(1, n), 1)}
-    doc = {"made": now(), "row_words": ROW_WORDS, "part_words": PART_WORDS, "fit_rows": FIT_ROWS, "files": counts,
+    doc = {"made": now(), "row_words": ROW_WORDS, "row_tokens": ROW_TOKENS, "part_words": PART_WORDS, "fit_rows": FIT_ROWS, "files": counts,
            "settings_pretrain": PRE, "settings_tune": TUNE, "ks_gliner": list(KS_GLINER), "gate": GATE}
     (RUN / "fit.json").write_text(json.dumps(doc, indent=1))
     print(json.dumps({k: v for k, v in doc.items() if k != "gate"}, indent=1))
@@ -442,6 +458,36 @@ def merged(force: bool = False, root: Path | None = None) -> str:
             if f.is_file() and not (path / f.name).exists():
                 (path / f.name).write_bytes(f.read_bytes())
     return str(path)
+
+
+def check() -> None:
+    """After `train`, before any evaluation: stop the chain if the cross-table GLiNER collapsed (stage 1's v1 did).
+
+    Fixed before the run: the best validation loss is at least 5 % below the first check's, and on 64 labelled pool
+    rows of the first four test tables (rows the tuned arms train on; no test row) its probabilities are not constant."""
+    run = json.loads((RUN / "cross_run.json").read_text())
+    hist = [h["eval_loss"] for h in run["result"].get("eval_metrics_history", []) if "eval_loss" in h]
+    best = run["result"].get("best_metric")
+    problems = []
+    if not hist:
+        problems.append("no validation loss was recorded")
+    elif best is None or not best <= 0.95 * hist[0]:
+        problems.append(f"validation loss did not fall: first {hist[0]:.3f}, best {best}")
+    model = load(merged(), dev=device())
+    spreads = {}
+    for t in list(json.loads((RUN / "manifest.json").read_text())["test_tables"])[:4]:
+        d = RUN / "tests" / t.replace("/", "__")
+        info = json.loads((d / "info.json").read_text())
+        pool = [cap_text(x) for x in pd.read_parquet(d / "texts.parquet")["text"].tolist()[:64]]
+        spreads[t] = round(float(np.ptp(gliner_p(model, info, pool))), 4)
+    if all(v < 0.01 for v in spreads.values()):
+        problems.append(f"constant probabilities on pool rows: {spreads}")
+    doc = {"checked": now(), "eval_losses": [round(x, 4) for x in hist], "best": best, "pool_spread": spreads,
+           "problems": problems, "passed": not problems}
+    (RUN / "check.json").write_text(json.dumps(doc, indent=1))
+    print(json.dumps(doc, indent=1))
+    if problems:
+        raise SystemExit("collapse check failed: " + "; ".join(problems))
 
 
 def adapter_of(out: Path) -> Path:
@@ -505,10 +551,15 @@ def trees_fit_predict(Xp: pd.DataFrame, yp: np.ndarray, Xt: pd.DataFrame) -> dic
                                 ("n", make_pipeline(SimpleImputer(), StandardScaler()), num)])
     ordinal = ColumnTransformer([("c", OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1), cat),
                                  ("n", SimpleImputer(), num)])
+    # boosting takes at most 255 categories a column: keep the 254 most common in the labelled rows, the rest "other"
+    gb_both = both.copy()
+    for c in cat:
+        top = set(Xp2[c].value_counts().index[:254])
+        gb_both[c] = gb_both[c].where(gb_both[c].isin(top), "other")
     gb_frame = lambda f: f.assign(**{c: f[c].astype("category") for c in cat})  # noqa: E731
     out = {}
     m = HistGradientBoostingClassifier(categorical_features="from_dtype", random_state=SEED)
-    both_cat = gb_frame(both)
+    both_cat = gb_frame(gb_both)
     m.fit(both_cat.iloc[:len(Xp)], yp)
     out["boosting"] = m.predict_proba(both_cat.iloc[len(Xp):])[:, 1]
     m = make_pipeline(onehot, LogisticRegression(max_iter=3000))
@@ -667,6 +718,6 @@ if __name__ == "__main__":
     os.environ.setdefault("HF_HOME", str(S.BUNDLE / "hf"))
     os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")       # an operation the Apple GPU lacks runs on the CPU
     cmd = sys.argv[1]
-    {"split": split, "build": build, "fit_set": fit_set, "smoke": smoke, "train": train,
+    {"split": split, "build": build, "fit_set": fit_set, "smoke": smoke, "train": train, "check": check,
      "evaluate": lambda: evaluate(sys.argv[2], tuple(int(k) for k in sys.argv[3:])), "score": score,
      "merged": lambda: print(merged())}[cmd]()

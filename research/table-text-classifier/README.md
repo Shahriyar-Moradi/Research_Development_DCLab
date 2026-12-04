@@ -78,7 +78,7 @@ well but never passed 0.5. The gate is unchanged.
 | TTC-003 | The owner's two real tables (Telco, HyperAck), 80 / 10 / 10, GLiNER on every training row | done, gate passed (2 of 2) | `experiments/stage1/results/TTC-003_real80.json` |
 | TTC-002 | Stage 2 data: classification tables from OpenML, Hugging Face, Kaggle | collected (40 GB cap) | `experiments/collect/results/TTC-002_catalog.json` |
 | TTC-004 | Prediction speed and validation AUC: LightGBM, XGBoost, HistGB, logistic, random forest, GLiNER on Telco and HyperAck | done | `experiments/stage1/results/TTC-004_speed.json` |
-| TTC-005 | Stage 2: one GLiNER across 628 tables, tested on 31 unseen tables at 50 / 200 / 1,000 rows | data built, code smoke-tested on the Apple GPU; training waits for the owner | `experiments/stage2/results/TTC-005_stage2.json` |
+| TTC-005 | Stage 2: one GLiNER across 628 tables, tested on 31 unseen tables at 50 / 200 / 1,000 rows | trained 2026-12-04 03:00–10:04 on the Apple GPU; validation within-table AUC 0.71 (base 0.49), near constant on 17 of 74 tables; test scoring running (see `reports/training/TRAINING_LEDGER.md`, T9) | `experiments/stage2/results/TTC-005_stage2.json` |
 
 ## Stage 2 (TTC-005): design and gate, pinned 2026-12-04 before any stage 2 model was trained
 
@@ -111,8 +111,8 @@ fit_set | smoke | train | evaluate trees|gliner | score`); run folder `training_
    `score`, which refuses to run twice.
 7. **Amended for compute, still before any stage 2 model was trained (2026-12-04).** Training batches hold rows of
    similar length (the library's own length-grouped sampler: shuffle, sort inside windows of 50 batches, shuffle the
-   batches) and training runs on the Apple GPU. A row GLiNER reads is at most 300 words: 1,366 of the 98,898 training
-   rows (1.4 %) lose words, and no row of any test table does. Rows, tables and k are as first pinned; the pass rule
+   batches) and training runs on the Apple GPU. A row GLiNER reads is at most 300 words and 512 encoder tokens: 1,379
+   of the 98,898 training rows (1.4 %) lose words, and no row of any test table does. Rows, tables and k are as first pinned; the pass rule
    of `TTC_GATE_v2` is unchanged. A first amendment the same day (rows cut to 128 words, 40,000 rows, k = 1,000 only on
    request) was withdrawn before any training: it cost GLiNER columns on the five wide test tables, and grouped batches
    measured faster without it.
@@ -158,8 +158,20 @@ one run, one model on the GPU at a time, and waits for the owner's go.
 | 6 | `score` | seconds | the test labels read once, `TTC_GATE_v2` judged, training report 5 |
 
 Nothing else may train on the Mac during steps 1 and 3 to 5 (the nightly store run at 01:30 will slow them a little).
-Not in this plan yet: other open decision models (Kev, Wald-4B, JEV-9B, Clef) as zero-shot arms; none is downloaded,
-each needs the owner's choice and OK (1 to 20 GB each), and they must be added before `score` runs.
+Between steps 1 and 2, `stage2.py check` stops the chain if the training collapsed (fixed before the run: the best
+validation loss at least 5 % below the first check's, and probabilities on labelled pool rows not constant).
+
+**First start failed, 2026-12-04 02:56, before any checkpoint:** at step 79 the Apple GPU ran out of memory (86 GB).
+Length-sorted batches put the longest rows together, and a 300-word row of numbers (a physics table of about 30
+numeric columns) was up to 2,260 encoder tokens; DeBERTa's attention grows with the square of the length. Fix: a row is
+also cut at 512 encoder tokens (13 more rows lose words). The worst 16 rows (row and labels 485 to 519 tokens) then
+trained in two steps at 33 GB. The failed attempt is kept as `cross_oom_attempt1/` and `chain_attempt1.log`.
+
+**Started 2026-12-04 at the owner's word ("start training", then "continue without any stop to finish all"):** every
+step runs in one chain, `experiments/stage2/run_all.sh`, logged to the run folder's `chain.log`. Other open decision
+models (Kev, Wald-4B, JEV-9B, Clef) are not in this run: none is downloaded, and each needs the owner's choice and OK.
+Since `score` reads the 500 test rows of each table once, a later comparison with them must use other rows of the
+test tables (each has at least 2,000; at most 1,500 are used here), not these test rows again.
 
 **What others found (searched 2026-12-04, before training; the owner asked whether anyone did this and whether it is right).**
 Rows as text across many tables is an established idea with mixed evidence: TabLLM (2023) beat XGBoost only at very few

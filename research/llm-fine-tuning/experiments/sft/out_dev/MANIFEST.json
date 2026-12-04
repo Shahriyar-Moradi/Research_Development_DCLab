@@ -686,6 +686,7 @@
     "synthetic-two-ways",
     "system-tasks-b7",
     "table-text-classifier-stage1",
+    "table-text-classifier-stage2",
     "team-agents",
     "team-b1-brain-switch",
     "team-b2-helper-arm",
@@ -734,14 +735,14 @@
     "username-login",
     "watch-b4"
   ],
-  "total": 7800,
-  "train": 6247,
+  "total": 7810,
+  "train": 6257,
   "val": 1553,
   "by_task": {
-    "fix_finding": 4858,
-    "judge_measurement": 1039,
-    "plan_package": 724,
-    "retrospective": 713,
+    "fix_finding": 4865,
+    "judge_measurement": 1040,
+    "plan_package": 725,
+    "retrospective": 714,
     "review_change": 466
   },
   "val_packages": [

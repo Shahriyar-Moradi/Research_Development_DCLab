@@ -4,6 +4,10 @@ One report per milestone of DCLab's model training, newest last. Each report is 
 (the PDF is printed from the HTML with headless Chrome). The owner asked on 2026-12-03 that every training report is
 kept here, in the repository.
 
+**Every training in one place:** [TRAINING_LEDGER.md](TRAINING_LEDGER.md) lists each model trained so far, how it was
+trained, its failures and its result, with links to the run folders and reports. It is updated the day a training
+starts and the day it is scored.
+
 | Date | Report | What it covers |
 |---|---|---|
 | 2026-12-03 | [Round 1, report 1](2026-12-03_round1_report_01.html) ([PDF](2026-12-03_round1_report_01.pdf)) | Everything from the start of Training Round 1: the data brought back from the ADATA drive, the checks, the exports, the classifiers, the GPU setup, option scoring, the first GPU tests and the decision model's run |
