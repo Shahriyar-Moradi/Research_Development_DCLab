@@ -228,3 +228,125 @@ unseen table:
   0.576, forest 0.575. The gap in F1 is now 0.10 (was 0.31 at 0.5). **Kept.**
 - **Lesson:** our model's ranking was never the F1 problem. The 0.5 cut-off was. What is left to win is ranking
   (ROC-AUC 0.69 vs 0.78), which needs better training (phases B–D).
+
+## Experiment Z — other decision models on our benchmark, zero-shot (written 2026-12-05, before any Z result)
+
+**The owner's question.** How do other open decision models (DeBERTa-v3-large zero-shot, Kev, AnyJev) do on our own
+benchmark, beside GLiNER, random forest and TabICL?
+
+**What is measured.** Each model answers the table's yes/no question for a row **without seeing one labelled row of
+that table** (zero-shot). Tables: the 55 selection tables. Rows: rows 51 to 250 of each pool, the same rows every
+Phase B recipe is judged on, so the numbers sit beside `B0` directly. No test row is read.
+
+**Two texts per model (a free early look at experiment X, no training):**
+
+| Arm | Row text | Question | Labels |
+|---|---|---|---|
+| Z-X1 | today's text (`name: value (band)`) | the outcome column's name | the label words |
+| Z-X2 | the card's row sentence, then the same values under the card's column meanings | the card's question | the card's label meanings |
+
+The values and band words are identical in both arms; only names, question and label wording change. A table whose
+card was refused has no X2 text and is left out of both arms of the X2-vs-X1 comparison.
+
+**How each model gives P(yes), fixed now:**
+- **DeBERTa-v3-large-zeroshot-v2.0** (NLI): premise = the row text; one hypothesis per label,
+  `"{question} The answer is: {label}."`; P(yes) = softmax over the two labels' entailment logits. CPU, no tuning.
+- **Kev-0.8B**: its own typed yes/no call on the same row text and question, the two labels as the options; P(yes) =
+  its probability of the positive label.
+- **AnyJev method**: a local Qwen reads the row text and the question; P(yes) = the next-token probability of the
+  positive option against the negative one, averaged over both option orders (AnyJev's order fix). Then the
+  `anyjev` package itself on the same inputs, as a check of our reading of the method.
+
+**Reported.** ROC-AUC (main), PR-AUC, log loss, ECE and the A1 decision metrics, mean over tables, per arm; the
+X2 minus X1 gain with a bootstrap 95 % range over tables and the count of tables that improve; everything once
+with and once without the leak-flagged tables. ROC-AUC is reported as it comes out: a model that ranks rows backwards
+scores below 0.5 and is not flipped.
+
+**Expected (written before the run).** Near chance: mean ROC-AUC between 0.50 and 0.58 for every model on Z-X1. Our
+own GLiNER scored 0.494 before any training. A zero-shot model has only common sense about the columns; it cannot
+know a table's own rule. Z-X2 should be a little higher than Z-X1 (0.00 to +0.04) where names were cryptic and the
+card found a meaning. All of them should sit far below random forest with 50 rows (0.776).
+
+**What a result would mean.**
+- X2 clearly above X1 (the range above 0, more than half the tables better): cards carry usable meaning; a good sign
+  for experiment X, not a proof (X trains, Z does not).
+- X2 equal to X1: the card's words do not help a model that has not learned the table; X may still differ.
+- Any zero-shot model above 0.65: surprising; check for an outcome restated in a column before believing it.
+
+**Limits.** Zero-shot against tuned-on-50-rows is not a like-for-like comparison; it shows the floor each model starts
+from. One prompt wording per model, chosen before the run and not searched. Kev and AnyJev are built for typed
+questions in text, not table rows, so a low score here does not judge them on their own job; their fair test is our
+decision sets, later.
+
+## Experiment Z-FT — DeBERTa fine-tuned on each table's 50 rows (written 2026-12-05, before any Z-FT result)
+
+**The owner's question.** Zero-shot is not a fair comparison with our GLiNER, which is tuned on 50 rows of each table.
+How does DeBERTa do when it gets the same 50 rows?
+
+**Same protocol as Phase B.** For each of the 55 selection tables: start from the downloaded
+`MoritzLaurer/deberta-v3-large-zeroshot-v2.0` (a fresh copy per table), fine-tune on rows 1 to 50 of the pool, predict
+rows 51 to 250. No test row. Both arms, X1 (today's names) and X2 (the card), on the same rows and settings.
+
+**How the 50 rows become training examples (NLI, the model's own format).** Each row gives two pairs: (row text,
+"{question} The answer is: {positive label}.") and (row text, "... {negative label}."); the pair with the row's true
+label is "entailment", the other "not_entailment". Prediction is exactly zero-shot's: P(yes) = softmax over the two
+hypotheses' entailment logits.
+
+**Settings, fixed now and not searched:** full fine-tuning (all weights; the model is 435M, it fits); AdamW, learning
+rate 1e-5, linear decay with 10 % warm-up, weight decay 0.01, batch 8, 10 passes (100 pairs: about 130 steps), seed
+42, fp32 on the Apple GPU, rows cut at 512 tokens as in zero-shot. The final copy is used (no validation rows to
+choose a copy, as in Phase B). The fine-tuned weights are not kept (about 96 GB for 110 copies); the predictions,
+settings and each table's loss curve are.
+
+**Compared with:** GLiNER B0 (0.668) and the best Phase B recipe on the same 55 tables, DeBERTa zero-shot, and random
+forest on the same rows. Same metrics and the same keep rule as Phase B.
+
+**Expected (before the run).** DeBERTa's model card reports 0.67 to 0.85 f1_macro from zero-shot to a few hundred
+examples a class; we give it 25 to 50 a class. Guess: ROC-AUC 0.62 to 0.70 on X1, close to GLiNER's B0. X2 above X1 by
+less than in zero-shot (training on the table's own rows teaches what the card says).
+
+**Runs only after Phase B ends** (one GPU training at a time). About 2 to 4 hours for both arms (to be measured on
+the first table).
+
+### Results so far (2026-12-05, 17:50)
+
+**Phase B, first recipes** (55 tables, ROC-AUC, keep rule with the seeds' noise floor: seed means 0.668, 0.667, 0.666,
+standard deviation 0.0011, so the bar is the 0.01 minimum):
+
+| Recipe | ROC-AUC | Gain over B0 (95 %) | Better on | Verdict |
+|---|---|---|---|---|
+| B0 | 0.668 | | | baseline |
+| B1e6 (6 passes) | 0.706 | +0.039 (+0.020 to +0.061) | 42/55 | KEEP |
+| B2lr2 (2x learning rate) | 0.695 | +0.028 (+0.007 to +0.052) | 33/55 | KEEP |
+| B6avg (mean of 3 seeds) | 0.669 | +0.002 (-0.005 to +0.009) | 29/55 | drop |
+
+B6avg was not trained again: its predictions are the mean of the saved B0, B0s43 and B0s44 predictions, the same
+settings (checked), which is what the recipe computes.
+
+**Experiment Z, DeBERTa zero-shot** (55 tables X1, 54 X2; the downloaded weights are float16 and ran as stored):
+
+| | ROC-AUC | PR-AUC | A1 F1 | A1 accuracy |
+|---|---|---|---|---|
+| X1 (names) | 0.530 | 0.386 | 0.363 | 0.607 |
+| X2 (card) | 0.584 | 0.436 | 0.409 | 0.643 |
+
+X2 - X1: +0.054 (95 % +0.005 to +0.104), better on 31/54. **Without the leak-flagged SBA table** (X2 scores 1.000
+there: the card names the charge-off columns, which are known only after a default): +0.045 (95 % -0.001 to +0.092),
+better on 30/53, so the range touches 0. Above the expected +0.00 to +0.04, but not clearly above zero once the leak
+is out. X2 is below 0.5 on 13 tables: a card whose label meaning is reversed makes the model rank backwards (example:
+the insurance table's card reads "yes" as "defaulted on premiums"; its X2 is 0.193). This is the review of label
+meanings the plan already asked for, now with evidence of what a wrong card costs.
+
+**GPU errors.** At 17:25 the Apple GPU dropped work (`kIOGPUCommandBufferCallbackErrorSubmissionsIgnored`) while
+Phase B, the DeBERTa zero-shot run and the fine-tune test shared it; the last four DeBERTa tables came out constant.
+They were moved to `runs/_failed_gpu_errors/` and run again alone; every saved file is checked for NaN or constant
+predictions, and Phase B's files were clean. Lesson: at most two GPU jobs at a time, and check every prediction file
+for a constant before scoring.
+
+**Z-FT, first table (openml/46951).** The first try saved NaN predictions: the stored float16 weights loaded as
+float16, AdamW's eps (1e-8) is 0 in float16, so step 1 divided by zero. Fixed by loading float32 (as the plan says),
+with a check that refuses non-float32 weights and a stop on a non-finite loss; the broken file is kept in
+`runs/_failed_Z_ftdeberta_nan/`. After the fix: X1 0.789, X2 0.672 (zero-shot 0.430 and 0.559; GLiNER B0 0.848,
+B1e6 0.883). The loss ends near 0.70 and the predictions sit in a narrow band (0.47 to 0.49): the model ranks but is
+barely moved from 0.5 by 130 steps at 1e-5. One table only: no conclusion. Time: 9 to 10 minutes an arm while sharing
+the GPU with Phase B, so all 55 tables and both arms need about 9 to 17 hours.
