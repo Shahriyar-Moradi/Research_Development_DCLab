@@ -1,0 +1,289 @@
+{
+ "schema_version": "dclab_core.decision_model_card.v1",
+ "point": "evidence.records",
+ "name": "evidence.records.logistic",
+ "version": "98b863ff7732",
+ "family": "logistic",
+ "strength": 0.1,
+ "features": 5,
+ "fields": [
+  "hits",
+  "method",
+  "top_score",
+  "weak"
+ ],
+ "excluded": [],
+ "trained_on": 50,
+ "trained_set": "2fab1a28bada9e49bfcf715c212d7ccabd0de5297efba992a5125c20186549cb",
+ "groups": 50,
+ "label_sources": {
+  "rule": 50
+ },
+ "chosen_by": "out-of-fold accuracy over 5 folds grouped by table; best logistic:0.1",
+ "oof_accuracy": {
+  "logistic:0.1": 0.86,
+  "logistic:1.0": 0.86,
+  "logistic:10.0": 0.86,
+  "boosting:0.1": 0.86,
+  "boosting:1.0": 0.86,
+  "boosting:10.0": 0.86
+ },
+ "calibration": "Platt scaling on the same 5 table-grouped folds of the training rows",
+ "dev": {
+  "n": 22,
+  "accuracy": 0.9091,
+  "accuracy_ci": [
+   0.7218,
+   0.9747
+  ],
+  "precision": 0.4,
+  "precision_ci": [
+   0.4,
+   0.4
+  ],
+  "recall": 0.4,
+  "recall_ci": [
+   0.4,
+   0.4
+  ],
+  "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+  "answered": 21,
+  "per_class": {
+   "DATASET-telco_churn": {
+    "n": 4,
+    "precision": 1.0,
+    "precision_ci": [
+     0.5101,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.5101,
+     1.0
+    ]
+   },
+   "KND-001": {
+    "n": 1,
+    "precision": 0.0,
+    "precision_ci": [
+     null,
+     null
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     0.0,
+     0.7935
+    ]
+   },
+   "KND-008": {
+    "n": 16,
+    "precision": 1.0,
+    "precision_ci": [
+     0.8064,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.8064,
+     1.0
+    ]
+   },
+   "KND-021": {
+    "n": 1,
+    "precision": 0.0,
+    "precision_ci": [
+     null,
+     null
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     0.0,
+     0.7935
+    ]
+   },
+   "KND-022": {
+    "n": 0,
+    "precision": 0.0,
+    "precision_ci": [
+     0.0,
+     0.7935
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     null,
+     null
+    ]
+   }
+  }
+ },
+ "rule_dev": {
+  "n": 22,
+  "accuracy": 1.0,
+  "accuracy_ci": [
+   0.8513,
+   1.0
+  ],
+  "precision": 1.0,
+  "precision_ci": [
+   0.5,
+   1.0
+  ],
+  "recall": 1.0,
+  "recall_ci": [
+   0.5,
+   1.0
+  ],
+  "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+  "answered": 22,
+  "per_class": {
+   "DATASET-telco_churn": {
+    "n": 4,
+    "precision": 1.0,
+    "precision_ci": [
+     0.5101,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.5101,
+     1.0
+    ]
+   },
+   "KND-001": {
+    "n": 1,
+    "precision": 1.0,
+    "precision_ci": [
+     0.2065,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.2065,
+     1.0
+    ]
+   },
+   "KND-008": {
+    "n": 16,
+    "precision": 1.0,
+    "precision_ci": [
+     0.8064,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.8064,
+     1.0
+    ]
+   },
+   "KND-021": {
+    "n": 1,
+    "precision": 1.0,
+    "precision_ci": [
+     0.2065,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.2065,
+     1.0
+    ]
+   }
+  }
+ },
+ "dev_by_source": {
+  "rule": {
+   "n": 22,
+   "accuracy": 0.9091,
+   "accuracy_ci": [
+    0.7218,
+    0.9747
+   ],
+   "precision": 0.4,
+   "precision_ci": [
+    0.4,
+    0.4
+   ],
+   "recall": 0.4,
+   "recall_ci": [
+    0.4,
+    0.4
+   ],
+   "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+   "answered": 21,
+   "per_class": {
+    "DATASET-telco_churn": {
+     "n": 4,
+     "precision": 1.0,
+     "precision_ci": [
+      0.5101,
+      1.0
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.5101,
+      1.0
+     ]
+    },
+    "KND-001": {
+     "n": 1,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.7935
+     ]
+    },
+    "KND-008": {
+     "n": 16,
+     "precision": 1.0,
+     "precision_ci": [
+      0.8064,
+      1.0
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.8064,
+      1.0
+     ]
+    },
+    "KND-021": {
+     "n": 1,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.7935
+     ]
+    },
+    "KND-022": {
+     "n": 0,
+     "precision": 0.0,
+     "precision_ci": [
+      0.0,
+      0.7935
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      null,
+      null
+     ]
+    }
+   }
+  }
+ },
+ "dev_calibration_error": 0.0121,
+ "limits": [
+  "Measured on dev rows; the sealed partition is read once, under 22.3's gate.",
+  "Trained on generated tables (22.1): it learns these planted kinds, not real tables.",
+  "A group is a base and a seed: dev holds new seeds of the same bases as training, not new kinds of table, so dev measures reading planted kinds in tables like those trained on.",
+  "Every generated table plants the same kinds, so intervals drawn by table group are narrow: they say how stable the model is across these tables, not across other kinds of table."
+ ]
+}

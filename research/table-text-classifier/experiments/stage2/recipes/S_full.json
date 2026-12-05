@@ -1,0 +1,16 @@
+{
+ "id": "S_full",
+ "start": "small:S_full",
+ "what": "D9: full fine-tuning (encoder 1e-5, heads 1e-4), LoRA off",
+ "pretrain": {
+  "set": "y5k",
+  "settings": {
+   "use_lora": false
+  },
+  "seed": 42
+ },
+ "tune": {
+  "num_epochs": 6
+ },
+ "note": "tune = B1e6 until Day 1 picks the best tuning; fixed before this recipe runs"
+}

@@ -1,0 +1,129 @@
+{
+ "schema_version": "dclab_core.decision_model_card.v1",
+ "point": "column.category_code",
+ "name": "column.category_code.logistic",
+ "version": "05222465533d",
+ "family": "logistic",
+ "strength": 0.1,
+ "features": 492,
+ "fields": [
+  "cardinality",
+  "column",
+  "dtype",
+  "name_tokens",
+  "nulls",
+  "uniqueness",
+  "value_pattern"
+ ],
+ "excluded": [],
+ "trained_on": 4114,
+ "trained_set": "6aff9a6cc1d268eebf8d7029ef4ac105d3c2c81ea0bc8151711c56decaa3dfe4",
+ "groups": 1180,
+ "label_sources": {
+  "rule": 4082,
+  "teacher": 32
+ },
+ "chosen_by": "out-of-fold accuracy over 5 folds grouped by table; best logistic:0.1",
+ "oof_accuracy": {
+  "logistic:0.1": 0.9985,
+  "logistic:1.0": 0.9985,
+  "logistic:10.0": 0.9985,
+  "boosting:0.1": 0.9985,
+  "boosting:1.0": 0.9985,
+  "boosting:10.0": 0.9985
+ },
+ "calibration": "Platt scaling on the same 5 table-grouped folds of the training rows",
+ "dev": {
+  "n": 1314,
+  "accuracy": 0.9939,
+  "accuracy_ci": [
+   0.988,
+   0.9969
+  ],
+  "precision": 0.9939,
+  "precision_ci": [
+   0.988,
+   0.9969
+  ],
+  "recall": 1.0,
+  "recall_ci": [
+   0.9971,
+   1.0
+  ],
+  "intervals": "Wilson, 95%",
+  "answered": 1314,
+  "per_class": {}
+ },
+ "rule_dev": {
+  "n": 1314,
+  "accuracy": 0.9939,
+  "accuracy_ci": [
+   0.988,
+   0.9969
+  ],
+  "precision": 0.9939,
+  "precision_ci": [
+   0.988,
+   0.9969
+  ],
+  "recall": 1.0,
+  "recall_ci": [
+   0.9971,
+   1.0
+  ],
+  "intervals": "Wilson, 95%",
+  "answered": 1314,
+  "per_class": {}
+ },
+ "dev_by_source": {
+  "rule": {
+   "n": 1306,
+   "accuracy": 1.0,
+   "accuracy_ci": [
+    0.9971,
+    1.0
+   ],
+   "precision": 1.0,
+   "precision_ci": [
+    0.9971,
+    1.0
+   ],
+   "recall": 1.0,
+   "recall_ci": [
+    0.9971,
+    1.0
+   ],
+   "intervals": "Wilson, 95%",
+   "answered": 1306,
+   "per_class": {}
+  },
+  "teacher": {
+   "n": 8,
+   "accuracy": 0.0,
+   "accuracy_ci": [
+    0.0,
+    0.3244
+   ],
+   "precision": 0.0,
+   "precision_ci": [
+    0.0,
+    0.3244
+   ],
+   "recall": null,
+   "recall_ci": [
+    null,
+    null
+   ],
+   "intervals": "Wilson, 95%",
+   "answered": 8,
+   "per_class": {}
+  }
+ },
+ "dev_calibration_error": 0.0036,
+ "limits": [
+  "Measured on dev rows; the sealed partition is read once, under 22.3's gate.",
+  "Trained on generated tables (22.1): it learns these planted kinds, not real tables.",
+  "A group is a base and a seed: dev holds new seeds of the same bases as training, not new kinds of table, so dev measures reading planted kinds in tables like those trained on.",
+  "Every generated table plants the same kinds, so intervals drawn by table group are narrow: they say how stable the model is across these tables, not across other kinds of table."
+ ]
+}

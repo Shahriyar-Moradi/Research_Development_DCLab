@@ -1,0 +1,14 @@
+{
+ "id": "S_y5k",
+ "start": "small:S_y5k",
+ "what": "yardstick: stage 2's recipe on 5,000 rows of stage 2's mix",
+ "pretrain": {
+  "set": "y5k",
+  "settings": {},
+  "seed": 42
+ },
+ "tune": {
+  "num_epochs": 6
+ },
+ "note": "tune = B1e6 until Day 1 picks the best tuning; fixed before this recipe runs"
+}

@@ -1,0 +1,185 @@
+{
+ "schema_version": "dclab_core.decision_model_card.v1",
+ "point": "model.review",
+ "name": "model.review.logistic",
+ "version": "715c5be26f49",
+ "family": "logistic",
+ "strength": 10.0,
+ "features": 6,
+ "fields": [
+  "columns",
+  "rows",
+  "step",
+  "task"
+ ],
+ "excluded": [],
+ "trained_on": 260,
+ "trained_set": "e7cedbe26ea6cb0b750ecde3174949f771a20c79a3686b55b7f802ed1a12dbf9",
+ "groups": 260,
+ "label_sources": {
+  "rule": 260
+ },
+ "chosen_by": "out-of-fold accuracy over 5 folds grouped by table; best logistic:10.0",
+ "oof_accuracy": {
+  "logistic:0.1": 0.8615,
+  "logistic:1.0": 0.8615,
+  "logistic:10.0": 0.8654,
+  "boosting:0.1": 0.8615,
+  "boosting:1.0": 0.8615,
+  "boosting:10.0": 0.8615
+ },
+ "calibration": "Platt scaling on the same 5 table-grouped folds of the training rows",
+ "dev": {
+  "n": 82,
+  "accuracy": 0.8659,
+  "accuracy_ci": [
+   0.7755,
+   0.9234
+  ],
+  "precision": 0.9321,
+  "precision_ci": [
+   0.4062,
+   0.963
+  ],
+  "recall": 0.5417,
+  "recall_ci": [
+   0.5,
+   0.6364
+  ],
+  "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+  "answered": 82,
+  "per_class": {
+   "change": {
+    "n": 12,
+    "precision": 1.0,
+    "precision_ci": [
+     0.2065,
+     1.0
+    ],
+    "recall": 0.0833,
+    "recall_ci": [
+     0.0149,
+     0.3539
+    ]
+   },
+   "keep": {
+    "n": 70,
+    "precision": 0.8642,
+    "precision_ci": [
+     0.773,
+     0.9224
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.948,
+     1.0
+    ]
+   }
+  }
+ },
+ "rule_dev": {
+  "n": 82,
+  "accuracy": 1.0,
+  "accuracy_ci": [
+   0.9552,
+   1.0
+  ],
+  "precision": 1.0,
+  "precision_ci": [
+   1.0,
+   1.0
+  ],
+  "recall": 1.0,
+  "recall_ci": [
+   1.0,
+   1.0
+  ],
+  "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+  "answered": 82,
+  "per_class": {
+   "change": {
+    "n": 12,
+    "precision": 1.0,
+    "precision_ci": [
+     0.7575,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.7575,
+     1.0
+    ]
+   },
+   "keep": {
+    "n": 70,
+    "precision": 1.0,
+    "precision_ci": [
+     0.948,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.948,
+     1.0
+    ]
+   }
+  }
+ },
+ "dev_by_source": {
+  "rule": {
+   "n": 82,
+   "accuracy": 0.8659,
+   "accuracy_ci": [
+    0.7755,
+    0.9234
+   ],
+   "precision": 0.9321,
+   "precision_ci": [
+    0.4062,
+    0.963
+   ],
+   "recall": 0.5417,
+   "recall_ci": [
+    0.5,
+    0.6364
+   ],
+   "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+   "answered": 82,
+   "per_class": {
+    "change": {
+     "n": 12,
+     "precision": 1.0,
+     "precision_ci": [
+      0.2065,
+      1.0
+     ],
+     "recall": 0.0833,
+     "recall_ci": [
+      0.0149,
+      0.3539
+     ]
+    },
+    "keep": {
+     "n": 70,
+     "precision": 0.8642,
+     "precision_ci": [
+      0.773,
+      0.9224
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.948,
+      1.0
+     ]
+    }
+   }
+  }
+ },
+ "dev_calibration_error": 0.0705,
+ "limits": [
+  "Measured on dev rows; the sealed partition is read once, under 22.3's gate.",
+  "Trained on generated tables (22.1): it learns these planted kinds, not real tables.",
+  "A group is a base and a seed: dev holds new seeds of the same bases as training, not new kinds of table, so dev measures reading planted kinds in tables like those trained on.",
+  "Every generated table plants the same kinds, so intervals drawn by table group are narrow: they say how stable the model is across these tables, not across other kinds of table."
+ ]
+}

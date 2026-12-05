@@ -1,0 +1,10 @@
+{
+ "id": "BC1",
+ "start": "cross",
+ "what": "the three Phase B winners together: 6 passes, learning rate 2e-4, batch 4 (sprint, 2026-12-06)",
+ "tune": {
+  "num_epochs": 6,
+  "task_lr": 0.0002,
+  "batch_size": 4
+ }
+}

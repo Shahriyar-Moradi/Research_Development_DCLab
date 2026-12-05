@@ -1,0 +1,379 @@
+{
+ "schema_version": "dclab_core.decision_model_card.v1",
+ "point": "team.task_owner",
+ "name": "team.task_owner.boosting",
+ "version": "afc071e72ac1",
+ "family": "boosting",
+ "strength": 0.1,
+ "features": 8,
+ "fields": [
+  "child",
+  "from_team",
+  "routed_by"
+ ],
+ "excluded": [],
+ "trained_on": 239,
+ "trained_set": "ab49a9dd42b9c7074bcaba3b9b2e1380b1cedd8e7c05a02a11dce1898b557c8f",
+ "groups": 109,
+ "label_sources": {
+  "rule": 239
+ },
+ "chosen_by": "out-of-fold accuracy over 5 folds grouped by table; best boosting:0.1",
+ "oof_accuracy": {
+  "logistic:0.1": 0.8159,
+  "logistic:1.0": 0.8243,
+  "logistic:10.0": 0.8368,
+  "boosting:0.1": 0.8368,
+  "boosting:1.0": 0.8368,
+  "boosting:10.0": 0.8368
+ },
+ "calibration": "Platt scaling on the same 5 table-grouped folds of the training rows",
+ "dev": {
+  "n": 98,
+  "accuracy": 0.7755,
+  "accuracy_ci": [
+   0.6834,
+   0.8468
+  ],
+  "precision": 0.2374,
+  "precision_ci": [
+   0.2229,
+   0.2561
+  ],
+  "recall": 0.2857,
+  "recall_ci": [
+   0.2857,
+   0.2857
+  ],
+  "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+  "answered": 98,
+  "per_class": {
+   "data_science": {
+    "n": 43,
+    "precision": 0.6615,
+    "precision_ci": [
+     0.5404,
+     0.7647
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.918,
+     1.0
+    ]
+   },
+   "lead": {
+    "n": 33,
+    "precision": 1.0,
+    "precision_ci": [
+     0.8957,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.8957,
+     1.0
+    ]
+   },
+   "marketing": {
+    "n": 1,
+    "precision": 0.0,
+    "precision_ci": [
+     null,
+     null
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     0.0,
+     0.7935
+    ]
+   },
+   "ml_engineering": {
+    "n": 3,
+    "precision": 0.0,
+    "precision_ci": [
+     null,
+     null
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     0.0,
+     0.5615
+    ]
+   },
+   "model:acceptance": {
+    "n": 4,
+    "precision": 0.0,
+    "precision_ci": [
+     null,
+     null
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     0.0,
+     0.4899
+    ]
+   },
+   "model:eta": {
+    "n": 4,
+    "precision": 0.0,
+    "precision_ci": [
+     null,
+     null
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     0.0,
+     0.4899
+    ]
+   },
+   "sales": {
+    "n": 10,
+    "precision": 0.0,
+    "precision_ci": [
+     null,
+     null
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     0.0,
+     0.2775
+    ]
+   }
+  }
+ },
+ "rule_dev": {
+  "n": 98,
+  "accuracy": 1.0,
+  "accuracy_ci": [
+   0.9623,
+   1.0
+  ],
+  "precision": 1.0,
+  "precision_ci": [
+   0.7143,
+   1.0
+  ],
+  "recall": 1.0,
+  "recall_ci": [
+   0.7143,
+   1.0
+  ],
+  "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+  "answered": 98,
+  "per_class": {
+   "data_science": {
+    "n": 43,
+    "precision": 1.0,
+    "precision_ci": [
+     0.918,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.918,
+     1.0
+    ]
+   },
+   "lead": {
+    "n": 33,
+    "precision": 1.0,
+    "precision_ci": [
+     0.8957,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.8957,
+     1.0
+    ]
+   },
+   "marketing": {
+    "n": 1,
+    "precision": 1.0,
+    "precision_ci": [
+     0.2065,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.2065,
+     1.0
+    ]
+   },
+   "ml_engineering": {
+    "n": 3,
+    "precision": 1.0,
+    "precision_ci": [
+     0.4385,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.4385,
+     1.0
+    ]
+   },
+   "model:acceptance": {
+    "n": 4,
+    "precision": 1.0,
+    "precision_ci": [
+     0.5101,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.5101,
+     1.0
+    ]
+   },
+   "model:eta": {
+    "n": 4,
+    "precision": 1.0,
+    "precision_ci": [
+     0.5101,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.5101,
+     1.0
+    ]
+   },
+   "sales": {
+    "n": 10,
+    "precision": 1.0,
+    "precision_ci": [
+     0.7225,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.7225,
+     1.0
+    ]
+   }
+  }
+ },
+ "dev_by_source": {
+  "rule": {
+   "n": 98,
+   "accuracy": 0.7755,
+   "accuracy_ci": [
+    0.6834,
+    0.8468
+   ],
+   "precision": 0.2374,
+   "precision_ci": [
+    0.2229,
+    0.2561
+   ],
+   "recall": 0.2857,
+   "recall_ci": [
+    0.2857,
+    0.2857
+   ],
+   "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+   "answered": 98,
+   "per_class": {
+    "data_science": {
+     "n": 43,
+     "precision": 0.6615,
+     "precision_ci": [
+      0.5404,
+      0.7647
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.918,
+      1.0
+     ]
+    },
+    "lead": {
+     "n": 33,
+     "precision": 1.0,
+     "precision_ci": [
+      0.8957,
+      1.0
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.8957,
+      1.0
+     ]
+    },
+    "marketing": {
+     "n": 1,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.7935
+     ]
+    },
+    "ml_engineering": {
+     "n": 3,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.5615
+     ]
+    },
+    "model:acceptance": {
+     "n": 4,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.4899
+     ]
+    },
+    "model:eta": {
+     "n": 4,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.4899
+     ]
+    },
+    "sales": {
+     "n": 10,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.2775
+     ]
+    }
+   }
+  }
+ },
+ "dev_calibration_error": 0.1358,
+ "limits": [
+  "Measured on dev rows; the sealed partition is read once, under 22.3's gate.",
+  "Trained on generated tables (22.1): it learns these planted kinds, not real tables.",
+  "A group is a base and a seed: dev holds new seeds of the same bases as training, not new kinds of table, so dev measures reading planted kinds in tables like those trained on.",
+  "Every generated table plants the same kinds, so intervals drawn by table group are narrow: they say how stable the model is across these tables, not across other kinds of table."
+ ]
+}

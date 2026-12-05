@@ -1,0 +1,107 @@
+{
+ "schema_version": "dclab_core.decision_model_card.v1",
+ "point": "data.cases_table",
+ "name": "data.cases_table.boosting",
+ "version": "10bdad4ac63e",
+ "family": "boosting",
+ "strength": 0.1,
+ "features": 13,
+ "fields": [
+  "columns",
+  "key_unique",
+  "name_says_cases",
+  "reason_like",
+  "rows",
+  "status_constant"
+ ],
+ "excluded": [],
+ "trained_on": 1605,
+ "trained_set": "32faf1b8eb09d9b3fd045beacf76471cdacb213160dad6a86523f993caf07ee1",
+ "groups": 996,
+ "label_sources": {
+  "rule": 1602,
+  "teacher": 3
+ },
+ "chosen_by": "out-of-fold accuracy over 5 folds grouped by table; best boosting:0.1",
+ "oof_accuracy": {
+  "logistic:0.1": 0.99,
+  "logistic:1.0": 0.9981,
+  "logistic:10.0": 0.9975,
+  "boosting:0.1": 0.9981,
+  "boosting:1.0": 0.9969,
+  "boosting:10.0": 0.9969
+ },
+ "calibration": "Platt scaling on the same 5 table-grouped folds of the training rows",
+ "dev": {
+  "n": 616,
+  "accuracy": 1.0,
+  "accuracy_ci": [
+   0.9938,
+   1.0
+  ],
+  "precision": 1.0,
+  "precision_ci": [
+   0.7008,
+   1.0
+  ],
+  "recall": 1.0,
+  "recall_ci": [
+   0.7008,
+   1.0
+  ],
+  "intervals": "Wilson, 95%",
+  "answered": 616,
+  "per_class": {}
+ },
+ "rule_dev": {
+  "n": 616,
+  "accuracy": 1.0,
+  "accuracy_ci": [
+   0.9938,
+   1.0
+  ],
+  "precision": 1.0,
+  "precision_ci": [
+   0.7008,
+   1.0
+  ],
+  "recall": 1.0,
+  "recall_ci": [
+   0.7008,
+   1.0
+  ],
+  "intervals": "Wilson, 95%",
+  "answered": 616,
+  "per_class": {}
+ },
+ "dev_by_source": {
+  "rule": {
+   "n": 616,
+   "accuracy": 1.0,
+   "accuracy_ci": [
+    0.9938,
+    1.0
+   ],
+   "precision": 1.0,
+   "precision_ci": [
+    0.7008,
+    1.0
+   ],
+   "recall": 1.0,
+   "recall_ci": [
+    0.7008,
+    1.0
+   ],
+   "intervals": "Wilson, 95%",
+   "answered": 616,
+   "per_class": {}
+  }
+ },
+ "dev_calibration_error": 0.0091,
+ "limits": [
+  "Measured on dev rows; the sealed partition is read once, under 22.3's gate.",
+  "Trained on generated tables (22.1): it learns these planted kinds, not real tables.",
+  "A group is a base and a seed: dev holds new seeds of the same bases as training, not new kinds of table, so dev measures reading planted kinds in tables like those trained on.",
+  "Every generated table plants the same kinds, so intervals drawn by table group are narrow: they say how stable the model is across these tables, not across other kinds of table."
+ ]
+}

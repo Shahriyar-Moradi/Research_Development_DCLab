@@ -1,0 +1,14 @@
+{
+ "id": "S_y5k_d1",
+ "start": "small:S_y5k_d1",
+ "what": "yardstick, other rows (data noise)",
+ "pretrain": {
+  "set": "y5k_d1",
+  "settings": {},
+  "seed": 42
+ },
+ "tune": {
+  "num_epochs": 6
+ },
+ "note": "tune = B1e6 until Day 1 picks the best tuning; fixed before this recipe runs"
+}

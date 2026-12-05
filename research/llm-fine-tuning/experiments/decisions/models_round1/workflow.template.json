@@ -1,0 +1,341 @@
+{
+ "schema_version": "dclab_core.decision_model_card.v1",
+ "point": "workflow.template",
+ "name": "workflow.template.logistic",
+ "version": "4c8ac30e475c",
+ "family": "logistic",
+ "strength": 10.0,
+ "features": 10,
+ "fields": [
+  "open_questions",
+  "pack",
+  "rounds",
+  "tables"
+ ],
+ "excluded": [],
+ "trained_on": 1037,
+ "trained_set": "88d3bfb18cf47d385045421e26af20b86b720331f65eee5662ca228fbd918250",
+ "groups": 955,
+ "label_sources": {
+  "rule": 1037
+ },
+ "chosen_by": "out-of-fold accuracy over 5 folds grouped by table; best logistic:10.0",
+ "oof_accuracy": {
+  "logistic:0.1": 0.9759,
+  "logistic:1.0": 0.9942,
+  "logistic:10.0": 0.9961,
+  "boosting:0.1": 0.9884,
+  "boosting:1.0": 0.9884,
+  "boosting:10.0": 0.9884
+ },
+ "calibration": "Platt scaling on the same 5 table-grouped folds of the training rows",
+ "dev": {
+  "n": 374,
+  "accuracy": 1.0,
+  "accuracy_ci": [
+   0.9898,
+   1.0
+  ],
+  "precision": 1.0,
+  "precision_ci": [
+   0.8333,
+   1.0
+  ],
+  "recall": 1.0,
+  "recall_ci": [
+   0.8333,
+   1.0
+  ],
+  "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+  "answered": 374,
+  "per_class": {
+   "baseline": {
+    "n": 4,
+    "precision": 1.0,
+    "precision_ci": [
+     0.5101,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.5101,
+     1.0
+    ]
+   },
+   "imbalanced": {
+    "n": 31,
+    "precision": 1.0,
+    "precision_ci": [
+     0.8897,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.8897,
+     1.0
+    ]
+   },
+   "llm": {
+    "n": 2,
+    "precision": 1.0,
+    "precision_ci": [
+     0.3424,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.3424,
+     1.0
+    ]
+   },
+   "tabular": {
+    "n": 289,
+    "precision": 1.0,
+    "precision_ci": [
+     0.9869,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.9869,
+     1.0
+    ]
+   },
+   "text": {
+    "n": 35,
+    "precision": 1.0,
+    "precision_ci": [
+     0.9011,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.9011,
+     1.0
+    ]
+   },
+   "timeseries": {
+    "n": 13,
+    "precision": 1.0,
+    "precision_ci": [
+     0.7719,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.7719,
+     1.0
+    ]
+   }
+  }
+ },
+ "rule_dev": {
+  "n": 374,
+  "accuracy": 1.0,
+  "accuracy_ci": [
+   0.9898,
+   1.0
+  ],
+  "precision": 1.0,
+  "precision_ci": [
+   0.8333,
+   1.0
+  ],
+  "recall": 1.0,
+  "recall_ci": [
+   0.8333,
+   1.0
+  ],
+  "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+  "answered": 374,
+  "per_class": {
+   "baseline": {
+    "n": 4,
+    "precision": 1.0,
+    "precision_ci": [
+     0.5101,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.5101,
+     1.0
+    ]
+   },
+   "imbalanced": {
+    "n": 31,
+    "precision": 1.0,
+    "precision_ci": [
+     0.8897,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.8897,
+     1.0
+    ]
+   },
+   "llm": {
+    "n": 2,
+    "precision": 1.0,
+    "precision_ci": [
+     0.3424,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.3424,
+     1.0
+    ]
+   },
+   "tabular": {
+    "n": 289,
+    "precision": 1.0,
+    "precision_ci": [
+     0.9869,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.9869,
+     1.0
+    ]
+   },
+   "text": {
+    "n": 35,
+    "precision": 1.0,
+    "precision_ci": [
+     0.9011,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.9011,
+     1.0
+    ]
+   },
+   "timeseries": {
+    "n": 13,
+    "precision": 1.0,
+    "precision_ci": [
+     0.7719,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.7719,
+     1.0
+    ]
+   }
+  }
+ },
+ "dev_by_source": {
+  "rule": {
+   "n": 374,
+   "accuracy": 1.0,
+   "accuracy_ci": [
+    0.9898,
+    1.0
+   ],
+   "precision": 1.0,
+   "precision_ci": [
+    0.8333,
+    1.0
+   ],
+   "recall": 1.0,
+   "recall_ci": [
+    0.8333,
+    1.0
+   ],
+   "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+   "answered": 374,
+   "per_class": {
+    "baseline": {
+     "n": 4,
+     "precision": 1.0,
+     "precision_ci": [
+      0.5101,
+      1.0
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.5101,
+      1.0
+     ]
+    },
+    "imbalanced": {
+     "n": 31,
+     "precision": 1.0,
+     "precision_ci": [
+      0.8897,
+      1.0
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.8897,
+      1.0
+     ]
+    },
+    "llm": {
+     "n": 2,
+     "precision": 1.0,
+     "precision_ci": [
+      0.3424,
+      1.0
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.3424,
+      1.0
+     ]
+    },
+    "tabular": {
+     "n": 289,
+     "precision": 1.0,
+     "precision_ci": [
+      0.9869,
+      1.0
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.9869,
+      1.0
+     ]
+    },
+    "text": {
+     "n": 35,
+     "precision": 1.0,
+     "precision_ci": [
+      0.9011,
+      1.0
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.9011,
+      1.0
+     ]
+    },
+    "timeseries": {
+     "n": 13,
+     "precision": 1.0,
+     "precision_ci": [
+      0.7719,
+      1.0
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.7719,
+      1.0
+     ]
+    }
+   }
+  }
+ },
+ "dev_calibration_error": 0.0452,
+ "limits": [
+  "Measured on dev rows; the sealed partition is read once, under 22.3's gate.",
+  "Trained on generated tables (22.1): it learns these planted kinds, not real tables.",
+  "A group is a base and a seed: dev holds new seeds of the same bases as training, not new kinds of table, so dev measures reading planted kinds in tables like those trained on.",
+  "Every generated table plants the same kinds, so intervals drawn by table group are narrow: they say how stable the model is across these tables, not across other kinds of table."
+ ]
+}

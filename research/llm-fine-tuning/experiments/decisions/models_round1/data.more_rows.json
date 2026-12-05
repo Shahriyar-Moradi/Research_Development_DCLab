@@ -1,0 +1,48 @@
+{
+ "schema_version": "dclab_core.decision_model_card.v1",
+ "point": "data.more_rows",
+ "name": "data.more_rows.boosting",
+ "version": "a5d603fd6ba1",
+ "family": "boosting",
+ "strength": 0.1,
+ "features": 14,
+ "fields": [
+  "columns",
+  "cv_mean",
+  "gain_high",
+  "gain_low",
+  "kind",
+  "margin",
+  "metric",
+  "positive_rate",
+  "rows"
+ ],
+ "excluded": [],
+ "trained_on": 58,
+ "trained_set": "abeed6b59fc5986ffba94406bf2832db071b9296a64021c6ea8118a57d637376",
+ "groups": 58,
+ "label_sources": {
+  "measured": 51,
+  "rule": 7
+ },
+ "chosen_by": "out-of-fold accuracy over 5 folds grouped by table; best boosting:0.1",
+ "oof_accuracy": {
+  "logistic:0.1": 0.5517,
+  "logistic:1.0": 0.5862,
+  "logistic:10.0": 0.7586,
+  "boosting:0.1": 0.8448,
+  "boosting:1.0": 0.8448,
+  "boosting:10.0": 0.8448
+ },
+ "calibration": "Platt scaling on the same 5 table-grouped folds of the training rows",
+ "dev": null,
+ "rule_dev": null,
+ "dev_by_source": {},
+ "dev_calibration_error": null,
+ "limits": [
+  "Measured on dev rows; the sealed partition is read once, under 22.3's gate.",
+  "Trained on generated tables (22.1): it learns these planted kinds, not real tables.",
+  "A group is a base and a seed: dev holds new seeds of the same bases as training, not new kinds of table, so dev measures reading planted kinds in tables like those trained on.",
+  "Every generated table plants the same kinds, so intervals drawn by table group are narrow: they say how stable the model is across these tables, not across other kinds of table."
+ ]
+}

@@ -242,12 +242,39 @@ def tables(role: str = "selection") -> list[tuple[str, Path, dict[str, Any]]]:
     return out
 
 
-def check_rows(d: Path, info: dict[str, Any]) -> tuple[np.ndarray, list[str]]:
-    """Labels and capped texts of rows 1..end of the pool, end = min(250, pool): never a test row."""
-    end = min(CHECK, info["pool"])
+def check_rows(d: Path, info: dict[str, Any], end: int | None = None) -> tuple[np.ndarray, list[str]]:
+    """Labels and capped texts of rows 1..end of the pool, end = min(250, pool) unless asked: never a test row."""
+    end = min(CHECK if end is None else end, info["pool"])
     y = pd.read_parquet(d / "pool_y.parquet")["y"].to_numpy()[:end]
     texts = [T.cap_text(x) for x in pd.read_parquet(d / "texts.parquet")["text"].tolist()[:end]]
     return y, texts
+
+
+# ------------------------------------------------------------------ sizes (the sprint of 2026-12-06): k labelled rows
+KS = (10, 50, 100, 200)
+BIG = 200           # k = 100 and 200 learn from rows 1..k and are checked on rows 201..450, so both share check rows
+
+
+def k_of(rid: str) -> int:
+    """A run's k: 'B1e6@k10' learned from 10 rows; a name without '@k' is a k = 50 run (Phase B's)."""
+    return int(rid.rsplit("@k", 1)[1]) if "@k" in rid else FIT
+
+
+def base_of(rid: str) -> str:
+    return rid.rsplit("@k", 1)[0]
+
+
+def window(k: int, info: dict[str, Any]) -> tuple[int, int] | None:
+    """(first check row, end) for k labelled rows, or None when the pool is too small. Rows 1..k are learned from;
+    the check rows start after them, so a check row is never a fit row, and every row is a pool row (never a test row)."""
+    if k <= FIT:
+        start, end = FIT, min(CHECK, info["pool"])
+    else:
+        start, end = BIG, BIG + CHECK
+        if info["pool"] < end:
+            return None
+    assert k <= start < end <= info["pool"], (k, start, end, info["pool"])
+    return start, end
 
 
 # ------------------------------------------------------------------ phase B: tuning recipes, one table a process (L19)
@@ -256,22 +283,26 @@ def recipe(rid: str) -> dict[str, Any]:
 
 
 def tune_one(rid: str, n: int, role: str = "selection") -> None:
-    """Tune the start model on rows 1-50 of table n with the recipe's settings; save P(yes) for rows 51..end."""
+    """Tune the start model on rows 1..k of table n with the recipe's settings; save P(yes) for its check rows.
+    `rid` is a recipe id, with '@k10' (or 100, 200) for another size; without it k = 50 and rows 51..250 (Phase B)."""
     import shutil
     import time
-    rc = recipe(rid)
+    k = k_of(rid)
+    rc = recipe(base_of(rid))
     t, d, info = tables(role)[n]
     out = EXP / "runs" / rid / role / f"{t.replace('/', '__')}.json"
-    if out.exists():
+    w = window(k, info)
+    if out.exists() or w is None:
         return
-    y, texts = check_rows(d, info)
+    start_row, end = w
+    y, texts = check_rows(d, info, end)
     task = info["task"]
     if rc.get("task") == "meaning":
         mean = T_MEANINGS().get(t)
         task = mean["task"] if mean else task
     named = {**info, "task": task}
     words = {1: info["positive"], 0: next(w for w in info["labels"] if w != info["positive"])}
-    start = T.merged() if rc.get("start", "cross") == "cross" else T.S.gliner_base()
+    start = start_model(rc)
     settings = {**T.TUNE, **rc.get("tune", {})}
     dev = T.device() if os.environ.get("TTC_DEVICE") != "cpu" else "cpu"
     preds = []
@@ -279,17 +310,68 @@ def tune_one(rid: str, n: int, role: str = "selection") -> None:
         work = EXP / "_work" / rid / t.replace("/", "__") / str(seed)
         work.mkdir(parents=True, exist_ok=True)
         tune = work / "tune.jsonl"
-        tune.write_text("".join(T.line(texts[i], task, info["labels"], words[int(y[i])]) + "\n" for i in range(FIT)))
+        tune.write_text("".join(T.line(texts[i], task, info["labels"], words[int(y[i])]) + "\n" for i in range(k)))
         t0 = time.monotonic()
         T.fit(start, tune, work / "lora", {**settings, "seed": seed})
         m = T.load(start, T.adapter_of(work / "lora"), dev)
-        preds.append(T.gliner_p(m, named, texts[FIT:]))
+        preds.append(T.gliner_p(m, named, texts[start_row:end]))
         del m
         shutil.rmtree(work, ignore_errors=True)
         print(f"{rid} {role} {n} {t} seed {seed}: {time.monotonic() - t0:.0f} s", flush=True)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"p": [float(x) for x in np.mean(preds, axis=0)], "recipe": rc, "settings": settings,
-                               "device": dev, "made": T.now()}))
+                               "k": k, "rows": [start_row, end], "device": dev, "made": T.now()}))
+
+
+# ------------------------------------------------------------------ small retrains (Day 2): a pre-trained model from a sprint set
+SMALL = EXP / "small"
+
+
+def start_model(rc: dict[str, Any]) -> str:
+    """The model a recipe tunes from: 'cross' (stage 2's), 'base' (GLiNER2.5-Decide), or 'small:NAME' (a small retrain
+    described by recipes/NAME.json's "pretrain", trained here the first time it is asked for)."""
+    st = rc.get("start", "cross")
+    if st == "cross":
+        return T.merged()
+    if st == "base":
+        return T.S.gliner_base()
+    if st.startswith("small:"):
+        return small_retrain(st.split(":", 1)[1])
+    raise ValueError(f"unknown start {st}")
+
+
+def small_retrain(name: str) -> str:
+    """Pre-train GLiNER2.5-Decide on a sprint set (sprint_sets.json) with stage 2's settings changed only as the recipe
+    says; return a whole model to tune from (LoRA merged in; a fully fine-tuned model as it is). Kept with its settings,
+    data manifest and time in small/NAME/run.json."""
+    import time
+    import sprint_data as SD
+    spec = recipe(name)["pretrain"]
+    out = SMALL / name
+    model = out / "cross_merged"
+    if (model / "config.json").exists():
+        return str(model)
+    data = SD.SETS / f"{spec['set']}.jsonl"
+    if not data.exists():
+        SD.make(spec["set"])
+    settings = {**T.PRE, **spec.get("settings", {}), "seed": spec.get("seed", 42)}
+    t0 = time.monotonic()
+    result = T.fit(T.S.gliner_base(), data, out / "cross", settings)
+    seconds = round(time.monotonic() - t0, 1)
+    if settings.get("use_lora", True):
+        m = T.load(T.S.gliner_base(), T.adapter_of(out / "cross"), "cpu")
+        m.save_pretrained(str(model))
+    else:
+        import shutil
+        shutil.copytree(next(out / "cross" / n for n in ("final", "best") if (out / "cross" / n).exists()), model)
+    base = Path(T.S.gliner_base())
+    for f in base.iterdir():                                        # the processor's files, as stage2.merged does
+        if f.is_file() and not (model / f.name).exists():
+            (model / f.name).write_bytes(f.read_bytes())
+    (out / "run.json").write_text(json.dumps({"name": name, "settings": settings, "set": spec["set"],
+                                              "set_manifest": json.loads((SD.SETS / f"{spec['set']}.json").read_text()) | {"tables_list": "..."},
+                                              "seconds": seconds, "result": json.loads(json.dumps(result, default=str)), "made": T.now()}, indent=1))
+    return str(model)
 
 
 def T_MEANINGS() -> dict[str, Any]:
@@ -299,15 +381,22 @@ def T_MEANINGS() -> dict[str, Any]:
 def scores(rid: str, role: str = "selection") -> pd.DataFrame:
     """Every metric per table for a recipe's saved predictions (benchmark.metrics), plus A1's decisions."""
     import benchmark as B
+    k = k_of(rid)
     rows = []
     for t, d, info in tables(role):
         f = EXP / "runs" / rid / role / f"{t.replace('/', '__')}.json"
-        if not f.exists():
+        w = window(k, info)
+        if not f.exists() or w is None:
             continue
-        y, _ = check_rows(d, info)
+        start, end = w
+        y = pd.read_parquet(d / "pool_y.parquet")["y"].to_numpy()[:end]
         p = np.array(json.loads(f.read_text())["p"])
-        yc = y[FIT:]
-        cut = np.quantile(p, 1 - y[:FIT].mean())
+        yc = y[start:end]
+        if len(p) != len(yc):
+            raise ValueError(f"{rid} {t}: {len(p)} predictions for {len(yc)} check rows")
+        if len(set(yc)) < 2:                                        # a check window with one class has no AUC
+            continue
+        cut = np.quantile(p, 1 - y[:k].mean())
         rows.append({"table": t, **B.metrics(yc, p), **{f"a1_{k}": v for k, v in decisions(yc, (p >= cut).astype(int)).items()}})
     return pd.DataFrame(rows).set_index("table")
 
@@ -330,6 +419,338 @@ def compare(a: str, b: str, metric: str = "roc_auc", floor: float = 0.0) -> None
     print(pd.DataFrame({a: A.loc[common, cols].mean(), b: Bs.loc[common, cols].mean()}).round(3).T.to_string())
 
 
+# ------------------------------------------------------------------ the sprint (plan of 2026-12-06): baselines, hybrid, traits, register
+SPRINT = HERE / "sprint_runs.json"          # the pre-registered runs: id, track, change, reference (written before each run)
+
+
+def _put(rid: str, t: str, p: np.ndarray, role: str = "selection", **extra: Any) -> None:
+    p = np.asarray(p, dtype=float)
+    if not np.isfinite(p).all():
+        raise FloatingPointError(f"{rid} {t}: a prediction is not finite")
+    f = EXP / "runs" / rid / role / f"{t.replace('/', '__')}.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps({"p": [float(x) for x in p], "k": k_of(rid), **extra, "made": T.now()}))
+
+
+def _labelled(role: str = "selection"):
+    """Every (table, k) a size can be measured on: the table, its features and labels up to the window's end, k, window."""
+    for t, d, info in tables(role):
+        F = pd.read_parquet(d / "features.parquet").iloc[:info["pool"]]
+        yall = pd.read_parquet(d / "pool_y.parquet")["y"].to_numpy()
+        for k in KS:
+            w = window(k, info)
+            if w is not None:
+                yield t, d, info, F, yall[:w[1]], k, w
+
+
+def baselines(role: str = "selection") -> None:
+    """Boosting, logistic regression and random forest (stage 2's own `trees_fit_predict`) at every k. Rows 1..k
+    teach; the window's check rows are predicted. With one class in rows 1..k a model can't be fit: a constant 0.5,
+    which scores AUC 0.5, as it would for a person holding only one kind of label."""
+    for t, d, info, F, y, k, (s, e) in _labelled(role):
+        done = all((EXP / "runs" / f"{a}@k{k}" / role / f"{t.replace('/', '__')}.json").exists() for a in ("random_forest", "logistic", "boosting"))
+        if done:
+            continue
+        if len(set(y[:k])) < 2:
+            got = {a: np.full(e - s, 0.5) for a in ("random_forest", "logistic", "boosting")}
+        else:
+            got = T.trees_fit_predict(F.iloc[:k], y[:k], F.iloc[s:e])
+        for a, p in got.items():
+            _put(f"{a}@k{k}", t, p, role, one_class=len(set(y[:k])) < 2)
+        print(f"baselines k={k} {t}", flush=True)
+
+
+def tabicl_runs(role: str = "selection") -> None:
+    """TabICLv2 at every k, in `.venv-tabicl` (its own environment), the same rows as `baselines`."""
+    from tabicl import TabICLClassifier
+    for t, d, info, F, y, k, (s, e) in _labelled(role):
+        if (EXP / "runs" / f"tabicl@k{k}" / role / f"{t.replace('/', '__')}.json").exists():
+            continue
+        if len(set(y[:k])) < 2:
+            p = np.full(e - s, 0.5)
+        else:
+            clf = TabICLClassifier(random_state=0, device=os.environ.get("TABICL_DEVICE", "cpu")).fit(F.iloc[:k], y[:k])
+            p = clf.predict_proba(F.iloc[s:e])[:, list(clf.classes_).index(1)]
+        _put(f"tabicl@k{k}", t, p, role, one_class=len(set(y[:k])) < 2)
+        print(f"tabicl k={k} {t}", flush=True)
+
+
+ZS = "_zeroshot_cross"                       # the pre model's untuned P(yes) on every pool row up to 450: the text prior
+
+
+def zeroshot_prior(role: str = "selection") -> None:
+    """The cross GLiNER with no tuning on rows 1..min(450, pool) of every table: no label is read. The hybrid uses it
+    as the text model's prior on both the k rows and the check rows."""
+    dev = T.device() if os.environ.get("TTC_DEVICE") != "cpu" else "cpu"
+    m = None
+    for t, d, info in tables(role):
+        f = EXP / "runs" / ZS / role / f"{t.replace('/', '__')}.json"
+        if f.exists():
+            continue
+        m = m or T.load(T.merged(), dev=dev)
+        end = min(info["pool"], BIG + CHECK)
+        texts = [T.cap_text(x) for x in pd.read_parquet(d / "texts.parquet")["text"].tolist()[:end]]
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"p": [float(x) for x in T.gliner_p(m, info, texts)], "rows": [0, end], "device": dev, "made": T.now()}))
+        print(f"zero-shot prior {t}: {end} rows", flush=True)
+
+
+def _logit(p: np.ndarray) -> np.ndarray:
+    p = np.clip(np.asarray(p, dtype=float), 1e-4, 1 - 1e-4)
+    return np.log(p / (1 - p))
+
+
+def _codes(F: pd.DataFrame) -> pd.DataFrame:
+    """Numbers stay numbers, everything else an integer code (missing = -1): the matrix XGBoost reads."""
+    out = pd.DataFrame(index=F.index)
+    for c in F.columns:
+        x = pd.to_numeric(F[c], errors="coerce")
+        out[str(c)] = x if x.notna().mean() >= 0.95 and x.notna().any() else pd.Series(pd.factorize(F[c].astype(str))[0], index=F.index).astype(float)
+    return out
+
+
+def _folds(y: np.ndarray) -> int:
+    return int(min(5, np.bincount(y.astype(int)).min()))
+
+
+def hybrid(gliner: str = "B1e6", role: str = "selection") -> None:
+    """Track H: the text model combined with trees, three ways, every rule fixed before any score is seen.
+
+    - hyb_rank:  the equal-weight sum of ranks of the tuned GLiNER (`gliner`, at the same k) and the random forest;
+    - hyb_stack: a logistic regression on [random forest's out-of-fold P, the zero-shot logit], fit on rows 1..k;
+    - hyb_boost: XGBoost whose starting point is s x the centred zero-shot logit, s in (0, 0.25, 0.5, 1, 2) chosen by
+      cross-validation inside rows 1..k (a tie goes to the smaller s; s = 0 is plain XGBoost, saved as xgb@k).
+    With one class in rows 1..k, every hybrid falls back to the zero-shot prior alone (the only thing that can rank)."""
+    import xgboost as xgb
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.metrics import roc_auc_score
+    from sklearn.model_selection import StratifiedKFold
+    from scipy.stats import rankdata
+    grid = (0.0, 0.25, 0.5, 1.0, 2.0)
+    params = {"n_estimators": 100, "max_depth": 3, "learning_rate": 0.1, "subsample": 1.0, "random_state": 0, "n_jobs": 4,
+              "tree_method": "hist", "verbosity": 0}
+    for t, d, info, F, y, k, (s, e) in _labelled(role):
+        name = t.replace("/", "__")
+        zf = EXP / "runs" / ZS / role / f"{name}.json"
+        if not zf.exists() or all((EXP / "runs" / f"{h}@k{k}" / role / f"{name}.json").exists() for h in ("hyb_stack", "hyb_boost", "xgb")):
+            continue
+        z = _logit(json.loads(zf.read_text())["p"])
+        zk, zc = z[:k] - z[:k].mean(), z[s:e] - z[:k].mean()           # centred on the k rows only
+        rf = EXP / "runs" / f"random_forest@k{k}" / role / f"{name}.json"
+        rf_c = np.array(json.loads(rf.read_text())["p"])
+        if len(set(y[:k])) < 2 or _folds(y[:k]) < 2:
+            for h in ("hyb_stack", "hyb_boost"):
+                _put(f"{h}@k{k}", t, zc, role, fallback="zero-shot prior")
+            _put(f"xgb@k{k}", t, np.full(e - s, 0.5), role, one_class=True)
+            continue
+        cv = StratifiedKFold(_folds(y[:k]), shuffle=True, random_state=0)
+        oof = np.zeros(k)
+        for tr, va in cv.split(np.zeros(k), y[:k]):
+            if len(set(y[:k][tr])) < 2:
+                oof[va] = y[:k][tr].mean()
+                continue
+            oof[va] = T.trees_fit_predict(F.iloc[:k].iloc[tr], y[:k][tr], F.iloc[:k].iloc[va])["random_forest"]
+        lr = LogisticRegression(max_iter=1000).fit(np.c_[_logit(oof), zk], y[:k])
+        _put(f"hyb_stack@k{k}", t, lr.predict_proba(np.c_[_logit(rf_c), zc])[:, 1], role, coef=[float(c) for c in lr.coef_[0]])
+        X = _codes(pd.concat([F.iloc[:k], F.iloc[s:e]]))
+        Xk, Xc = X.iloc[:k].to_numpy(), X.iloc[k:].to_numpy()
+        cvs = {}
+        for sc in grid:
+            got = []
+            for tr, va in cv.split(np.zeros(k), y[:k]):
+                if len(set(y[:k][tr])) < 2 or len(set(y[:k][va])) < 2:
+                    continue
+                m = xgb.XGBClassifier(**params).fit(Xk[tr], y[:k][tr], base_margin=sc * zk[tr])
+                got.append(roc_auc_score(y[:k][va], m.predict_proba(Xk[va], base_margin=sc * zk[va])[:, 1]))
+            cvs[sc] = float(np.mean(got)) if got else 0.5
+        best = max(grid, key=lambda sc: (round(cvs[sc], 6), -sc))
+        for rid, sc in ((f"hyb_boost@k{k}", best), (f"xgb@k{k}", 0.0)):
+            m = xgb.XGBClassifier(**params).fit(Xk, y[:k], base_margin=sc * zk)
+            _put(rid, t, m.predict_proba(Xc, base_margin=sc * zc)[:, 1], role, scale=sc, cv=cvs)
+        print(f"hybrid k={k} {t}: s={best}", flush=True)
+    for t, d, info, F, y, k, (s, e) in _labelled(role):                  # the rank mix needs a tuned GLiNER run at this k
+        name = t.replace("/", "__")
+        g = EXP / "runs" / (gliner if k == FIT else f"{gliner}@k{k}") / role / f"{name}.json"
+        rf = EXP / "runs" / f"random_forest@k{k}" / role / f"{name}.json"
+        if g.exists() and rf.exists():
+            pg, pr = np.array(json.loads(g.read_text())["p"]), np.array(json.loads(rf.read_text())["p"])
+            _put(f"hyb_rank@k{k}", t, (rankdata(pg) + rankdata(pr)) / (2 * len(pg)), role, gliner=gliner)
+
+
+_CODE = __import__("re").compile(r"^(v|x|f|a|att|attr|col|column|feature|feat|var|c|q)[_ ]?\d+$", __import__("re").I)
+
+
+def traits(role: str = "selection") -> pd.DataFrame:
+    """One line a table: what kind of table it is, for reading where a change helps (no model; labels of pool rows
+    only, never a test row). `rf_auc_k50` is read from the baseline run once it exists."""
+    from sklearn.metrics import roc_auc_score
+    rows = []
+    for t, d, info in tables(role):
+        F = pd.read_parquet(d / "features.parquet").iloc[:info["pool"]]
+        end = min(CHECK, info["pool"])
+        y = pd.read_parquet(d / "pool_y.parquet")["y"].to_numpy()[:end]
+        texts = pd.read_parquet(d / "texts.parquet")["text"].tolist()[:end]
+        num = [c for c in F.columns if pd.to_numeric(F[c], errors="coerce").notna().mean() >= 0.95 and F[c].notna().any()]
+        text_cols = [c for c in F.columns if c not in num and F[c].astype(str).str.len().mean() > 20]
+        singles = []
+        for c in F.columns:
+            x = pd.to_numeric(F[c].iloc[:end], errors="coerce") if c in num else pd.Series(pd.factorize(F[c].iloc[:end].astype(str))[0])
+            x = x.fillna(x.median() if x.notna().any() else 0).to_numpy()
+            if len(set(x)) > 1:
+                a = roc_auc_score(y, x)
+                singles.append(max(a, 1 - a))
+        rows.append({"table": t, "source": t.split("/")[0], "pool": info["pool"], "features": F.shape[1],
+                     "numeric_share": round(len(num) / max(F.shape[1], 1), 3), "text_columns": len(text_cols),
+                     "coded_names_share": round(np.mean([bool(_CODE.match(str(c).strip())) for c in F.columns]), 3),
+                     "row_words": round(float(np.mean([len(x.split()) for x in texts])), 1),
+                     "positive_share": round(float(y[:FIT].mean()), 3), "best_single_auc": round(max(singles), 3) if singles else None,
+                     "has_card": (EXP / "cards" / f"{t.replace('/', '__')}.json").exists()})
+    df = pd.DataFrame(rows).set_index("table")
+    rf = scores("random_forest@k50", role) if (EXP / "runs" / "random_forest@k50").exists() else None
+    if rf is not None:
+        df["rf_auc_k50"] = rf["roc_auc"].round(3)
+    df.to_csv(HERE / "TRAITS.csv")
+    print(f"{len(df)} tables -> {HERE / 'TRAITS.csv'}")
+    return df
+
+
+def register(role: str = "selection") -> None:
+    """REGISTER.csv (a line a run) and WHERE_IT_HELPS.csv (a line a run and table) from `sprint_runs.json` and the saved
+    predictions: written by code, never by hand. A run is judged against its reference on the tables both have, at
+    its own k, with the keep rule (gain >= max(0.01, 2 x noise), better on more than half, bootstrap 2.5 % above 0)."""
+    reg = json.loads(SPRINT.read_text())
+    noise = reg.get("noise", 0.0)
+    tr = pd.read_csv(HERE / "TRAITS.csv").set_index("table") if (HERE / "TRAITS.csv").exists() else None
+    lines, where = [], []
+    for r in reg["runs"]:
+        rid, ref = r["id"], r.get("ref")
+        if not (EXP / "runs" / rid / role).exists():
+            lines.append({**{k: r.get(k) for k in ("id", "track", "change", "ref", "date")}, "k": k_of(rid), "tables": 0, "verdict": "not run"})
+            continue
+        S = scores(rid, role)
+        line = {**{k: r.get(k) for k in ("id", "track", "change", "ref", "date")}, "k": k_of(rid), "tables": len(S),
+                **{m: round(float(S[m].mean()), 4) for m in ("roc_auc", "pr_auc", "a1_f1", "a1_accuracy")},
+                "recipe_sha": __import__("hashlib").sha256(json.dumps(recipe(base_of(rid)), sort_keys=True).encode()).hexdigest()[:12] if (RECIPES / f"{base_of(rid)}.json").exists() else ""}
+        if ref and (EXP / "runs" / ref / role).exists():
+            R = scores(ref, role)
+            common = S.index.intersection(R.index)
+            g = (S.loc[common, "roc_auc"] - R.loc[common, "roc_auc"])
+            rng = np.random.default_rng(0)
+            bs = [g.to_numpy()[rng.integers(0, len(g), len(g))].mean() for _ in range(2000)]
+            lo, hi = np.percentile(bs, 2.5), np.percentile(bs, 97.5)
+            keep = g.mean() >= max(0.01, 2 * noise) and (g > 0).sum() > len(g) / 2 and lo > 0
+            line.update({"ref_roc_auc": round(float(R.loc[common, "roc_auc"].mean()), 4), "gain": round(float(g.mean()), 4),
+                         "gain_lo": round(float(lo), 4), "gain_hi": round(float(hi), 4), "better_on": f"{int((g > 0).sum())}/{len(g)}",
+                         "verdict": "KEEP" if keep else "drop"})
+            for tb, v in g.items():
+                where.append({"id": rid, "ref": ref, "k": k_of(rid), "table": tb, "gain": round(float(v), 4),
+                              "roc_auc": round(float(S.loc[tb, "roc_auc"]), 4), **(tr.loc[tb].to_dict() if tr is not None and tb in tr.index else {})})
+        line["lesson"] = r.get("lesson", "")
+        lines.append(line)
+    pd.DataFrame(lines).to_csv(HERE / "REGISTER.csv", index=False)
+    pd.DataFrame(where).to_csv(HERE / "WHERE_IT_HELPS.csv", index=False)
+    print(pd.DataFrame(lines)[[c for c in ("id", "k", "tables", "roc_auc", "ref_roc_auc", "gain", "gain_lo", "better_on", "verdict") if c in pd.DataFrame(lines)]].to_string(index=False))
+
+
+def check_runs(role: str = "selection") -> None:
+    """Every saved prediction file: finite, the right length for its window, and not constant (one-class fits excepted)."""
+    bad = 0
+    for run in sorted((EXP / "runs").iterdir()):
+        if not (run / role).is_dir() or run.name.startswith("_"):
+            continue
+        k = k_of(run.name)
+        for t, d, info in tables(role):
+            f = run / role / f"{t.replace('/', '__')}.json"
+            w = window(k, info)
+            if not f.exists() or w is None:
+                continue
+            doc = json.loads(f.read_text())
+            p = np.array(doc["p"])
+            why = ("not finite" if not np.isfinite(p).all() else f"{len(p)} rows, window {w[1] - w[0]}" if len(p) != w[1] - w[0]
+                   else "constant" if np.ptp(p) == 0 and not doc.get("one_class") and not doc.get("fallback") else "")
+            if why:
+                bad += 1
+                print(f"BAD {run.name} {t}: {why}")
+    print(f"checked; {bad} bad files")
+
+
+# ------------------------------------------------------------------ F0: full fine-tuning on the Mac (the owner, 2026-12-06)
+def f0(rows: int = 1600, batch: int = 8, checkpointing: bool = False) -> dict[str, Any]:
+    """Full fine-tuning smoke test: find its bugs and costs on the Mac before a paid GPU. Every weight learns (LoRA off:
+    the encoder at encoder_lr 1e-5, the heads at task_lr 1e-4), fp32, `rows` training rows drawn with seed 0 from the
+    stage 2 training set (no unseen table). Then: the saved copy reloads twice with the same predictions; a table's LoRA
+    tunes on top of it; nothing is NaN or constant. Memory and swap are sampled every 2 s. Writes `F0/f0.json`."""
+    import subprocess
+    import threading
+    import time
+
+    import torch
+    out = EXP / "F0" / f"rows{rows}_b{batch}{'_ckpt' if checkpointing else ''}"
+    out.mkdir(parents=True, exist_ok=True)
+    lines = open(T.RUN / "train_fit.jsonl").read().splitlines()
+    pick = np.random.default_rng(0).choice(len(lines), size=min(rows, len(lines)), replace=False)
+    (out / "train.jsonl").write_text("".join(lines[i] + "\n" for i in sorted(pick)))
+    peak = {"mps_gb": 0.0, "swap_gb": 0.0}
+    stop = threading.Event()
+
+    def sample() -> None:
+        while not stop.is_set():
+            try:
+                peak["mps_gb"] = max(peak["mps_gb"], torch.mps.driver_allocated_memory() / 2**30)
+                s = subprocess.run(["sysctl", "-n", "vm.swapusage"], capture_output=True, text=True).stdout
+                used = float(s.split("used = ")[1].split("M")[0]) / 1024
+                peak["swap_gb"] = max(peak["swap_gb"], used)
+            except Exception:  # noqa: BLE001 - a sample missed is not a failure
+                pass
+            stop.wait(2)
+
+    th = threading.Thread(target=sample, daemon=True)
+    th.start()
+    settings = {**T.PRE, "use_lora": False, "batch_size": batch, "num_epochs": 1, "seed": 42, "save_total_limit": 1}
+    if checkpointing:
+        settings["gradient_checkpointing"] = True
+    dev = T.device()
+    report: dict[str, Any] = {"rows": len(pick), "settings": settings, "device": dev, "made": T.now()}
+    t0 = time.monotonic()
+    try:
+        result = T.fit(T.S.gliner_base(), out / "train.jsonl", out / "model", settings)
+        report["train_seconds"] = round(time.monotonic() - t0, 1)
+        report["steps"] = int(np.ceil(len(pick) / batch))
+        report["seconds_per_step"] = round(report["train_seconds"] / report["steps"], 3)
+        report["result"] = json.loads(json.dumps(result, default=str))
+    except Exception as ex:  # noqa: BLE001 - the failure is the finding: keep it
+        report["error"] = f"{type(ex).__name__}: {str(ex)[:2000]}"
+    finally:
+        stop.set()
+        th.join()
+        report["peak_mps_gb"], report["peak_swap_gb"] = round(peak["mps_gb"], 2), round(peak["swap_gb"], 2)
+    if "error" not in report:
+        saved = next((out / "model" / n for n in ("final", "best") if (out / "model" / n).exists()), None)
+        report["saved"] = str(saved)
+        report["saved_gb"] = round(sum(f.stat().st_size for f in saved.rglob("*") if f.is_file()) / 2**30, 2) if saved else None
+        t, d, info = tables("dev")[0]
+        y, texts = check_rows(d, info)
+        try:
+            a = T.gliner_p(T.load(str(saved), dev=dev), info, texts[FIT:])
+            b = T.gliner_p(T.load(str(saved), dev=dev), info, texts[FIT:])
+            from sklearn.metrics import roc_auc_score
+            report["reload_same"] = bool(np.allclose(a, b, atol=1e-5))
+            report["finite_not_constant"] = bool(np.isfinite(a).all() and np.ptp(a) > 0)
+            report["dev_table"], report["dev_zero_shot_auc"] = t, round(float(roc_auc_score(y[FIT:], a)), 4)
+            words = {1: info["positive"], 0: next(w for w in info["labels"] if w != info["positive"])}
+            tune = out / "tune.jsonl"
+            tune.write_text("".join(T.line(texts[i], info["task"], info["labels"], words[int(y[i])]) + "\n" for i in range(FIT)))
+            T.fit(str(saved), tune, out / "lora", T.TUNE)
+            c = T.gliner_p(T.load(str(saved), T.adapter_of(out / "lora"), dev), info, texts[FIT:])
+            report["lora_on_full_ok"] = bool(np.isfinite(c).all() and np.ptp(c) > 0)
+            report["dev_tuned_auc"] = round(float(roc_auc_score(y[FIT:], c)), 4)
+        except Exception as ex:  # noqa: BLE001
+            report["after_error"] = f"{type(ex).__name__}: {str(ex)[:2000]}"
+    (out / "f0.json").write_text(json.dumps(report, indent=1, default=str))
+    print(json.dumps({k: v for k, v in report.items() if k not in ("settings", "result")}, indent=1, default=str))
+    return report
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "audit":
@@ -343,6 +764,22 @@ if __name__ == "__main__":
         tune_one(sys.argv[2], int(sys.argv[3]), sys.argv[4] if len(sys.argv) > 4 else "selection")
     elif cmd == "count":
         print(len(tables(sys.argv[2] if len(sys.argv) > 2 else "selection")))
+    elif cmd == "baselines":                                        # trees at every k (CPU; no PyTorch in this process)
+        baselines()
+    elif cmd == "tabicl":                                           # .venv-tabicl/bin/python exp.py tabicl
+        tabicl_runs()
+    elif cmd == "zeroshot-prior":                                   # the text prior for the hybrid (GPU or TTC_DEVICE=cpu)
+        zeroshot_prior()
+    elif cmd == "hybrid":                                           # exp.py hybrid [tuned GLiNER recipe]
+        hybrid(sys.argv[2] if len(sys.argv) > 2 else "B1e6")
+    elif cmd == "traits":
+        traits()
+    elif cmd == "register":
+        register()
+    elif cmd == "check-runs":
+        check_runs()
+    elif cmd == "f0":                                               # exp.py f0 [rows] [batch] [--ckpt]
+        f0(int(sys.argv[2]) if len(sys.argv) > 2 else 1600, int(sys.argv[3]) if len(sys.argv) > 3 else 8, "--ckpt" in sys.argv)
     elif cmd == "compare":                                          # exp.py compare A B [metric] [noise floor]
         compare(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else "roc_auc",
                 float(sys.argv[5]) if len(sys.argv) > 5 else 0.0)

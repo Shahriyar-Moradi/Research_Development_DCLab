@@ -359,3 +359,33 @@ with a check that refuses non-float32 weights and a stop on a non-finite loss; t
 B1e6 0.883). The loss ends near 0.70 and the predictions sit in a narrow band (0.47 to 0.49): the model ranks but is
 barely moved from 0.5 by 130 steps at 1e-5. One table only: no conclusion. Time: 9 to 10 minutes an arm while sharing
 the GPU with Phase B, so all 55 tables and both arms need about 9 to 17 hours.
+
+## The sprint (plan of 2026-12-06): 3 days of tracked experiments, then the big training
+
+Written 2026-12-06 03:10, before any of its scores. Plan: `~/.claude/plans/...eventual-planet.md` (owner-approved).
+Goal: find what lets GLiNER reach or beat random forest, on most tables and at k = 10, 50, 100 and 200, and turn it
+into the recipe of one big training (full fine-tuning on Colab, a LoRA retrain with more tables, or QLoRA).
+
+**Two tracks, reported apart (the owner):** A = GLiNER alone (chooses the big training's recipe); H = GLiNER combined
+with trees (the product may use it).
+
+**Sizes, fixed before any run.** k = 10 and 50: learn from rows 1..k, check rows 51..250, all 55 selection tables.
+k = 100 and 200: learn from rows 1..k, check rows 201..450, the 31 tables with a pool of at least 450 rows. Every row is
+a pool row; no test row is read until the final, once-only check. With one class in rows 1..k (common at k = 10 for
+rare positives) a tree model cannot be fit and scores 0.5; GLiNER's zero-shot prior still ranks, so this is a place
+where the text model can earn its keep.
+
+**Tracking.** Every run is pre-registered in `sprint_runs.json`; `exp.py register` writes `REGISTER.csv` (a line a run:
+scores, gain against its reference with the bootstrap range, verdict) and `WHERE_IT_HELPS.csv` (a line a run and
+table: the gain beside the table's traits from `TRAITS.csv`). The same keep rule as Phase B.
+
+**Day 1, H1: baselines at every k** (random forest, logistic regression, boosting; TabICLv2). Expected: RF about 0.77
+at k = 50 (0.767 on the 31 test tables' pools), higher at 100 and 200, close to 0.5 at k = 10 on tables with rare
+positives.
+
+**Day 1, H2: the hybrid, three rules fixed now** (`exp.hybrid`):
+- hyb_boost: XGBoost starting from s x the zero-shot GLiNER logit (centred on the k rows), s in {0, 0.25, 0.5, 1, 2}
+  chosen by cross-validation inside the k rows, a tie to the smaller s; s = 0 is plain XGBoost, saved as xgb@k.
+- hyb_stack: logistic regression on [random forest's out-of-fold P, the zero-shot logit], fit on the k rows.
+- hyb_rank: the equal-weight rank sum of tuned GLiNER (B1e6) and random forest (k = 50, where B1e6 exists).
+Expected (literature: LLM-Boost, ForestLLM): +0.00 to +0.02 over RF at k = 50, more at k = 10, about 0 at k = 200.

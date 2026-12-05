@@ -1,0 +1,9 @@
+{
+ "id": "BC2",
+ "start": "cross",
+ "what": "6 passes and learning rate 2e-4, batch 8 (sprint, 2026-12-06)",
+ "tune": {
+  "num_epochs": 6,
+  "task_lr": 0.0002
+ }
+}

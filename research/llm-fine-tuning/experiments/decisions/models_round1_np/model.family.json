@@ -1,0 +1,1053 @@
+{
+ "schema_version": "dclab_core.decision_model_card.v1",
+ "point": "model.family",
+ "name": "model.family.boosting",
+ "version": "ffb86669f0d3",
+ "family": "boosting",
+ "strength": 10.0,
+ "features": 7,
+ "fields": [
+  "columns",
+  "rows",
+  "stage",
+  "task"
+ ],
+ "excluded": [],
+ "trained_on": 1663,
+ "trained_set": "2994465fc1ced763578ea132a47e8ff057189df7492355c494f718ed5a42acf9",
+ "groups": 1654,
+ "label_sources": {
+  "rule": 1004,
+  "measured": 659
+ },
+ "chosen_by": "out-of-fold accuracy over 5 folds grouped by table; best boosting:10.0",
+ "oof_accuracy": {
+  "logistic:0.1": 0.4414,
+  "logistic:1.0": 0.4546,
+  "logistic:10.0": 0.4552,
+  "boosting:0.1": 0.7733,
+  "boosting:1.0": 0.7745,
+  "boosting:10.0": 0.7769
+ },
+ "calibration": "Platt scaling on the same 5 table-grouped folds of the training rows",
+ "dev": {
+  "n": 551,
+  "accuracy": 0.7877,
+  "accuracy_ci": [
+   0.7516,
+   0.8198
+  ],
+  "precision": 0.3858,
+  "precision_ci": [
+   0.2727,
+   0.4147
+  ],
+  "recall": 0.4368,
+  "recall_ci": [
+   0.3433,
+   0.4437
+  ],
+  "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+  "answered": 551,
+  "per_class": {
+   "0.1": {
+    "n": 1,
+    "precision": 0.0,
+    "precision_ci": [
+     null,
+     null
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     0.0,
+     0.7935
+    ]
+   },
+   "1.0": {
+    "n": 35,
+    "precision": 0.7955,
+    "precision_ci": [
+     0.655,
+     0.8885
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.9011,
+     1.0
+    ]
+   },
+   "10.0": {
+    "n": 8,
+    "precision": 0.0,
+    "precision_ci": [
+     null,
+     null
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     0.0,
+     0.3244
+    ]
+   },
+   "cox": {
+    "n": 26,
+    "precision": 0.6047,
+    "precision_ci": [
+     0.4558,
+     0.7363
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.8713,
+     1.0
+    ]
+   },
+   "discrete_boosted": {
+    "n": 11,
+    "precision": 0.0,
+    "precision_ci": [
+     null,
+     null
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     0.0,
+     0.2588
+    ]
+   },
+   "discrete_logistic": {
+    "n": 6,
+    "precision": 0.0,
+    "precision_ci": [
+     null,
+     null
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     0.0,
+     0.3903
+    ]
+   },
+   "extra_trees": {
+    "n": 56,
+    "precision": 0.8571,
+    "precision_ci": [
+     0.7216,
+     0.9328
+    ],
+    "recall": 0.6429,
+    "recall_ci": [
+     0.5119,
+     0.7554
+    ]
+   },
+   "global_gbm": {
+    "n": 36,
+    "precision": 1.0,
+    "precision_ci": [
+     0.9036,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.9036,
+     1.0
+    ]
+   },
+   "hist_gradient_boosting": {
+    "n": 18,
+    "precision": 0.5,
+    "precision_ci": [
+     0.0945,
+     0.9055
+    ],
+    "recall": 0.0556,
+    "recall_ci": [
+     0.0099,
+     0.2576
+    ]
+   },
+   "kmeans:3": {
+    "n": 1,
+    "precision": 1.0,
+    "precision_ci": [
+     0.2065,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.2065,
+     1.0
+    ]
+   },
+   "lightgbm": {
+    "n": 109,
+    "precision": 0.9273,
+    "precision_ci": [
+     0.863,
+     0.9627
+    ],
+    "recall": 0.9358,
+    "recall_ci": [
+     0.8733,
+     0.9685
+    ]
+   },
+   "linear_svm": {
+    "n": 3,
+    "precision": 0.0,
+    "precision_ci": [
+     null,
+     null
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     0.0,
+     0.5615
+    ]
+   },
+   "logistic_regression": {
+    "n": 167,
+    "precision": 0.7512,
+    "precision_ci": [
+     0.6896,
+     0.804
+    ],
+    "recall": 0.976,
+    "recall_ci": [
+     0.94,
+     0.9906
+    ]
+   },
+   "nearest_neighbours": {
+    "n": 1,
+    "precision": 1.0,
+    "precision_ci": [
+     0.2065,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.2065,
+     1.0
+    ]
+   },
+   "percentile_rules": {
+    "n": 1,
+    "precision": 0.0,
+    "precision_ci": [
+     0.0,
+     0.7935
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     0.0,
+     0.7935
+    ]
+   },
+   "pu_bagging": {
+    "n": 15,
+    "precision": 0.0,
+    "precision_ci": [
+     null,
+     null
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     0.0,
+     0.2039
+    ]
+   },
+   "ridge": {
+    "n": 28,
+    "precision": 0.7568,
+    "precision_ci": [
+     0.5988,
+     0.8664
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.8794,
+     1.0
+    ]
+   },
+   "supervised": {
+    "n": 1,
+    "precision": 0.0,
+    "precision_ci": [
+     null,
+     null
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     0.0,
+     0.7935
+    ]
+   },
+   "t_learner": {
+    "n": 5,
+    "precision": 0.2941,
+    "precision_ci": [
+     0.1328,
+     0.5313
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.5655,
+     1.0
+    ]
+   },
+   "uplift_tree": {
+    "n": 7,
+    "precision": 0.0,
+    "precision_ci": [
+     null,
+     null
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     0.0,
+     0.3543
+    ]
+   },
+   "x_learner": {
+    "n": 5,
+    "precision": 0.0,
+    "precision_ci": [
+     null,
+     null
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     0.0,
+     0.4345
+    ]
+   },
+   "xgboost": {
+    "n": 11,
+    "precision": 0.0,
+    "precision_ci": [
+     null,
+     null
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     0.0,
+     0.2588
+    ]
+   }
+  }
+ },
+ "rule_dev": {
+  "n": 551,
+  "accuracy": 0.9982,
+  "accuracy_ci": [
+   0.9898,
+   0.9997
+  ],
+  "precision": 0.9976,
+  "precision_ci": [
+   0.8136,
+   1.0
+  ],
+  "recall": 0.9984,
+  "recall_ci": [
+   0.8145,
+   1.0
+  ],
+  "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+  "answered": 551,
+  "per_class": {
+   "0.1": {
+    "n": 1,
+    "precision": 1.0,
+    "precision_ci": [
+     0.2065,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.2065,
+     1.0
+    ]
+   },
+   "1.0": {
+    "n": 35,
+    "precision": 1.0,
+    "precision_ci": [
+     0.9011,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.9011,
+     1.0
+    ]
+   },
+   "10.0": {
+    "n": 8,
+    "precision": 1.0,
+    "precision_ci": [
+     0.6756,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.6756,
+     1.0
+    ]
+   },
+   "cox": {
+    "n": 26,
+    "precision": 1.0,
+    "precision_ci": [
+     0.8713,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.8713,
+     1.0
+    ]
+   },
+   "discrete_boosted": {
+    "n": 11,
+    "precision": 1.0,
+    "precision_ci": [
+     0.7412,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.7412,
+     1.0
+    ]
+   },
+   "discrete_logistic": {
+    "n": 6,
+    "precision": 1.0,
+    "precision_ci": [
+     0.6097,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.6097,
+     1.0
+    ]
+   },
+   "extra_trees": {
+    "n": 56,
+    "precision": 1.0,
+    "precision_ci": [
+     0.9358,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.9358,
+     1.0
+    ]
+   },
+   "global_gbm": {
+    "n": 36,
+    "precision": 1.0,
+    "precision_ci": [
+     0.9036,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.9036,
+     1.0
+    ]
+   },
+   "hist_gradient_boosting": {
+    "n": 18,
+    "precision": 0.9474,
+    "precision_ci": [
+     0.7536,
+     0.9906
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.8241,
+     1.0
+    ]
+   },
+   "kmeans:3": {
+    "n": 1,
+    "precision": 1.0,
+    "precision_ci": [
+     0.2065,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.2065,
+     1.0
+    ]
+   },
+   "lightgbm": {
+    "n": 109,
+    "precision": 1.0,
+    "precision_ci": [
+     0.966,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.966,
+     1.0
+    ]
+   },
+   "linear_svm": {
+    "n": 3,
+    "precision": 1.0,
+    "precision_ci": [
+     0.4385,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.4385,
+     1.0
+    ]
+   },
+   "logistic_regression": {
+    "n": 167,
+    "precision": 1.0,
+    "precision_ci": [
+     0.9775,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.9775,
+     1.0
+    ]
+   },
+   "nearest_neighbours": {
+    "n": 1,
+    "precision": 1.0,
+    "precision_ci": [
+     0.2065,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.2065,
+     1.0
+    ]
+   },
+   "percentile_rules": {
+    "n": 1,
+    "precision": 1.0,
+    "precision_ci": [
+     0.2065,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.2065,
+     1.0
+    ]
+   },
+   "pu_bagging": {
+    "n": 15,
+    "precision": 1.0,
+    "precision_ci": [
+     0.7961,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.7961,
+     1.0
+    ]
+   },
+   "ridge": {
+    "n": 28,
+    "precision": 1.0,
+    "precision_ci": [
+     0.8754,
+     1.0
+    ],
+    "recall": 0.9643,
+    "recall_ci": [
+     0.8229,
+     0.9937
+    ]
+   },
+   "supervised": {
+    "n": 1,
+    "precision": 1.0,
+    "precision_ci": [
+     0.2065,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.2065,
+     1.0
+    ]
+   },
+   "t_learner": {
+    "n": 5,
+    "precision": 1.0,
+    "precision_ci": [
+     0.5655,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.5655,
+     1.0
+    ]
+   },
+   "uplift_tree": {
+    "n": 7,
+    "precision": 1.0,
+    "precision_ci": [
+     0.6457,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.6457,
+     1.0
+    ]
+   },
+   "x_learner": {
+    "n": 5,
+    "precision": 1.0,
+    "precision_ci": [
+     0.5655,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.5655,
+     1.0
+    ]
+   },
+   "xgboost": {
+    "n": 11,
+    "precision": 1.0,
+    "precision_ci": [
+     0.7412,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.7412,
+     1.0
+    ]
+   }
+  }
+ },
+ "dev_by_source": {
+  "measured": {
+   "n": 208,
+   "accuracy": 0.9712,
+   "accuracy_ci": [
+    0.9385,
+    0.9867
+   ],
+   "precision": 0.9605,
+   "precision_ci": [
+    0.9153,
+    0.9949
+   ],
+   "recall": 0.9336,
+   "recall_ci": [
+    0.8782,
+    0.9835
+   ],
+   "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+   "answered": 208,
+   "per_class": {
+    "extra_trees": {
+     "n": 13,
+     "precision": 0.9,
+     "precision_ci": [
+      0.5958,
+      0.9821
+     ],
+     "recall": 0.6923,
+     "recall_ci": [
+      0.4237,
+      0.8732
+     ]
+    },
+    "global_gbm": {
+     "n": 31,
+     "precision": 1.0,
+     "precision_ci": [
+      0.8897,
+      1.0
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.8897,
+      1.0
+     ]
+    },
+    "lightgbm": {
+     "n": 61,
+     "precision": 0.9839,
+     "precision_ci": [
+      0.9141,
+      0.9971
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.9408,
+      1.0
+     ]
+    },
+    "logistic_regression": {
+     "n": 82,
+     "precision": 0.9639,
+     "precision_ci": [
+      0.899,
+      0.9876
+     ],
+     "recall": 0.9756,
+     "recall_ci": [
+      0.9154,
+      0.9933
+     ]
+    },
+    "ridge": {
+     "n": 21,
+     "precision": 0.9545,
+     "precision_ci": [
+      0.782,
+      0.9919
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.8454,
+      1.0
+     ]
+    }
+   }
+  },
+  "rule": {
+   "n": 343,
+   "accuracy": 0.6764,
+   "accuracy_ci": [
+    0.6252,
+    0.7237
+   ],
+   "precision": 0.3626,
+   "precision_ci": [
+    0.2479,
+    0.3902
+   ],
+   "recall": 0.4325,
+   "recall_ci": [
+    0.3364,
+    0.4392
+   ],
+   "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+   "answered": 343,
+   "per_class": {
+    "0.1": {
+     "n": 1,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.7935
+     ]
+    },
+    "1.0": {
+     "n": 35,
+     "precision": 0.7955,
+     "precision_ci": [
+      0.655,
+      0.8885
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.9011,
+      1.0
+     ]
+    },
+    "10.0": {
+     "n": 8,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.3244
+     ]
+    },
+    "cox": {
+     "n": 26,
+     "precision": 0.6047,
+     "precision_ci": [
+      0.4558,
+      0.7363
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.8713,
+      1.0
+     ]
+    },
+    "discrete_boosted": {
+     "n": 11,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.2588
+     ]
+    },
+    "discrete_logistic": {
+     "n": 6,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.3903
+     ]
+    },
+    "extra_trees": {
+     "n": 43,
+     "precision": 0.8438,
+     "precision_ci": [
+      0.6825,
+      0.9314
+     ],
+     "recall": 0.6279,
+     "recall_ci": [
+      0.4786,
+      0.7562
+     ]
+    },
+    "global_gbm": {
+     "n": 5,
+     "precision": 1.0,
+     "precision_ci": [
+      0.5655,
+      1.0
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.5655,
+      1.0
+     ]
+    },
+    "hist_gradient_boosting": {
+     "n": 18,
+     "precision": 0.5,
+     "precision_ci": [
+      0.0945,
+      0.9055
+     ],
+     "recall": 0.0556,
+     "recall_ci": [
+      0.0099,
+      0.2576
+     ]
+    },
+    "kmeans:3": {
+     "n": 1,
+     "precision": 1.0,
+     "precision_ci": [
+      0.2065,
+      1.0
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.2065,
+      1.0
+     ]
+    },
+    "lightgbm": {
+     "n": 48,
+     "precision": 0.8542,
+     "precision_ci": [
+      0.7283,
+      0.9275
+     ],
+     "recall": 0.8542,
+     "recall_ci": [
+      0.7283,
+      0.9275
+     ]
+    },
+    "linear_svm": {
+     "n": 3,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.5615
+     ]
+    },
+    "logistic_regression": {
+     "n": 85,
+     "precision": 0.6194,
+     "precision_ci": [
+      0.535,
+      0.6972
+     ],
+     "recall": 0.9765,
+     "recall_ci": [
+      0.9182,
+      0.9935
+     ]
+    },
+    "nearest_neighbours": {
+     "n": 1,
+     "precision": 1.0,
+     "precision_ci": [
+      0.2065,
+      1.0
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.2065,
+      1.0
+     ]
+    },
+    "percentile_rules": {
+     "n": 1,
+     "precision": 0.0,
+     "precision_ci": [
+      0.0,
+      0.7935
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.7935
+     ]
+    },
+    "pu_bagging": {
+     "n": 15,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.2039
+     ]
+    },
+    "ridge": {
+     "n": 7,
+     "precision": 0.4667,
+     "precision_ci": [
+      0.2481,
+      0.6988
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.6457,
+      1.0
+     ]
+    },
+    "supervised": {
+     "n": 1,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.7935
+     ]
+    },
+    "t_learner": {
+     "n": 5,
+     "precision": 0.2941,
+     "precision_ci": [
+      0.1328,
+      0.5313
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.5655,
+      1.0
+     ]
+    },
+    "uplift_tree": {
+     "n": 7,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.3543
+     ]
+    },
+    "x_learner": {
+     "n": 5,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.4345
+     ]
+    },
+    "xgboost": {
+     "n": 11,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.2588
+     ]
+    }
+   }
+  }
+ },
+ "dev_calibration_error": 0.0706,
+ "limits": [
+  "Measured on dev rows; the sealed partition is read once, under 22.3's gate.",
+  "Trained on generated tables (22.1): it learns these planted kinds, not real tables.",
+  "A group is a base and a seed: dev holds new seeds of the same bases as training, not new kinds of table, so dev measures reading planted kinds in tables like those trained on.",
+  "Every generated table plants the same kinds, so intervals drawn by table group are narrow: they say how stable the model is across these tables, not across other kinds of table."
+ ]
+}

@@ -1486,9 +1486,9 @@
  },
  "kinds": {
   "actions": {
-   "bytes": 55261159,
-   "entries": 3863,
-   "last": "2026-12-02T15:25:36+00:00",
+   "bytes": 55312401,
+   "entries": 3876,
+   "last": "2026-12-02T21:53:37+00:00",
    "sources": 3034,
    "what": "agent steps and tool calls",
    "workspaces": [
@@ -4144,19 +4144,19 @@
    ]
   },
   "agents": {
-   "bytes": 2344998948,
-   "entries": 3691,
-   "last": "2026-12-02T14:30:47+00:00",
-   "sources": 3162,
+   "bytes": 2373904665,
+   "entries": 3703,
+   "last": "2026-12-03T02:06:59+00:00",
+   "sources": 3169,
    "what": "other agents' sessions: Claude Code (the main checkout and its worktrees), testers'",
    "workspaces": [
     "rnd"
    ]
   },
   "audit": {
-   "bytes": 4307571,
-   "entries": 758,
-   "last": "2026-12-02T15:06:03+00:00",
+   "bytes": 4311507,
+   "entries": 760,
+   "last": "2026-12-02T21:53:41+00:00",
    "sources": 425,
    "what": "the audit trail",
    "workspaces": [
@@ -7880,10 +7880,10 @@
    ]
   },
   "curation": {
-   "bytes": 1496087670,
-   "entries": 112,
-   "last": "2026-12-02T15:40:50+00:00",
-   "sources": 112,
+   "bytes": 1499494612,
+   "entries": 113,
+   "last": "2026-12-03T03:12:46+00:00",
+   "sources": 113,
    "what": "every curator's choice: where each record went, its quality, why, and its failed answers",
    "workspaces": [
     "rnd"
@@ -12805,10 +12805,10 @@
    ]
   },
   "deletions": {
-   "bytes": 83606,
-   "entries": 330,
-   "last": "2026-12-02T15:34:27+00:00",
-   "sources": 324,
+   "bytes": 84092,
+   "entries": 332,
+   "last": "2026-12-02T16:35:06+00:00",
+   "sources": 326,
    "what": "each deletion in the product, recorded beside what it removed",
    "workspaces": [
     "dev",
@@ -12825,19 +12825,19 @@
    ]
   },
   "fixes": {
-   "bytes": 219146231,
-   "entries": 2536,
-   "last": "2026-12-02T14:34:49+00:00",
-   "sources": 2480,
+   "bytes": 219801927,
+   "entries": 2557,
+   "last": "2026-12-03T02:39:39+00:00",
+   "sources": 2500,
    "what": "a failing test, the passing run after it, and the commits between",
    "workspaces": [
     "rnd"
    ]
   },
   "model_requests": {
-   "bytes": 534902590,
-   "entries": 618,
-   "last": "2026-12-02T15:06:31+00:00",
+   "bytes": 534932580,
+   "entries": 619,
+   "last": "2026-12-02T22:00:32+00:00",
    "sources": 318,
    "what": "every model request with its shadows and checks",
    "workspaces": [
@@ -13034,10 +13034,10 @@
    ]
   },
   "other": {
-   "bytes": 682888407,
-   "entries": 20487,
-   "last": "2026-12-02T15:18:44+00:00",
-   "sources": 18348,
+   "bytes": 812263357,
+   "entries": 20700,
+   "last": "2026-12-03T01:13:44+00:00",
+   "sources": 18408,
    "what": "anything else a workspace holds (logs, results, designs, transcripts, settings), so nothing is left out",
    "workspaces": [
     "dev",
@@ -17214,9 +17214,9 @@
    ]
   },
   "sessions": {
-   "bytes": 656657627,
-   "entries": 7877,
-   "last": "2026-12-02T15:34:23+00:00",
+   "bytes": 656871386,
+   "entries": 7884,
+   "last": "2026-12-02T21:37:16+00:00",
    "sources": 7029,
    "what": "the experience log's events",
    "workspaces": [
@@ -20505,9 +20505,9 @@
    ]
   },
   "students": {
-   "bytes": 77148529,
-   "entries": 699,
-   "last": "2026-12-02T15:55:16+00:00",
+   "bytes": 77149421,
+   "entries": 701,
+   "last": "2026-12-02T17:06:27+00:00",
    "sources": 507,
    "what": "every student version, whole: the fitted model, its training snapshot, card, measurements, shadow answers",
    "workspaces": [
@@ -20610,9 +20610,9 @@
    ]
   },
   "tasks": {
-   "bytes": 16905944,
-   "entries": 1199,
-   "last": "2026-12-02T15:32:34+00:00",
+   "bytes": 17073599,
+   "entries": 1202,
+   "last": "2026-12-02T17:06:27+00:00",
    "sources": 645,
    "what": "every job's state changes; the development sessions' task lists",
    "workspaces": [
@@ -20962,10 +20962,10 @@
    ]
   },
   "tests": {
-   "bytes": 768418146,
-   "entries": 18148,
-   "last": "2026-12-02T14:34:58+00:00",
-   "sources": 17401,
+   "bytes": 768427668,
+   "entries": 18156,
+   "last": "2026-12-03T01:19:56+00:00",
+   "sources": 17408,
    "what": "test runs and gates",
    "workspaces": [
     "dev",
@@ -27734,14 +27734,14 @@
       "dev": 1586,
       "sealed": 177,
       "sealed_pending": 1249,
-      "train": 3871
+      "train": 3872
      },
      "name": "understand_problem",
      "path": "sets/m4_workflow_llm/understand_problem/v2",
      "reasoning": {
       "from_record": 9907,
       "lost": 3785,
-      "none": 12356,
+      "none": 12357,
       "recorded": 3682,
       "replayed": 1
      },
@@ -27787,12 +27787,12 @@
       "dev": 32,
       "sealed": 306,
       "sealed_pending": 67,
-      "train": 362
+      "train": 363
      },
      "name": "trajectories/development",
      "path": "sets/m5_solver_llm/trajectories/development/v2",
      "reasoning": {
-      "none": 46039,
+      "none": 46042,
       "recorded": 2390
      },
      "version": "v2"
@@ -27968,15 +27968,15 @@
     },
     {
      "counts": {
-      "dev": 333,
+      "dev": 334,
       "sealed": 1,
       "sealed_pending": 306,
-      "train": 1022
+      "train": 1024
      },
      "name": "job",
      "path": "sets/m6_stepwise_decisions/job/v1",
      "reasoning": {
-      "no_model": 5553
+      "no_model": 5562
      },
      "version": "v1"
     },
@@ -28049,15 +28049,15 @@
    "sets": [
     {
      "counts": {
-      "dev": 131,
+      "dev": 132,
       "sealed": 15,
       "sealed_pending": 206,
-      "train": 451
+      "train": 453
      },
      "name": "code",
      "path": "sets/m7_judges/code/v1",
      "reasoning": {
-      "no_field": 803
+      "no_field": 806
      },
      "version": "v1"
     },
@@ -28327,8 +28327,8 @@
  },
  "quarantine": {
   ".DS_Store": 0,
-  "a_duplicate_of_a_record_already_placed": 102,
-  "broken": 64,
+  "a_duplicate_of_a_record_already_placed": 103,
+  "broken": 65,
   "the_record_s_consent_improve_does_not_allow_training": 1,
   "the_record_s_consent_operate_does_not_allow_training": 2
  },

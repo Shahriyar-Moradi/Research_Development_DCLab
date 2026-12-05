@@ -1,0 +1,17 @@
+{
+ "id": "S_b32",
+ "start": "small:S_b32",
+ "what": "D2: batch 32 with learning rate 2e-4",
+ "pretrain": {
+  "set": "y5k",
+  "settings": {
+   "batch_size": 32,
+   "task_lr": 0.0002
+  },
+  "seed": 42
+ },
+ "tune": {
+  "num_epochs": 6
+ },
+ "note": "tune = B1e6 until Day 1 picks the best tuning; fixed before this recipe runs"
+}

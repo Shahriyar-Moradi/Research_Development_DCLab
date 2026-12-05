@@ -1,0 +1,13 @@
+{
+ "about": "Day 2's training sets (sprint plan 2026-12-06), written before any of them is trained. Each is cut from the superset by sprint_data.py make NAME. Every small retrain uses 5,000 rows, so only the one thing named changes.",
+ "sets": {
+  "y5k": {"rows": 5000, "seed": 0, "why": "the yardstick: stage 2's mix (rows drawn at random from every table's first 159), at 5,000 rows"},
+  "y5k_d1": {"rows": 5000, "seed": 1, "why": "the yardstick with other rows: the data's own noise"},
+  "w25x200": {"rows": 5000, "tables": 25, "per_table": 200, "seed": 0, "why": "depth: 25 tables, 200 rows each"},
+  "w50x100": {"rows": 5000, "tables": 50, "per_table": 100, "seed": 0, "why": "50 tables, 100 rows each"},
+  "w100x50": {"rows": 5000, "tables": 100, "per_table": 50, "seed": 0, "why": "100 tables, 50 rows each"},
+  "w200x25": {"rows": 5000, "tables": 200, "per_table": 25, "seed": 0, "why": "breadth: 200 tables, 25 rows each (the yardstick is about 600 tables x 8)"},
+  "clean": {"rows": 5000, "seed": 0, "drop": ["shortcut", "unlearnable"], "why": "C1 + C2: without tables trees can't learn or that one column gives away"},
+  "balanced": {"rows": 5000, "seed": 0, "balance": true, "why": "C4: as many yes as no rows in each table"}
+ }
+}

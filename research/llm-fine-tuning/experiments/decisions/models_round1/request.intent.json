@@ -1,0 +1,402 @@
+{
+ "schema_version": "dclab_core.decision_model_card.v1",
+ "point": "request.intent",
+ "name": "request.intent.boosting",
+ "version": "d68884a56f39",
+ "family": "boosting",
+ "strength": 10.0,
+ "features": 4,
+ "fields": [
+  "has_data",
+  "signals",
+  "words"
+ ],
+ "excluded": [],
+ "trained_on": 908,
+ "trained_set": "b249cac929ff338c74988df220798ad6ad1641ae29b5d6ce009b8f1794f13173",
+ "groups": 501,
+ "label_sources": {
+  "rule": 906,
+  "person": 2
+ },
+ "chosen_by": "out-of-fold accuracy over 5 folds grouped by table; best boosting:10.0",
+ "oof_accuracy": {
+  "logistic:0.1": 0.5507,
+  "logistic:1.0": 0.5595,
+  "logistic:10.0": 0.5661,
+  "boosting:0.1": 0.7974,
+  "boosting:1.0": 0.8293,
+  "boosting:10.0": 0.8425
+ },
+ "calibration": "Platt scaling on the same 5 table-grouped folds of the training rows",
+ "dev": {
+  "n": 382,
+  "accuracy": 0.8115,
+  "accuracy_ci": [
+   0.7693,
+   0.8476
+  ],
+  "precision": 0.841,
+  "precision_ci": [
+   0.7566,
+   0.9302
+  ],
+  "recall": 0.7106,
+  "recall_ci": [
+   0.6159,
+   0.8242
+  ],
+  "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+  "answered": 382,
+  "per_class": {
+   "advice": {
+    "n": 74,
+    "precision": 0.9831,
+    "precision_ci": [
+     0.91,
+     0.997
+    ],
+    "recall": 0.7838,
+    "recall_ci": [
+     0.6773,
+     0.8623
+    ]
+   },
+   "analysis": {
+    "n": 47,
+    "precision": 0.8571,
+    "precision_ci": [
+     0.7216,
+     0.9328
+    ],
+    "recall": 0.766,
+    "recall_ci": [
+     0.6278,
+     0.864
+    ]
+   },
+   "business": {
+    "n": 14,
+    "precision": 0.5556,
+    "precision_ci": [
+     0.3372,
+     0.7544
+    ],
+    "recall": 0.7143,
+    "recall_ci": [
+     0.4535,
+     0.8828
+    ]
+   },
+   "prediction": {
+    "n": 172,
+    "precision": 0.7556,
+    "precision_ci": [
+     0.6954,
+     0.8071
+    ],
+    "recall": 0.9884,
+    "recall_ci": [
+     0.9586,
+     0.9968
+    ]
+   },
+   "preparation": {
+    "n": 30,
+    "precision": 1.0,
+    "precision_ci": [
+     0.8318,
+     1.0
+    ],
+    "recall": 0.6333,
+    "recall_ci": [
+     0.4551,
+     0.7813
+    ]
+   },
+   "reporting": {
+    "n": 45,
+    "precision": 0.8947,
+    "precision_ci": [
+     0.6861,
+     0.9706
+    ],
+    "recall": 0.3778,
+    "recall_ci": [
+     0.2511,
+     0.5237
+    ]
+   }
+  }
+ },
+ "rule_dev": {
+  "n": 382,
+  "accuracy": 0.9895,
+  "accuracy_ci": [
+   0.9734,
+   0.9959
+  ],
+  "precision": 0.9869,
+  "precision_ci": [
+   0.9679,
+   1.0
+  ],
+  "recall": 0.9688,
+  "recall_ci": [
+   0.9089,
+   1.0
+  ],
+  "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+  "answered": 382,
+  "per_class": {
+   "advice": {
+    "n": 74,
+    "precision": 1.0,
+    "precision_ci": [
+     0.9506,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.9506,
+     1.0
+    ]
+   },
+   "analysis": {
+    "n": 47,
+    "precision": 0.9216,
+    "precision_ci": [
+     0.815,
+     0.9691
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.9244,
+     1.0
+    ]
+   },
+   "business": {
+    "n": 14,
+    "precision": 1.0,
+    "precision_ci": [
+     0.7575,
+     1.0
+    ],
+    "recall": 0.8571,
+    "recall_ci": [
+     0.6006,
+     0.9599
+    ]
+   },
+   "prediction": {
+    "n": 172,
+    "precision": 1.0,
+    "precision_ci": [
+     0.9782,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.9782,
+     1.0
+    ]
+   },
+   "preparation": {
+    "n": 30,
+    "precision": 1.0,
+    "precision_ci": [
+     0.8865,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.8865,
+     1.0
+    ]
+   },
+   "reporting": {
+    "n": 45,
+    "precision": 1.0,
+    "precision_ci": [
+     0.918,
+     1.0
+    ],
+    "recall": 0.9556,
+    "recall_ci": [
+     0.8517,
+     0.9877
+    ]
+   }
+  }
+ },
+ "dev_by_source": {
+  "person": {
+   "n": 4,
+   "accuracy": 0.0,
+   "accuracy_ci": [
+    0.0,
+    0.4899
+   ],
+   "precision": 0.0,
+   "precision_ci": [
+    0.0,
+    0.0
+   ],
+   "recall": 0.0,
+   "recall_ci": [
+    0.0,
+    0.0
+   ],
+   "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+   "answered": 4,
+   "per_class": {
+    "business": {
+     "n": 2,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.6576
+     ]
+    },
+    "prediction": {
+     "n": 0,
+     "precision": 0.0,
+     "precision_ci": [
+      0.0,
+      0.4899
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      null,
+      null
+     ]
+    },
+    "reporting": {
+     "n": 2,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.6576
+     ]
+    }
+   }
+  },
+  "rule": {
+   "n": 378,
+   "accuracy": 0.8201,
+   "accuracy_ci": [
+    0.7782,
+    0.8555
+   ],
+   "precision": 0.8433,
+   "precision_ci": [
+    0.757,
+    0.9372
+   ],
+   "recall": 0.7334,
+   "recall_ci": [
+    0.6439,
+    0.843
+   ],
+   "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+   "answered": 378,
+   "per_class": {
+    "advice": {
+     "n": 74,
+     "precision": 0.9831,
+     "precision_ci": [
+      0.91,
+      0.997
+     ],
+     "recall": 0.7838,
+     "recall_ci": [
+      0.6773,
+      0.8623
+     ]
+    },
+    "analysis": {
+     "n": 47,
+     "precision": 0.8571,
+     "precision_ci": [
+      0.7216,
+      0.9328
+     ],
+     "recall": 0.766,
+     "recall_ci": [
+      0.6278,
+      0.864
+     ]
+    },
+    "business": {
+     "n": 12,
+     "precision": 0.5556,
+     "precision_ci": [
+      0.3372,
+      0.7544
+     ],
+     "recall": 0.8333,
+     "recall_ci": [
+      0.552,
+      0.953
+     ]
+    },
+    "prediction": {
+     "n": 172,
+     "precision": 0.7692,
+     "precision_ci": [
+      0.7094,
+      0.8199
+     ],
+     "recall": 0.9884,
+     "recall_ci": [
+      0.9586,
+      0.9968
+     ]
+    },
+    "preparation": {
+     "n": 30,
+     "precision": 1.0,
+     "precision_ci": [
+      0.8318,
+      1.0
+     ],
+     "recall": 0.6333,
+     "recall_ci": [
+      0.4551,
+      0.7813
+     ]
+    },
+    "reporting": {
+     "n": 43,
+     "precision": 0.8947,
+     "precision_ci": [
+      0.6861,
+      0.9706
+     ],
+     "recall": 0.3953,
+     "recall_ci": [
+      0.2637,
+      0.5442
+     ]
+    }
+   }
+  }
+ },
+ "dev_calibration_error": 0.0838,
+ "limits": [
+  "Measured on dev rows; the sealed partition is read once, under 22.3's gate.",
+  "Trained on generated tables (22.1): it learns these planted kinds, not real tables.",
+  "A group is a base and a seed: dev holds new seeds of the same bases as training, not new kinds of table, so dev measures reading planted kinds in tables like those trained on.",
+  "Every generated table plants the same kinds, so intervals drawn by table group are narrow: they say how stable the model is across these tables, not across other kinds of table."
+ ]
+}

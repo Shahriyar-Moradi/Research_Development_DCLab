@@ -1,0 +1,14 @@
+{
+ "id": "S_w100x50",
+ "start": "small:S_w100x50",
+ "what": "100 tables x 50 rows",
+ "pretrain": {
+  "set": "w100x50",
+  "settings": {},
+  "seed": 42
+ },
+ "tune": {
+  "num_epochs": 6
+ },
+ "note": "tune = B1e6 until Day 1 picks the best tuning; fixed before this recipe runs"
+}

@@ -1,0 +1,300 @@
+{
+ "about": "The sprint's runs (plan of 2026-12-06), each written here BEFORE it runs: its id (a recipe, with @k for another size), track (A: GLiNER alone; H: GLiNER with trees; base: a reference model), the one thing changed, and its reference. exp.py register turns it into REGISTER.csv and WHERE_IT_HELPS.csv; nobody writes those by hand. 'lesson' is filled after the result.",
+ "noise": 0.0011,
+ "runs": [
+  {
+   "id": "random_forest@k10",
+   "track": "base",
+   "change": "random forest, 10 labelled rows",
+   "ref": null,
+   "date": "2026-12-06"
+  },
+  {
+   "id": "random_forest@k50",
+   "track": "base",
+   "change": "random forest, 50 labelled rows",
+   "ref": null,
+   "date": "2026-12-06"
+  },
+  {
+   "id": "random_forest@k100",
+   "track": "base",
+   "change": "random forest, 100 labelled rows",
+   "ref": null,
+   "date": "2026-12-06"
+  },
+  {
+   "id": "random_forest@k200",
+   "track": "base",
+   "change": "random forest, 200 labelled rows",
+   "ref": null,
+   "date": "2026-12-06"
+  },
+  {
+   "id": "logistic@k50",
+   "track": "base",
+   "change": "logistic regression, k 50",
+   "ref": "random_forest@k50",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "boosting@k50",
+   "track": "base",
+   "change": "boosting, k 50",
+   "ref": "random_forest@k50",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "tabicl@k10",
+   "track": "base",
+   "change": "TabICLv2, k 10",
+   "ref": "random_forest@k10",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "tabicl@k50",
+   "track": "base",
+   "change": "TabICLv2, k 50",
+   "ref": "random_forest@k50",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "tabicl@k100",
+   "track": "base",
+   "change": "TabICLv2, k 100",
+   "ref": "random_forest@k100",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "tabicl@k200",
+   "track": "base",
+   "change": "TabICLv2, k 200",
+   "ref": "random_forest@k200",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "B0",
+   "track": "A",
+   "change": "GLiNER tuned, stage 2's recipe, k 50",
+   "ref": "random_forest@k50",
+   "date": "2026-12-05"
+  },
+  {
+   "id": "B1e6",
+   "track": "A",
+   "change": "GLiNER tuned 6 passes, k 50 (best Phase B so far)",
+   "ref": "random_forest@k50",
+   "date": "2026-12-05"
+  },
+  {
+   "id": "B1e6@k10",
+   "track": "A",
+   "change": "GLiNER tuned 6 passes, k 10",
+   "ref": "random_forest@k10",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "B1e6@k100",
+   "track": "A",
+   "change": "GLiNER tuned 6 passes, k 100",
+   "ref": "random_forest@k100",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "B1e6@k200",
+   "track": "A",
+   "change": "GLiNER tuned 6 passes, k 200",
+   "ref": "random_forest@k200",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "xgb@k10",
+   "track": "base",
+   "change": "XGBoost (the hybrid's s = 0), k 10",
+   "ref": "random_forest@k10",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "xgb@k50",
+   "track": "base",
+   "change": "XGBoost (the hybrid's s = 0), k 50",
+   "ref": "random_forest@k50",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "hyb_boost@k10",
+   "track": "H",
+   "change": "XGBoost starting from s x the zero-shot GLiNER logit, s chosen by CV in the k rows",
+   "ref": "random_forest@k10",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "hyb_boost@k50",
+   "track": "H",
+   "change": "the same, k 50",
+   "ref": "random_forest@k50",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "hyb_boost@k100",
+   "track": "H",
+   "change": "the same, k 100",
+   "ref": "random_forest@k100",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "hyb_boost@k200",
+   "track": "H",
+   "change": "the same, k 200",
+   "ref": "random_forest@k200",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "hyb_stack@k10",
+   "track": "H",
+   "change": "logistic regression on [RF out-of-fold P, zero-shot logit], k 10",
+   "ref": "random_forest@k10",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "hyb_stack@k50",
+   "track": "H",
+   "change": "the same, k 50",
+   "ref": "random_forest@k50",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "hyb_stack@k100",
+   "track": "H",
+   "change": "the same, k 100",
+   "ref": "random_forest@k100",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "hyb_stack@k200",
+   "track": "H",
+   "change": "the same, k 200",
+   "ref": "random_forest@k200",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "hyb_rank@k50",
+   "track": "H",
+   "change": "rank sum of tuned GLiNER (B1e6) and RF, k 50",
+   "ref": "random_forest@k50",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "BC1",
+   "track": "A",
+   "change": "tuning: 6 passes + lr 2e-4 + batch 4 together, k 50",
+   "ref": "B1e6",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "BC2",
+   "track": "A",
+   "change": "tuning: 6 passes + lr 2e-4, batch 8, k 50",
+   "ref": "B1e6",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "B1e10",
+   "track": "A",
+   "change": "tuning: 10 passes, k 50 (Phase B)",
+   "ref": "B1e6",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "B2lr3",
+   "track": "A",
+   "change": "tuning: lr 3e-4, k 50 (Phase B)",
+   "ref": "B2lr2",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "S_y5k",
+   "track": "A",
+   "change": "yardstick: stage 2's recipe on 5,000 rows of stage 2's mix",
+   "ref": null,
+   "date": "2026-12-07"
+  },
+  {
+   "id": "S_y5k_s43",
+   "track": "A",
+   "change": "yardstick, training seed 43 (training noise)",
+   "ref": "S_y5k",
+   "date": "2026-12-07"
+  },
+  {
+   "id": "S_y5k_d1",
+   "track": "A",
+   "change": "yardstick, other rows (data noise)",
+   "ref": "S_y5k",
+   "date": "2026-12-07"
+  },
+  {
+   "id": "S_full",
+   "track": "A",
+   "change": "D9: full fine-tuning (encoder 1e-5, heads 1e-4), LoRA off",
+   "ref": "S_y5k",
+   "date": "2026-12-07"
+  },
+  {
+   "id": "S_w25x200",
+   "track": "A",
+   "change": "25 tables x 200 rows",
+   "ref": "S_y5k",
+   "date": "2026-12-07"
+  },
+  {
+   "id": "S_w50x100",
+   "track": "A",
+   "change": "50 tables x 100 rows",
+   "ref": "S_y5k",
+   "date": "2026-12-07"
+  },
+  {
+   "id": "S_w100x50",
+   "track": "A",
+   "change": "100 tables x 50 rows",
+   "ref": "S_y5k",
+   "date": "2026-12-07"
+  },
+  {
+   "id": "S_w200x25",
+   "track": "A",
+   "change": "200 tables x 25 rows",
+   "ref": "S_y5k",
+   "date": "2026-12-07"
+  },
+  {
+   "id": "S_clean",
+   "track": "A",
+   "change": "C1 + C2: no unlearnable or shortcut tables",
+   "ref": "S_y5k",
+   "date": "2026-12-07"
+  },
+  {
+   "id": "S_balanced",
+   "track": "A",
+   "change": "C4: yes and no balanced in each table",
+   "ref": "S_y5k",
+   "date": "2026-12-07"
+  },
+  {
+   "id": "S_lr2",
+   "track": "A",
+   "change": "D1: LoRA learning rate 2e-4",
+   "ref": "S_y5k",
+   "date": "2026-12-07"
+  },
+  {
+   "id": "S_b32",
+   "track": "A",
+   "change": "D2: batch 32 with learning rate 2e-4",
+   "ref": "S_y5k",
+   "date": "2026-12-07"
+  }
+ ]
+}

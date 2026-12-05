@@ -1,0 +1,407 @@
+{
+ "schema_version": "dclab_core.decision_model_card.v1",
+ "point": "data.cleaning_step",
+ "name": "data.cleaning_step.logistic",
+ "version": "cfa1b5288be0",
+ "family": "logistic",
+ "strength": 10.0,
+ "features": 353,
+ "fields": [
+  "cardinality",
+  "column",
+  "dtype",
+  "name_tokens",
+  "nulls",
+  "rows",
+  "uniqueness",
+  "value_pattern"
+ ],
+ "excluded": [],
+ "trained_on": 17838,
+ "trained_set": "15112678afc777fb03f6cb9cfd5bba4b3049a98d50b9db6e37a96eaa436360a9",
+ "groups": 994,
+ "label_sources": {
+  "rule": 17832,
+  "teacher": 6
+ },
+ "chosen_by": "out-of-fold accuracy over 5 folds grouped by table; best logistic:10.0",
+ "oof_accuracy": {
+  "logistic:0.1": 0.9969,
+  "logistic:1.0": 0.9976,
+  "logistic:10.0": 0.998,
+  "boosting:0.1": 0.9641,
+  "boosting:1.0": 0.9851,
+  "boosting:10.0": 0.979
+ },
+ "calibration": "Platt scaling on the same 5 table-grouped folds of the training rows",
+ "dev": {
+  "n": 6895,
+  "accuracy": 0.9956,
+  "accuracy_ci": [
+   0.9938,
+   0.997
+  ],
+  "precision": 0.8319,
+  "precision_ci": [
+   0.8299,
+   0.8332
+  ],
+  "recall": 0.8075,
+  "recall_ci": [
+   0.7796,
+   0.8295
+  ],
+  "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+  "answered": 6895,
+  "per_class": {
+   "booleans": {
+    "n": 383,
+    "precision": 1.0,
+    "precision_ci": [
+     0.9899,
+     1.0
+    ],
+    "recall": 0.9843,
+    "recall_ci": [
+     0.9662,
+     0.9928
+    ]
+   },
+   "dates": {
+    "n": 551,
+    "precision": 0.9964,
+    "precision_ci": [
+     0.9869,
+     0.999
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.9931,
+     1.0
+    ]
+   },
+   "duplicates": {
+    "n": 71,
+    "precision": 1.0,
+    "precision_ci": [
+     0.9487,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.9487,
+     1.0
+    ]
+   },
+   "missing_markers": {
+    "n": 86,
+    "precision": 1.0,
+    "precision_ci": [
+     0.9506,
+     1.0
+    ],
+    "recall": 0.8605,
+    "recall_ci": [
+     0.7718,
+     0.9183
+    ]
+   },
+   "none": {
+    "n": 5792,
+    "precision": 0.9952,
+    "precision_ci": [
+     0.9931,
+     0.9967
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.9993,
+     1.0
+    ]
+   },
+   "trim": {
+    "n": 12,
+    "precision": 0.0,
+    "precision_ci": [
+     null,
+     null
+    ],
+    "recall": 0.0,
+    "recall_ci": [
+     0.0,
+     0.2425
+    ]
+   }
+  }
+ },
+ "rule_dev": {
+  "n": 6895,
+  "accuracy": 0.9983,
+  "accuracy_ci": [
+   0.997,
+   0.999
+  ],
+  "precision": 0.9997,
+  "precision_ci": [
+   0.8324,
+   1.0
+  ],
+  "recall": 0.9858,
+  "recall_ci": [
+   0.7991,
+   1.0
+  ],
+  "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+  "answered": 6895,
+  "per_class": {
+   "booleans": {
+    "n": 383,
+    "precision": 1.0,
+    "precision_ci": [
+     0.9899,
+     1.0
+    ],
+    "recall": 0.9843,
+    "recall_ci": [
+     0.9662,
+     0.9928
+    ]
+   },
+   "dates": {
+    "n": 551,
+    "precision": 1.0,
+    "precision_ci": [
+     0.9931,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.9931,
+     1.0
+    ]
+   },
+   "duplicates": {
+    "n": 71,
+    "precision": 1.0,
+    "precision_ci": [
+     0.9487,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.9487,
+     1.0
+    ]
+   },
+   "missing_markers": {
+    "n": 86,
+    "precision": 1.0,
+    "precision_ci": [
+     0.9542,
+     1.0
+    ],
+    "recall": 0.9302,
+    "recall_ci": [
+     0.856,
+     0.9676
+    ]
+   },
+   "none": {
+    "n": 5792,
+    "precision": 0.9979,
+    "precision_ci": [
+     0.9964,
+     0.9988
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.9993,
+     1.0
+    ]
+   },
+   "trim": {
+    "n": 12,
+    "precision": 1.0,
+    "precision_ci": [
+     0.7575,
+     1.0
+    ],
+    "recall": 1.0,
+    "recall_ci": [
+     0.7575,
+     1.0
+    ]
+   }
+  }
+ },
+ "dev_by_source": {
+  "rule": {
+   "n": 6877,
+   "accuracy": 0.9974,
+   "accuracy_ci": [
+    0.9959,
+    0.9983
+   ],
+   "precision": 0.8323,
+   "precision_ci": [
+    0.8304,
+    0.8333
+   ],
+   "recall": 0.8208,
+   "recall_ci": [
+    0.8052,
+    0.8333
+   ],
+   "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+   "answered": 6877,
+   "per_class": {
+    "booleans": {
+     "n": 377,
+     "precision": 1.0,
+     "precision_ci": [
+      0.9899,
+      1.0
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.9899,
+      1.0
+     ]
+    },
+    "dates": {
+     "n": 551,
+     "precision": 0.9964,
+     "precision_ci": [
+      0.9869,
+      0.999
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.9931,
+      1.0
+     ]
+    },
+    "duplicates": {
+     "n": 71,
+     "precision": 1.0,
+     "precision_ci": [
+      0.9487,
+      1.0
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.9487,
+      1.0
+     ]
+    },
+    "missing_markers": {
+     "n": 80,
+     "precision": 1.0,
+     "precision_ci": [
+      0.9506,
+      1.0
+     ],
+     "recall": 0.925,
+     "recall_ci": [
+      0.8459,
+      0.9652
+     ]
+    },
+    "none": {
+     "n": 5786,
+     "precision": 0.9972,
+     "precision_ci": [
+      0.9955,
+      0.9983
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.9993,
+      1.0
+     ]
+    },
+    "trim": {
+     "n": 12,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.2425
+     ]
+    }
+   }
+  },
+  "teacher": {
+   "n": 18,
+   "accuracy": 0.3333,
+   "accuracy_ci": [
+    0.1628,
+    0.5625
+   ],
+   "precision": 0.1111,
+   "precision_ci": [
+    0.1111,
+    0.1111
+   ],
+   "recall": 0.3333,
+   "recall_ci": [
+    0.3333,
+    0.3333
+   ],
+   "intervals": "bootstrap of 1000 draws, clustered by table group, 95%",
+   "answered": 18,
+   "per_class": {
+    "booleans": {
+     "n": 6,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.3903
+     ]
+    },
+    "missing_markers": {
+     "n": 6,
+     "precision": 0.0,
+     "precision_ci": [
+      null,
+      null
+     ],
+     "recall": 0.0,
+     "recall_ci": [
+      0.0,
+      0.3903
+     ]
+    },
+    "none": {
+     "n": 6,
+     "precision": 0.3333,
+     "precision_ci": [
+      0.1628,
+      0.5625
+     ],
+     "recall": 1.0,
+     "recall_ci": [
+      0.6097,
+      1.0
+     ]
+    }
+   }
+  }
+ },
+ "dev_calibration_error": 0.0051,
+ "limits": [
+  "Measured on dev rows; the sealed partition is read once, under 22.3's gate.",
+  "Trained on generated tables (22.1): it learns these planted kinds, not real tables.",
+  "A group is a base and a seed: dev holds new seeds of the same bases as training, not new kinds of table, so dev measures reading planted kinds in tables like those trained on.",
+  "Every generated table plants the same kinds, so intervals drawn by table group are narrow: they say how stable the model is across these tables, not across other kinds of table."
+ ]
+}

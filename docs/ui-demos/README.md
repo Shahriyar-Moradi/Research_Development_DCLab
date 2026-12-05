@@ -6,7 +6,8 @@ Open the HTML file from a local checkout in your browser. Keep each demo's files
 
 | Demo | What you can explore |
 |---|---|
-| [Home and Lead worked decisions](../../dclab_rnd/agentic/static/app/worked-cases.html) | Fraud detection, churn prediction, customer segmentation, retention strategy, market sizing and marketing incrementality. The reports are browsable as HTML. Use Home in the running DCLab app to continue a case with Lead. |
+| [Twenty DCLab practice cases](practice-cases/README.md) | Copy-ready prompts, an offline runner and optional invented input tables for business, Sales, Marketing, data science and ML. |
+| [Home and Lead worked decisions](../../dclab_rnd/agentic/static/app/worked-cases.html) | Fraud detection, renewal-risk prediction, customer segmentation, retention strategy, market sizing and marketing incrementality. The reports are browsable as HTML. Use Home in the running DCLab app to continue a case with Lead. |
 | [Team workspace](team-workspace/index.html) · [Delivery workspace](team-workspace/delivery.html) | Scripted team handoffs for renewal retention and food delivery. |
 | [Renewal simulation](retention-simulation/index.html) · [Walkthrough](retention-simulation/walkthrough.html) | Take a capacity-limited renewal recommendation from analysis to approval. |
 | [Recorded AI team cases](retention-simulation/ai-room.html) · [Live scenario lab guide](retention-simulation/GUIDE.md) | Replay renewal outreach, dinner rush ETA and a pricing experiment. The guide covers the local server for live turns. |
