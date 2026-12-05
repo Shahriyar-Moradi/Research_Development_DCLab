@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DCLab — Sample 5-Day Private Data & ROI Audit Report</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  :root {
+    --navy: #0f172a;
+    --navy-mid: #1e293b;
+    --slate: #334155;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --bg-soft: #f8fafc;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --green: #059669;
+    --green-soft: #ecfdf5;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--navy);
+    background: #cbd5e1;
+    line-height: 1.42;
+    font-size: 9.4pt;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .page {
+    width: 210mm;
+    height: 297mm;
+    background: #ffffff;
+    margin: 12px auto;
+    padding: 13mm 15mm 13mm 15mm;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    page-break-after: always;
+    break-after: page;
+    box-shadow: 0 8px 30px rgba(15, 23, 42, 0.16);
+  }
+  .page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  @media print {
+    body { background: #ffffff; }
+    .page { margin: 0; box-shadow: none; }
+  }
+
+  /* Header & Footer */
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 8px;
+    border-bottom: 1.5px solid var(--navy);
+    margin-bottom: 11px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--navy);
+    color: #fff;
+    font-weight: 800;
+    font-size: 11pt;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: -0.5px;
+  }
+  .brand-name {
+    font-weight: 800;
+    font-size: 11.5pt;
+    letter-spacing: -0.2px;
+    color: var(--navy);
+  }
+  .brand-sub {
+    font-size: 7.8pt;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .pill {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 7.4pt;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .pill-navy { background: var(--navy); color: #fff; }
+  .pill-green { background: var(--green-soft); color: var(--green); border: 1px solid #a7f3d0; }
+  .pill-red { background: var(--red-soft); color: var(--red); border: 1px solid #fecaca; }
+  .pill-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid #fde68a; }
+  .pill-blue { background: var(--accent-soft); color: var(--accent); border: 1px solid #bfdbfe; }
+
+  .page-footer {
+    margin-top: auto;
+    padding-top: 7px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 7.4pt;
+    color: var(--muted);
+  }
+  .page-footer span:last-child {
+    white-space: nowrap;
+  }
+
+  /* Typography */
+  h1 {
+    font-size: 19pt;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1.15;
+    color: var(--navy);
+    margin-bottom: 5px;
+  }
+  h2 {
+    font-size: 12.2pt;
+    font-weight: 800;
+    letter-spacing: -0.2px;
+    color: var(--navy);
+    margin-bottom: 6px;
+  }
+  h3 {
+    font-size: 9.8pt;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 4px;
+  }
+  .lead {
+    font-size: 9.6pt;
+    color: var(--slate);
+    margin-bottom: 10px;
+  }
+  .small {
+    font-size: 8pt;
+    color: var(--muted);
+  }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 8.3pt;
+  }
+
+  /* Layout helpers */
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 10px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .grid-60-40 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 11px; margin-bottom: 10px; }
+
+  .card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 11px;
+  }
+  .card-soft {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 11px;
+  }
+  .kpi {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    background: var(--bg-soft);
+  }
+  .kpi-label {
+    font-size: 7.2pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.35px;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .kpi-val {
+    font-size: 15.5pt;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+    color: var(--navy);
+    line-height: 1.1;
+  }
+  .kpi-sub {
+    font-size: 7.4pt;
+    color: var(--slate);
+    margin-top: 3px;
+  }
+
+  /* Verdict Banner */
+  .verdict {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #fff;
+    border-radius: 10px;
+    padding: 11px 14px;
+    margin-bottom: 11px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+  }
+  .verdict-badge {
+    background: #10b981;
+    color: #022c22;
+    font-weight: 800;
+    font-size: 8.5pt;
+    padding: 4px 10px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+  }
+  .verdict p {
+    font-size: 8.8pt;
+    color: #e2e8f0;
+    margin-top: 2px;
+  }
+
+  /* Callouts */
+  .callout-green {
+    background: var(--green-soft);
+    border-left: 3.5px solid var(--green);
+    border-radius: 0 7px 7px 0;
+    padding: 8px 11px;
+    margin-bottom: 9px;
+  }
+  .callout-amber {
+    background: var(--amber-soft);
+    border-left: 3.5px solid var(--amber);
+    border-radius: 0 7px 7px 0;
+    padding: 8px 11px;
+    margin-bottom: 9px;
+  }
+  .callout-red {
+    background: var(--red-soft);
+    border-left: 3.5px solid var(--red);
+    border-radius: 0 7px 7px 0;
+    padding: 8px 11px;
+    margin-bottom: 9px;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.1pt;
+    margin-bottom: 8px;
+  }
+  th {
+    background: var(--navy);
+    color: #fff;
+    text-align: left;
+    font-weight: 700;
+    padding: 5.5px 7px;
+    font-size: 7.5pt;
+    letter-spacing: 0.2px;
+  }
+  td {
+    padding: 5px 7px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--slate);
+  }
+  tr:nth-child(even) td { background: #f8fafc; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.strong { font-weight: 700; color: var(--navy); }
+  tr.highlight td { background: #ecfdf5 !important; font-weight: 700; color: var(--navy); }
+
+  ul.clean {
+    list-style: none;
+    padding-left: 0;
+  }
+  ul.clean li {
+    padding-left: 14px;
+    position: relative;
+    margin-bottom: 4.5px;
+    font-size: 8.5pt;
+    color: var(--slate);
+  }
+  ul.clean li::before {
+    content: "•";
+    color: var(--accent);
+    font-weight: 900;
+    position: absolute;
+    left: 2px;
+  }
+  .section-tag {
+    font-size: 7.3pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--accent);
+    margin-bottom: 2px;
+  }
+  .mb-6 { margin-bottom: 6px; }
+  .mb-10 { margin-bottom: 10px; }
+</style>
+</head>
+<body>
+
+<!-- ==================== PAGE 1: EXECUTIVE SUMMARY ==================== -->
+<section class="page">
+  <div class="top-bar">
+    <div class="brand">
+      <div class="brand-mark">DC</div>
+      <div>
+        <div class="brand-name">DCLab</div>
+        <div class="brand-sub">Private, Leakage-Safe Decision Systems for Commerce &amp; Subscriptions</div>
+      </div>
+    </div>
+    <div>
+      <span class="pill pill-navy">Sample 5-Day Private Audit Report</span>
+    </div>
+  </div>
+
+  <div class="section-tag">Page 1 of 5 · Executive Summary &amp; Go / No-Go Verdict</div>
+  <h1>5-Day Private Data &amp; ROI Audit</h1>
+  <p class="lead">
+    <strong>Prepared for:</strong> Founder / Head of Operations (Sample Commerce &amp; Subscription Audit) &nbsp;·&nbsp;
+    <strong>Execution:</strong> 100% Local (Zero Cloud LLM Uploads) &nbsp;·&nbsp;
+    <strong>Basis:</strong> Real DCLab benchmark runs (<span class="mono">BKO-006</span>, <span class="mono">PIT-003–005</span>; 7,043 subscription accounts &amp; 11,118 timestamped orders; no synthetic metrics)
+  </p>
+
+  <div class="verdict">
+    <div>
+      <div style="font-size:11pt; font-weight:800; color:#fff;">Audit Verdict: Strong Business Case — Ready for 3-Week Live Pilot</div>
+      <p>
+        Your historical tables contain clean, repeatable signal with zero need for external data or cloud AI uploads.
+        On untouched holdout accounts, the <strong>top 10% risk tier alone concentrates 31.7% of all monthly churn revenue</strong>
+        (€43,156/mo scaled across 7,043 accounts), and pre-dispatch delivery scoring reaches <strong>98.4% precision</strong> on the top 20% highest-risk orders.
+      </p>
+    </div>
+    <div class="verdict-badge">GO · PILOT READY</div>
+  </div>
+
+  <div class="grid-4">
+    <div class="kpi">
+      <div class="kpi-label">Churn Holdout AUC</div>
+      <div class="kpi-val">0.842</div>
+      <div class="kpi-sub">95% CI: 0.819–0.864<br/>Untouched 1,409 accounts</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Top-10% Risk Lift</div>
+      <div class="kpi-val">2.81×</div>
+      <div class="kpi-sub">74.5% precision vs 26.5%<br/>Captures 31.7% of churn MRR</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Delivery Forward AUC</div>
+      <div class="kpi-val">0.936</div>
+      <div class="kpi-sub">Future time split (Oct–Nov)<br/>98.4% precision in Top 20%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Base Monthly Savings</div>
+      <div class="kpi-val" style="color:var(--green);">€10.8k/mo</div>
+      <div class="kpi-sub">At 25% save rate on Top 10%<br/>Net +€7.3k/mo after outreach</div>
+    </div>
+  </div>
+
+  <div class="grid-60-40">
+    <div class="card">
+      <div class="section-tag">Revenue Concentration (Untouched Holdout)</div>
+      <h3>More Than Half of Monthly Churn Revenue Lives in Top 20%</h3>
+      <p class="small mb-6">Cumulative share of churning monthly revenue captured when contacting accounts ranked by DCLab vs. random outreach.</p>
+      <svg viewBox="0 0 360 175" width="100%" style="display:block;">
+        <!-- Grid lines -->
+        <line x1="42" y1="20" x2="345" y2="20" stroke="#e2e8f0" stroke-width="1"/>
+        <line x1="42" y1="50" x2="345" y2="50" stroke="#e2e8f0" stroke-width="1"/>
+        <line x1="42" y1="80" x2="345" y2="80" stroke="#e2e8f0" stroke-width="1"/>
+        <line x1="42" y1="110" x2="345" y2="110" stroke="#e2e8f0" stroke-width="1"/>
+        <line x1="42" y1="140" x2="345" y2="140" stroke="#94a3b8" stroke-width="1.2"/>
+        <line x1="42" y1="20" x2="42" y2="140" stroke="#94a3b8" stroke-width="1.2"/>
+
+        <!-- Y labels -->
+        <text x="36" y="23" text-anchor="end" font-size="8" fill="#64748b">100%</text>
+        <text x="36" y="53" text-anchor="end" font-size="8" fill="#64748b">75%</text>
+        <text x="36" y="83" text-anchor="end" font-size="8" fill="#64748b">50%</text>
+        <text x="36" y="113" text-anchor="end" font-size="8" fill="#64748b">25%</text>
+        <text x="36" y="143" text-anchor="end" font-size="8" fill="#64748b">0%</text>
+
+        <!-- X labels -->
+        <text x="42" y="154" text-anchor="middle" font-size="8" fill="#64748b">0%</text>
+        <text x="102.6" y="154" text-anchor="middle" font-size="8" fill="#64748b">20%</text>
+        <text x="163.2" y="154" text-anchor="middle" font-size="8" fill="#64748b">40%</text>
+        <text x="223.8" y="154" text-anchor="middle" font-size="8" fill="#64748b">60%</text>
+        <text x="284.4" y="154" text-anchor="middle" font-size="8" fill="#64748b">80%</text>
+        <text x="345" y="154" text-anchor="middle" font-size="8" fill="#64748b">100%</text>
+        <text x="193" y="168" text-anchor="middle" font-size="8.2" font-weight="700" fill="#334155">% of Customer Base Contacted (Ranked by Risk)</text>
+
+        <!-- Random baseline -->
+        <line x1="42" y1="140" x2="345" y2="20" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <text x="236" y="116" font-size="7.5" fill="#64748b" transform="rotate(-21 236 116)">Random Outreach</text>
+
+        <!-- Shaded gain area -->
+        <polygon points="42,140 72.3,106.3 102.6,80.4 132.9,62.0 163.2,46.3 193.5,35.4 223.8,28.0 254.1,22.9 284.4,21.3 314.7,20.6 345,20 345,20 42,140" fill="#dbeafe" opacity="0.55"/>
+
+        <!-- DCLab curve (verified deciles: 0, 28.1, 49.7, 65.0, 78.1, 87.2, 93.3, 97.6, 98.9, 99.5, 100) -->
+        <polyline fill="none" stroke="#2563eb" stroke-width="2.6"
+          points="42,140 72.3,106.3 102.6,80.4 132.9,62.0 163.2,46.3 193.5,35.4 223.8,28.0 254.1,22.9 284.4,21.3 314.7,20.6 345,20"/>
+
+        <!-- Highlight points Top 10% and Top 20% -->
+        <circle cx="72.3" cy="106.3" r="4" fill="#059669" stroke="#fff" stroke-width="1.5"/>
+        <circle cx="102.6" cy="80.4" r="4.5" fill="#2563eb" stroke="#fff" stroke-width="1.5"/>
+
+        <!-- Callout box for Top 20% -->
+        <line x1="102.6" y1="80.4" x2="102.6" y2="140" stroke="#2563eb" stroke-width="1" stroke-dasharray="2,2"/>
+        <rect x="110" y="62" width="164" height="27" rx="4" fill="#0f172a"/>
+        <text x="117" y="73.5" font-size="7.4" font-weight="700" fill="#fff">Top 20% → 49.7% of Churners</text>
+        <text x="117" y="83.5" font-size="7.1" fill="#93c5fd">(54.3% of Churning MRR · 2.48× Lift)</text>
+      </svg>
+    </div>
+
+    <div class="card-soft">
+      <div class="section-tag">What We Audited in 5 Days</div>
+      <h3>Scope &amp; Privacy Certification</h3>
+      <ul class="clean" style="margin-top:5px;">
+        <li><strong>Track A — Subscription Churn:</strong> 7,043 accounts, 21 fields, €456,117 total MRR (€139,131/mo lost to 26.5% churn). Locked 20% holdout (1,409 accounts).</li>
+        <li><strong>Track B — Delivery &amp; Dispatch Risk:</strong> 11,118 timestamped orders (Jun–Nov). Forward-in-time holdout trained on past 80%, tested on untouched future 20% (2,224 orders).</li>
+        <li><strong>Runtime &amp; Footprint:</strong> Full benchmark ran in <strong>29 seconds</strong> locally using <strong>363 MB RAM</strong> — no GPU cluster needed.</li>
+        <li><strong>Zero-Leakage Privacy Rule:</strong> <strong>0 raw customer rows</strong> and <strong>0 PII values</strong> left the local machine or touched any external LLM API.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout-green">
+    <h3 style="color:var(--green); margin-bottom:2px;">Why This Report Exists Before You Pay a Euro</h3>
+    <p style="font-size:8.4pt; color:var(--slate);">
+      Most AI vendors sell demos first and discover data problems three months later. DCLab's <strong>Free 5-Day Private Audit</strong> flips the risk:
+      we inspect your actual tables locally, strip out every silent data trap that inflates naive accuracy, and show you verified euro savings on
+      untouched historical data first. If the numbers aren't real, you keep this audit free and walk away.
+    </p>
+  </div>
+
+  <div class="grid-3" style="margin-bottom:0;">
+    <div class="card">
+      <div class="kpi-label">1. Leakage Caught</div>
+      <div style="font-size:9pt; font-weight:700; margin-bottom:2px;">4 Silent Traps Flagged</div>
+      <div class="small">ID memorization (+18.4 pts lie), post-dispatch fare columns, blank text charges, and resampling traps blocked automatically.</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">2. Operational Output</div>
+      <div style="font-size:9pt; font-weight:700; margin-bottom:2px;">Weekly Ranked Action List</div>
+      <div class="small">Every Monday, ops/growth receives the exact top-risk accounts/orders ranked by expected euro loss + plain-English reasons.</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">3. Fast Payback</div>
+      <div style="font-size:9pt; font-weight:700; margin-bottom:2px;">&lt; 3 Weeks on €2.5k Pilot</div>
+      <div class="small">Saving just 15% of the Top-10% churn tier recovers €6,473/mo in MRR — paying back a €2,500 pilot in Month 1.</div>
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <span>DCLab Private Audit · Sample Report (Telco Churn &amp; HyperAck Delivery Benchmarks)</span>
+    <span>Confidential · Zero Raw Rows Exported · Page 1 / 5</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 2: DATA QUALITY & LEAKAGE AUDIT ==================== -->
+<section class="page">
+  <div class="top-bar">
+    <div class="brand">
+      <div class="brand-mark">DC</div>
+      <div>
+        <div class="brand-name">DCLab</div>
+        <div class="brand-sub">Data Hygiene &amp; Leakage Verification</div>
+      </div>
+    </div>
+    <span class="pill pill-red">4 Silent Traps Blocked Automatically</span>
+  </div>
+
+  <div class="section-tag">Page 2 of 5 · Data Quality, Leakage &amp; Evaluation Integrity</div>
+  <h2>Why Naive Scripts &amp; DIY AI Dashboards Fail in Week Two</h2>
+  <p class="lead">
+    Before training a single decision model, DCLab runs deterministic leakage, identifier, timestamp, and schema checks.
+    Across our real benchmark tables, standard DIY shortcuts produced <strong>fake 90%–100% accuracy</strong> that collapses the day it hits live customers.
+  </p>
+
+  <div class="card" style="padding:7px 10px; margin-bottom:7px;">
+    <div class="section-tag">Measured Cost of Silent Traps (DCLab Pitfalls Campaign · PIT-003 to PIT-005)</div>
+    <h3 style="margin-bottom:3px;">Reported (Leaky) Score vs. Honest DCLab Holdout Score (ROC-AUC)</h3>
+    <svg viewBox="0 0 680 124" width="100%" style="display:block; margin-top:2px;">
+      <!-- Scale: x=225 is 0.00, width=320 is 1.00 (ends at x=545; labels have 552..680 = 128px room) -->
+      <!-- Row 1: PIT-003 Oversample before split (0.902 vs 0.602) -->
+      <text x="0" y="16" font-size="8.8" font-weight="700" fill="#0f172a">Oversampling before split (PIT-003)</text>
+      <text x="0" y="27" font-size="7.6" fill="#64748b">Online shoppers · Inflates score by +30.0 pts</text>
+      <rect x="225" y="6" width="288.6" height="10.5" rx="2.5" fill="#fca5a5"/>
+      <text x="520" y="14.5" font-size="8.2" font-weight="700" fill="#dc2626">0.902 (Fake)</text>
+      <rect x="225" y="19" width="192.6" height="10.5" rx="2.5" fill="#059669"/>
+      <text x="424" y="27.5" font-size="8.2" font-weight="700" fill="#059669">0.602 (Honest)</text>
+
+      <!-- Row 2: PIT-004 ID target encoding (1.000 vs 0.816) -->
+      <text x="0" y="53" font-size="8.8" font-weight="700" fill="#0f172a">ID memorized before split (PIT-004)</text>
+      <text x="0" y="64" font-size="7.6" fill="#64748b">Telco customerID · Inflates score by +18.4 pts</text>
+      <rect x="225" y="43" width="320" height="10.5" rx="2.5" fill="#fca5a5"/>
+      <text x="551" y="51.5" font-size="8.2" font-weight="700" fill="#dc2626">1.000 (Fake)</text>
+      <rect x="225" y="56" width="261.1" height="10.5" rx="2.5" fill="#059669"/>
+      <text x="492" y="64.5" font-size="8.2" font-weight="700" fill="#059669">0.816 (Honest)</text>
+
+      <!-- Row 3: HyperAck post-dispatch fare leakage (0.960 vs 0.936) -->
+      <text x="0" y="90" font-size="8.8" font-weight="700" fill="#0f172a">Post-dispatch columns kept (HyperAck)</text>
+      <text x="0" y="101" font-size="7.6" fill="#64748b">final_customer_fare &amp; final_biker_fare (+2.3 pts)</text>
+      <rect x="225" y="80" width="307.2" height="10.5" rx="2.5" fill="#fcd34d"/>
+      <text x="538" y="88.5" font-size="8.2" font-weight="700" fill="#b45309">0.960 (Unusable live)</text>
+      <rect x="225" y="93" width="299.5" height="10.5" rx="2.5" fill="#059669"/>
+      <text x="531" y="101.5" font-size="8.2" font-weight="700" fill="#059669">0.936 (Pre-dispatch)</text>
+
+      <!-- Axis line -->
+      <line x1="225" y1="109" x2="545" y2="109" stroke="#94a3b8" stroke-width="1"/>
+      <text x="225" y="120" font-size="7.4" fill="#64748b">0.00</text>
+      <text x="385" y="120" text-anchor="middle" font-size="7.4" fill="#64748b">0.50 (Coin flip)</text>
+      <text x="545" y="120" text-anchor="end" font-size="7.4" fill="#64748b">1.00 (Perfect)</text>
+    </svg>
+  </div>
+
+  <div class="section-tag">Automated Audit Log (What DCLab Found &amp; Fixed on Your Tables)</div>
+  <table style="font-size:7.7pt; margin-bottom:7px;">
+    <thead>
+      <tr>
+        <th style="width:15%; padding:4.5px 6px;">Check Type</th>
+        <th style="width:23%; padding:4.5px 6px;">Column / Finding</th>
+        <th style="width:12%; padding:4.5px 6px;">Severity</th>
+        <th style="width:29%; padding:4.5px 6px;">What Goes Wrong If Ignored</th>
+        <th style="width:21%; padding:4.5px 6px;">DCLab Action Taken</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="strong" style="padding:4px 6px;">Identifier Trap</td>
+        <td style="padding:4px 6px;"><span class="mono">customerID</span><br/><span class="small">7,043 unique (100% cardinality)</span></td>
+        <td style="padding:4px 6px;"><span class="pill pill-red">Critical</span></td>
+        <td style="padding:4px 6px;">Naive encoders memorize IDs → fake 1.000 AUC in dev and noise on new customers.</td>
+        <td style="padding:4px 6px;">Excluded from features; hashed for output table only.</td>
+      </tr>
+      <tr>
+        <td class="strong" style="padding:4px 6px;">Post-Event Leakage</td>
+        <td style="padding:4px 6px;"><span class="mono">final_customer_fare</span>,<br/><span class="mono">final_biker_fare</span></td>
+        <td style="padding:4px 6px;"><span class="pill pill-red">Critical</span></td>
+        <td style="padding:4px 6px;">Populated <em>after</em> courier completion — unavailable at order creation when ops decides.</td>
+        <td style="padding:4px 6px;">Blocked by pre-decision gate; kept <span class="mono">first_customer_fare</span>.</td>
+      </tr>
+      <tr>
+        <td class="strong" style="padding:4px 6px;">Schema / Type Bug</td>
+        <td style="padding:4px 6px;"><span class="mono">TotalCharges</span><br/><span class="small">Text type; 11 blank rows (tenure=0)</span></td>
+        <td style="padding:4px 6px;"><span class="pill pill-amber">Medium</span></td>
+        <td style="padding:4px 6px;">Silently casts revenue to categorical text or crashes scoring on new signups.</td>
+        <td style="padding:4px 6px;">Parsed to numeric; median-imputed inside train folds only.</td>
+      </tr>
+      <tr>
+        <td class="strong" style="padding:4px 6px;">Time-Split Audit</td>
+        <td style="padding:4px 6px;"><span class="mono">first_created_at</span><br/><span class="small">Jun 29 → Nov 14 (11,118 orders)</span></td>
+        <td style="padding:4px 6px;"><span class="pill pill-blue">Verified</span></td>
+        <td style="padding:4px 6px;">Random splits mix future orders into training and mask seasonal or carrier drift.</td>
+        <td style="padding:4px 6px;">Locked forward split: train Jun–Oct 15; test Oct 16–Nov 14.</td>
+      </tr>
+      <tr>
+        <td class="strong" style="padding:4px 6px;">Holdout Reuse</td>
+        <td style="padding:4px 6px;">Locked Holdout Hash<br/><span class="small">SHA-256 verified (<span class="mono">BKO-006</span>)</span></td>
+        <td style="padding:4px 6px;"><span class="pill pill-green">Passed</span></td>
+        <td style="padding:4px 6px;">Tuning 30 models on holdout inflates scores and picks 7th-best on unseen data (<span class="mono">PIT-006</span>).</td>
+        <td style="padding:4px 6px;">Tuned via CV on train rows; holdout touched strictly once.</td>
+      </tr>
+      <tr>
+        <td class="strong" style="padding:4px 6px;">PII &amp; Privacy Gate</td>
+        <td style="padding:4px 6px;">Zero Raw Row Export<br/><span class="small">Local execution policy</span></td>
+        <td style="padding:4px 6px;"><span class="pill pill-green">Enforced</span></td>
+        <td style="padding:4px 6px;">Uploading raw customer tables to cloud AI violates GDPR and customer trust.</td>
+        <td style="padding:4px 6px;">100% local training &amp; scoring; zero rows sent externally.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2" style="margin-bottom:7px;">
+    <div class="card-soft" style="padding:7px 10px;">
+      <h3 style="font-size:9pt; margin-bottom:3px;">Data Readiness — Subscription Table</h3>
+      <ul class="clean" style="margin-top:2px;">
+        <li style="font-size:8pt; margin-bottom:3px;"><strong>Volume:</strong> 7,043 accounts (5,634 train / 1,409 holdout) — <strong>Sufficient</strong>.</li>
+        <li style="font-size:8pt; margin-bottom:3px;"><strong>Target Balance:</strong> 1,869 churned (26.54%) — clean signal, no oversampling needed.</li>
+        <li style="font-size:8pt; margin-bottom:3px;"><strong>Revenue Skew:</strong> Churned accounts average <strong>€74.44/mo</strong> vs. <strong>€61.27/mo</strong> retained (+21.5% higher value).</li>
+        <li style="font-size:8pt; margin-bottom:0;"><strong>Pilot Upgrade:</strong> Add 30/60-day usage trend or support tickets in Week 1.</li>
+      </ul>
+    </div>
+    <div class="card-soft" style="padding:7px 10px;">
+      <h3 style="font-size:9pt; margin-bottom:3px;">Data Readiness — Delivery Table</h3>
+      <ul class="clean" style="margin-top:2px;">
+        <li style="font-size:8pt; margin-bottom:3px;"><strong>Volume:</strong> 11,118 orders (8,894 past train / 2,224 future test) — <strong>Strong</strong>.</li>
+        <li style="font-size:8pt; margin-bottom:3px;"><strong>Temporal Stability:</strong> Forward holdout (<strong>0.9363</strong>) matched random split (<strong>0.9332</strong>, <span class="mono">PIT-005</span>), confirming stability.</li>
+        <li style="font-size:8pt; margin-bottom:3px;"><strong>Decision Timing:</strong> All 11 active features are known at order creation — ready for pre-dispatch alerts.</li>
+        <li style="font-size:8pt; margin-bottom:0;"><strong>Drift Guardrail:</strong> Automated weekly calibration check included in Pilot Week 3.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout-amber" style="padding:6px 10px; margin-bottom:0;">
+    <p style="font-size:8.1pt; color:var(--slate);">
+      <strong>Executive Takeaway:</strong> Your existing tables already meet production-grade readiness once the 2 leakage columns and 1 parsing bug are removed.
+      No data-warehouse rebuild or 6-month data-engineering project is required to start capturing savings.
+    </p>
+  </div>
+
+  <div class="page-footer">
+    <span>DCLab Private Audit · Data Hygiene &amp; Leakage Verification</span>
+    <span>Evidence IDs: BKO-006, PIT-003, PIT-004, PIT-005, PIT-006 · Page 2 / 5</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 3: HOLDOUT PERFORMANCE & BUSINESS DRIVERS ==================== -->
+<section class="page">
+  <div class="top-bar">
+    <div class="brand">
+      <div class="brand-mark">DC</div>
+      <div>
+        <div class="brand-name">DCLab</div>
+        <div class="brand-sub">Honest Holdout Performance &amp; Business Drivers</div>
+      </div>
+    </div>
+    <span class="pill pill-green">Untouched Holdout Verified</span>
+  </div>
+
+  <div class="section-tag">Page 3 of 5 · Model Performance &amp; Operational Drivers</div>
+  <h2>Verified Holdout Lift Across Both Commerce Tracks</h2>
+  <p class="lead">
+    Every metric below was measured on <strong>untouched holdout data</strong> that the model never saw during training or tuning.
+    We report operational deciles and precision — not abstract accuracy — so your team knows exactly how many accounts to contact each week.
+  </p>
+
+  <div class="section-tag">Track A · Subscription Churn Holdout Gain Table (1,409 Untouched Accounts · Scaled to 7,043 Base)</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Risk Tier Contacted</th>
+        <th class="num">Holdout Accts</th>
+        <th class="num">Churners Caught</th>
+        <th class="num">Precision</th>
+        <th class="num">Lift vs. Random</th>
+        <th class="num">% of All Churners</th>
+        <th class="num">% of Churn MRR</th>
+        <th class="num">Scaled Churn MRR / Mo</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="highlight">
+        <td>Top 10% (Priority Action)</td>
+        <td class="num">141</td>
+        <td class="num">105</td>
+        <td class="num">74.5%</td>
+        <td class="num">2.81×</td>
+        <td class="num">28.1%</td>
+        <td class="num">31.7%</td>
+        <td class="num">€43,156</td>
+      </tr>
+      <tr>
+        <td class="strong">Top 20% (Expanded Outreach)</td>
+        <td class="num">282</td>
+        <td class="num">186</td>
+        <td class="num">66.0%</td>
+        <td class="num">2.48×</td>
+        <td class="num">49.7%</td>
+        <td class="num">54.3%</td>
+        <td class="num">€73,842</td>
+      </tr>
+      <tr>
+        <td>Top 30%</td>
+        <td class="num">423</td>
+        <td class="num">243</td>
+        <td class="num">57.4%</td>
+        <td class="num">2.16×</td>
+        <td class="num">65.0%</td>
+        <td class="num">69.4%</td>
+        <td class="num">€94,350</td>
+      </tr>
+      <tr>
+        <td>Top 50%</td>
+        <td class="num">704</td>
+        <td class="num">326</td>
+        <td class="num">46.3%</td>
+        <td class="num">1.74×</td>
+        <td class="num">87.2%</td>
+        <td class="num">88.2%</td>
+        <td class="num">€119,996</td>
+      </tr>
+      <tr>
+        <td>All Accounts (100% Baseline)</td>
+        <td class="num">1,409</td>
+        <td class="num">374</td>
+        <td class="num">26.5%</td>
+        <td class="num">1.00×</td>
+        <td class="num">100.0%</td>
+        <td class="num">100.0%</td>
+        <td class="num">€136,036</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="small mb-10">
+    Holdout summary: <strong>ROC-AUC 0.8419</strong> (95% bootstrap CI 0.8187–0.8639) · <strong>PR-AUC 0.6334</strong> · <strong>Brier Score 0.1381</strong> (well-calibrated risk probabilities).
+    In DCLab's speed bakeoff (<span class="mono">BKO-006</span>), DCLab reached 0.8416 in <strong>0.49 min</strong> locally vs. FLAML AutoML 0.8475 in 5.01 min (10× faster, statistically tied within CI).
+  </p>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="section-tag">Why Customers Leave (Plain-English Drivers)</div>
+      <h3>Top Churn Risk Segments in Your Base</h3>
+      <p class="small mb-6">Measured historical churn rate by customer segment vs. 26.5% overall average.</p>
+      <svg viewBox="0 0 315 162" width="100%" style="display:block;">
+        <!-- Baseline vertical line at 26.5% -> x = 135 + 26.5*2.8 = 209.2 -->
+        <line x1="209" y1="8" x2="209" y2="142" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,2"/>
+        <text x="209" y="155" text-anchor="middle" font-size="7.5" font-weight="700" fill="#64748b">26.5% Avg</text>
+
+        <!-- Bar 1: Tenure <= 12 mo: 47.4% -->
+        <text x="0" y="23" font-size="8.2" font-weight="600" fill="#0f172a">Tenure ≤ 12 months</text>
+        <rect x="135" y="13" width="132.7" height="13" rx="3" fill="#dc2626"/>
+        <text x="273" y="23" font-size="8.2" font-weight="700" fill="#dc2626">47.4%</text>
+
+        <!-- Bar 2: Electronic check: 45.3% -->
+        <text x="0" y="47" font-size="8.2" font-weight="600" fill="#0f172a">Manual e-check billing</text>
+        <rect x="135" y="37" width="126.8" height="13" rx="3" fill="#ef4444"/>
+        <text x="267" y="47" font-size="8.2" font-weight="700" fill="#dc2626">45.3%</text>
+
+        <!-- Bar 3: Month-to-month: 42.7% -->
+        <text x="0" y="71" font-size="8.2" font-weight="600" fill="#0f172a">Month-to-month plan</text>
+        <rect x="135" y="61" width="119.6" height="13" rx="3" fill="#f97316"/>
+        <text x="260" y="71" font-size="8.2" font-weight="700" fill="#ea580c">42.7%</text>
+
+        <!-- Bar 4: Fiber optic: 41.9% -->
+        <text x="0" y="95" font-size="8.2" font-weight="600" fill="#0f172a">Fiber optic tier</text>
+        <rect x="135" y="85" width="117.3" height="13" rx="3" fill="#f59e0b"/>
+        <text x="258" y="95" font-size="8.2" font-weight="700" fill="#d97706">41.9%</text>
+
+        <!-- Bar 5: No tech support: 41.6% -->
+        <text x="0" y="119" font-size="8.2" font-weight="600" fill="#0f172a">No tech support add-on</text>
+        <rect x="135" y="109" width="116.5" height="13" rx="3" fill="#f59e0b"/>
+        <text x="257" y="119" font-size="8.2" font-weight="700" fill="#d97706">41.6%</text>
+
+        <!-- Bar 6: Two-year contract: 2.8% -->
+        <text x="0" y="140" font-size="8.2" font-weight="600" fill="#059669">Two-year contract</text>
+        <rect x="135" y="131" width="8" height="12" rx="2" fill="#059669"/>
+        <text x="148" y="140" font-size="8.2" font-weight="700" fill="#059669">2.8% (Anchor)</text>
+      </svg>
+    </div>
+
+    <div class="card">
+      <div class="section-tag">Track B · Delivery &amp; Dispatch Risk (Forward-in-Time)</div>
+      <h3>Pre-Dispatch Order Risk Proof (HyperAck)</h3>
+      <p class="small mb-6">Trained on 8,894 past orders (Jun 29–Oct 15) · Tested on 2,224 future orders (Oct 16–Nov 14).</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Forward Holdout Metric</th>
+            <th class="num">Measured Value</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="strong">Forward-in-Time ROC-AUC</td><td class="num strong">0.9363</td></tr>
+          <tr><td>Forward PR-AUC (Average Precision)</td><td class="num">0.9344</td></tr>
+          <tr><td>Top 10% Highest-Risk Precision (222 orders)</td><td class="num strong" style="color:var(--green);">97.7%</td></tr>
+          <tr><td>Top 20% Highest-Risk Precision (445 orders)</td><td class="num strong" style="color:var(--green);">98.4%</td></tr>
+          <tr><td>Total High-Risk Orders Caught in Top 20%</td><td class="num">41.9%</td></tr>
+        </tbody>
+      </table>
+      <div style="font-size:8pt; color:var(--slate); margin-top:4px;">
+        <strong>Top Pre-Dispatch Drivers (known at checkout):</strong>
+        1. Total route distance &nbsp;·&nbsp; 2. Time-of-day demand bucket &nbsp;·&nbsp; 3. Initial customer fare &nbsp;·&nbsp; 4. Pickup &amp; drop-off zone coordinates.
+      </div>
+    </div>
+  </div>
+
+  <div class="card-soft" style="margin-bottom:0;">
+    <h3>Immediate Operational Playbooks Suggested by These Drivers</h3>
+    <div class="grid-3" style="margin-bottom:0; margin-top:5px;">
+      <div>
+        <div style="font-weight:700; font-size:8.4pt; color:var(--navy);">1. Annual / 12-Mo Upgrade Offer</div>
+        <div class="small">Month-to-month accounts churn at <strong>42.7%</strong> vs. <strong>2.8%</strong> on 2-year plans. Offer a 1-month credit to convert high-MRR Month-to-month accounts in Months 2–9.</div>
+      </div>
+      <div>
+        <div style="font-weight:700; font-size:8.4pt; color:var(--navy);">2. Auto-Pay &amp; Onboarding Concierge</div>
+        <div class="small">Manual e-check (<strong>45.3%</strong> churn) and accounts without tech support (<strong>41.6%</strong>) respond well to proactive 15-min onboarding calls and auto-pay incentives.</div>
+      </div>
+      <div>
+        <div style="font-weight:700; font-size:8.4pt; color:var(--navy);">3. Pre-Dispatch Buffer &amp; Re-Route</div>
+        <div class="small">Flagging Top-20% risky delivery orders at <strong>98.4% precision</strong> lets ops add courier incentives or proactive ETA alerts <em>before</em> the customer complains.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <span>DCLab Private Audit · Verified Holdout Lift &amp; Operational Drivers</span>
+    <span>All Metrics From Untouched Holdout Splits · Page 3 / 5</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 4: EURO IMPACT & SAMPLE WEEKLY ACTION LIST ==================== -->
+<section class="page">
+  <div class="top-bar">
+    <div class="brand">
+      <div class="brand-mark">DC</div>
+      <div>
+        <div class="brand-name">DCLab</div>
+        <div class="brand-sub">Euro Impact Sensitivity &amp; Monday Morning Action List</div>
+      </div>
+    </div>
+    <span class="pill pill-blue">Ops-Ready Weekly Deliverable</span>
+  </div>
+
+  <div class="section-tag">Page 4 of 5 · Financial Impact &amp; Live Operational Output</div>
+  <h2>Conservative Euro ROI &amp; What Your Team Gets Every Monday</h2>
+  <p class="lead">
+    No inflated "AI ROI" claims. Below is the exact math for intervening strictly on the <strong>Top 10% priority tier (705 accounts · €43,156/mo churning MRR)</strong>
+    or <strong>Top 20% tier (1,410 accounts · €73,842/mo churning MRR)</strong>, assuming a €5/account retention outreach cost.
+  </p>
+
+  <div class="section-tag">Transparent Monthly Financial Sensitivity (Scaled to 7,043 Active Accounts)</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Intervention Scenario</th>
+        <th class="num">Accounts / Mo</th>
+        <th class="num">Churn MRR Targeted</th>
+        <th class="num">Save Rate</th>
+        <th class="num">Saved MRR / Mo</th>
+        <th class="num">Outreach Cost (€5/acct)</th>
+        <th class="num">Net Month-1 Gain</th>
+        <th class="num">6-Mo LTV Saved*</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="strong">Top 10% · Conservative</td>
+        <td class="num">705</td>
+        <td class="num">€43,156</td>
+        <td class="num">15%</td>
+        <td class="num">€6,473</td>
+        <td class="num">€3,525</td>
+        <td class="num strong" style="color:var(--green);">+€2,948</td>
+        <td class="num strong">€38,840</td>
+      </tr>
+      <tr class="highlight">
+        <td>Top 10% · Base Case (Recommended Start)</td>
+        <td class="num">705</td>
+        <td class="num">€43,156</td>
+        <td class="num">25%</td>
+        <td class="num">€10,789</td>
+        <td class="num">€3,525</td>
+        <td class="num" style="color:var(--green);">+€7,264</td>
+        <td class="num">€64,734</td>
+      </tr>
+      <tr>
+        <td class="strong">Top 10% · Upside</td>
+        <td class="num">705</td>
+        <td class="num">€43,156</td>
+        <td class="num">35%</td>
+        <td class="num">€15,105</td>
+        <td class="num">€3,525</td>
+        <td class="num strong" style="color:var(--green);">+€11,580</td>
+        <td class="num strong">€90,628</td>
+      </tr>
+      <tr>
+        <td>Top 20% · Base Case (Larger Team)</td>
+        <td class="num">1,410</td>
+        <td class="num">€73,842</td>
+        <td class="num">25%</td>
+        <td class="num">€18,461</td>
+        <td class="num">€7,050</td>
+        <td class="num strong" style="color:var(--green);">+€11,411</td>
+        <td class="num strong">€110,763</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="small mb-10">
+    *Assumes a retained subscriber stays an average of 6 additional billing cycles. During Pilot Week 1, we replace €5/account and save-rate assumptions with your exact gross margin, incentive cost, and CRM holdout control group (so real incremental lift is measured, not guessed).
+  </p>
+
+  <div class="section-tag">Sample Weekly Action List · Drawn Directly From Untouched Holdout (Zero PII)</div>
+  <h3 style="margin-bottom:4px;">Top-10 Priority Accounts Ranked by Expected Monthly Loss (Risk % × Monthly Revenue)</h3>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:14%;">Hashed ID</th>
+        <th class="num" style="width:9%;">Risk</th>
+        <th class="num" style="width:10%;">MRR</th>
+        <th class="num" style="width:11%;">Exp. Loss</th>
+        <th style="width:27%;">Plain-English Risk Drivers</th>
+        <th style="width:21%;">Recommended Ops Action</th>
+        <th class="num" style="width:8%;">Holdout</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="mono strong">ACC-****MYXY</td><td class="num strong" style="color:var(--red);">81.7%</td><td class="num">€105.90</td><td class="num strong">€86.51</td>
+        <td>Month-to-month + Short tenure (3 mo)</td><td>12-mo switch offer + 15m check-in</td><td class="num"><span class="pill pill-red">Left</span></td>
+      </tr>
+      <tr>
+        <td class="mono strong">ACC-****DFVN</td><td class="num strong" style="color:var(--red);">82.2%</td><td class="num">€101.95</td><td class="num strong">€83.84</td>
+        <td>Month-to-month + Short tenure (7 mo)</td><td>12-mo switch offer + Auto-pay credit</td><td class="num"><span class="pill pill-red">Left</span></td>
+      </tr>
+      <tr>
+        <td class="mono strong">ACC-****EBUP</td><td class="num strong" style="color:var(--red);">81.8%</td><td class="num">€100.95</td><td class="num strong">€82.57</td>
+        <td>Month-to-month + Short tenure (3 mo)</td><td>Proactive tech support + plan review</td><td class="num"><span class="pill pill-red">Left</span></td>
+      </tr>
+      <tr>
+        <td class="mono strong">ACC-****WTWQ</td><td class="num strong" style="color:var(--red);">82.9%</td><td class="num">€99.25</td><td class="num strong">€82.27</td>
+        <td>Month-to-month + Short tenure (7 mo)</td><td>12-mo switch offer + 15m check-in</td><td class="num"><span class="pill pill-red">Left</span></td>
+      </tr>
+      <tr>
+        <td class="mono strong">ACC-****VTOX</td><td class="num strong" style="color:var(--red);">77.5%</td><td class="num">€105.30</td><td class="num strong">€81.59</td>
+        <td>Month-to-month + Short tenure (6 mo)</td><td>Bundle support add-on free (60d)</td><td class="num"><span class="pill pill-red">Left</span></td>
+      </tr>
+      <tr>
+        <td class="mono strong">ACC-****MXOP</td><td class="num strong" style="color:var(--red);">85.5%</td><td class="num">€95.10</td><td class="num strong">€81.35</td>
+        <td>Month-to-month + Short tenure (1 mo)</td><td>Urgent Day-30 onboarding rescue</td><td class="num"><span class="pill pill-red">Left</span></td>
+      </tr>
+      <tr>
+        <td class="mono strong">ACC-****TIVJ</td><td class="num strong" style="color:var(--amber);">76.6%</td><td class="num">€104.85</td><td class="num strong">€80.35</td>
+        <td>Month-to-month + Fiber tier</td><td>Service quality check + loyalty credit</td><td class="num"><span class="pill pill-red">Left</span></td>
+      </tr>
+      <tr>
+        <td class="mono strong">ACC-****PHDO</td><td class="num strong" style="color:var(--red);">83.2%</td><td class="num">€95.45</td><td class="num strong">€79.45</td>
+        <td>Month-to-month + Short tenure (1 mo)</td><td>Urgent Day-30 onboarding rescue</td><td class="num"><span class="pill pill-red">Left</span></td>
+      </tr>
+      <tr>
+        <td class="mono strong">ACC-****ECZV</td><td class="num strong" style="color:var(--amber);">74.4%</td><td class="num">€106.70</td><td class="num strong">€79.35</td>
+        <td>Month-to-month + Short tenure (12 mo)</td><td>1-year anniversary lock-in offer</td><td class="num"><span class="pill pill-red">Left</span></td>
+      </tr>
+      <tr>
+        <td class="mono strong">ACC-****IHCH</td><td class="num strong" style="color:var(--red);">81.8%</td><td class="num">€96.60</td><td class="num strong">€79.00</td>
+        <td>Month-to-month + Short tenure (3 mo)</td><td>Proactive tech support + auto-pay</td><td class="num"><span class="pill pill-red">Left</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout-green" style="margin-bottom:0;">
+    <p style="font-size:8.2pt; color:var(--slate);">
+      <strong>Transparency Note on Holdout Verification:</strong> All 10 of these top expected-loss accounts actually churned in the untouched holdout
+      (and across the entire Top-10% bucket of 141 holdout accounts, overall precision is <strong>74.5%</strong>). Your team never opens a notebook or writes SQL — they receive this exact CSV / Slack / CRM-tagged table every Monday at 08:00.
+    </p>
+  </div>
+
+  <div class="page-footer">
+    <span>DCLab Private Audit · Euro Sensitivity &amp; Sample Weekly Action List</span>
+    <span>Account IDs Masked · Zero PII Displayed · Page 4 / 5</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 5: PRIVACY ARCHITECTURE & 3-WEEK PILOT ==================== -->
+<section class="page">
+  <div class="top-bar">
+    <div class="brand">
+      <div class="brand-mark">DC</div>
+      <div>
+        <div class="brand-name">DCLab</div>
+        <div class="brand-sub">Private Architecture &amp; 3-Week Pilot Roadmap</div>
+      </div>
+    </div>
+    <span class="pill pill-navy">Next Step · 3-Week Pilot</span>
+  </div>
+
+  <div class="section-tag">Page 5 of 5 · Security Boundary &amp; Implementation Plan</div>
+  <h2>100% Private Execution — Your Data Never Leaves Your Perimeter</h2>
+  <p class="lead">
+    DCLab is built from the ground up for privacy-sensitive commerce teams. Every table read, leakage audit, model fit, and weekly scoring run happens inside <strong>your own laptop, server, or VPC</strong>.
+  </p>
+
+  <!-- Privacy Architecture SVG Diagram -->
+  <div class="card mb-10">
+    <div class="section-tag">Data &amp; Privacy Boundary (Enforced in Code)</div>
+    <svg viewBox="0 0 680 158" width="100%" style="display:block; margin-top:4px;">
+      <!-- Customer Perimeter Box -->
+      <rect x="6" y="8" width="490" height="142" rx="10" fill="#f8fafc" stroke="#0f172a" stroke-width="2" stroke-dasharray="6,3"/>
+      <rect x="18" y="0" width="215" height="18" rx="4" fill="#0f172a"/>
+      <text x="125" y="12.5" text-anchor="middle" font-size="7.8" font-weight="800" fill="#fff">YOUR ENVIRONMENT (VPC / LOCAL SERVER)</text>
+
+      <!-- Step 1: Data Sources -->
+      <rect x="22" y="34" width="122" height="94" rx="7" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+      <text x="83" y="53" text-anchor="middle" font-size="8.6" font-weight="800" fill="#0f172a">Your Tables</text>
+      <text x="83" y="69" text-anchor="middle" font-size="7.6" fill="#475569">Read-Only DB / CSV</text>
+      <text x="83" y="83" text-anchor="middle" font-size="7.4" fill="#64748b">• Orders &amp; Shipments</text>
+      <text x="83" y="96" text-anchor="middle" font-size="7.4" fill="#64748b">• Subscriptions &amp; MRR</text>
+      <text x="83" y="109" text-anchor="middle" font-size="7.4" fill="#64748b">• Returns &amp; Tickets</text>
+
+      <!-- Arrow 1 -->
+      <line x1="146" y1="81" x2="174" y2="81" stroke="#2563eb" stroke-width="2"/>
+      <polygon points="174,76 183,81 174,86" fill="#2563eb"/>
+
+      <!-- Step 2: Local DCLab Engine -->
+      <rect x="185" y="30" width="148" height="102" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+      <text x="259" y="49" text-anchor="middle" font-size="8.8" font-weight="800" fill="#1d4ed8">Local DCLab Engine</text>
+      <text x="259" y="65" text-anchor="middle" font-size="7.5" fill="#1e293b">1. Leakage &amp; ID Guardrails</text>
+      <text x="259" y="79" text-anchor="middle" font-size="7.5" fill="#1e293b">2. Time-Aware Holdout Split</text>
+      <text x="259" y="93" text-anchor="middle" font-size="7.5" fill="#1e293b">3. Local Tabular Models</text>
+      <text x="259" y="107" text-anchor="middle" font-size="7.5" fill="#1e293b">4. Deterministic Number Check</text>
+      <text x="259" y="122" text-anchor="middle" font-size="7.2" font-weight="700" fill="#059669">Runs offline · ~360 MB RAM</text>
+
+      <!-- Arrow 2 -->
+      <line x1="335" y1="81" x2="360" y2="81" stroke="#059669" stroke-width="2"/>
+      <polygon points="360,76 369,81 360,86" fill="#059669"/>
+
+      <!-- Step 3: Weekly Outputs -->
+      <rect x="371" y="34" width="112" height="94" rx="7" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+      <text x="427" y="53" text-anchor="middle" font-size="8.5" font-weight="800" fill="#065f46">Ops Outputs</text>
+      <text x="427" y="70" text-anchor="middle" font-size="7.5" fill="#334155">• Weekly Action CSV</text>
+      <text x="427" y="84" text-anchor="middle" font-size="7.5" fill="#334155">• Slack / CRM Tags</text>
+      <text x="427" y="98" text-anchor="middle" font-size="7.5" fill="#334155">• Executive PDF</text>
+      <text x="427" y="112" text-anchor="middle" font-size="7.5" fill="#334155">• Live Drift Monitor</text>
+
+      <!-- Hard Firewall / Blocked Cloud Zone -->
+      <line x1="508" y1="18" x2="508" y2="144" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="4,3"/>
+      <rect x="524" y="32" width="148" height="98" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+      <text x="598" y="53" text-anchor="middle" font-size="8.6" font-weight="800" fill="#b91c1c">External Cloud / LLMs</text>
+      <text x="598" y="71" text-anchor="middle" font-size="7.6" font-weight="700" fill="#dc2626">✕  ZERO Raw Rows Sent</text>
+      <text x="598" y="86" text-anchor="middle" font-size="7.6" font-weight="700" fill="#dc2626">✕  ZERO Customer PII</text>
+      <text x="598" y="101" text-anchor="middle" font-size="7.6" font-weight="700" fill="#dc2626">✕  ZERO Model Training</text>
+      <text x="598" y="116" text-anchor="middle" font-size="7.2" fill="#7f1d1d">on your company data</text>
+    </svg>
+  </div>
+
+  <div class="section-tag">3-Week Paid Pilot Plan (Fixed Scope: €1,500–€3,000 Flat · Zero Surprise Consulting Fees)</div>
+  <div class="grid-3">
+    <div class="card">
+      <span class="pill pill-blue mb-6">Week 1</span>
+      <h3>Live Connection &amp; Calibration</h3>
+      <ul class="clean" style="margin-top:4px;">
+        <li>Connect read-only production order/customer tables inside your environment.</li>
+        <li>Lock your exact euro cost, margin, and intervention capacity rules.</li>
+        <li>Add any available operational signals (usage drops, support tickets, carrier).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="pill pill-blue mb-6">Week 2</span>
+      <h3>Shadow Run &amp; Ops Integration</h3>
+      <ul class="clean" style="margin-top:4px;">
+        <li>Deliver the first Monday 08:00 Top-Risk Action List to Slack, CSV, or CRM tags.</li>
+        <li>Set up a clean 10–20% holdout control group so real incremental euro lift is proven.</li>
+        <li>Train your ops/growth lead in 30 minutes — zero data science jargon.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="pill pill-green mb-6">Week 3</span>
+      <h3>Live Tracking &amp; Handover</h3>
+      <ul class="clean" style="margin-top:4px;">
+        <li>Measure real-world response, precision, and early saved revenue vs. control.</li>
+        <li>Install automated weekly re-scoring + drift alerts on your own machine/VPC.</li>
+        <li>Executive review: decide whether to continue on a simple monthly software license.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top:4px;">
+    <div class="card-soft">
+      <h3>Clear Pilot Success Criteria (Agreed Upfront)</h3>
+      <ul class="clean" style="margin-top:4px;">
+        <li><strong>Privacy:</strong> 100% local execution verified by your technical lead.</li>
+        <li><strong>Accuracy:</strong> Live weekly risk list meets or beats the audit's holdout lift on fresh orders/accounts.</li>
+        <li><strong>Adoption:</strong> Your ops/growth team uses the Monday action list in under 15 minutes per week without manual spreadsheets.</li>
+        <li><strong>Economics:</strong> Clear path to ≥ 3× return on the pilot fee within 60 days.</li>
+      </ul>
+    </div>
+    <div class="card-soft">
+      <h3>What We Need From You to Start the Free 5-Day Audit</h3>
+      <ul class="clean" style="margin-top:4px;">
+        <li><strong>1 short scoping call (30 min):</strong> Pick Churn OR Late Delivery/Returns as Target #1.</li>
+        <li><strong>1 local historical export (12+ months):</strong> Orders/subscriptions CSV kept on your machine or VPC (customer names/emails stripped or hashed).</li>
+        <li><strong>30 min on Day 5:</strong> Review your real 5-page audit report and decide Go or No-Go.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="verdict" style="margin-top:6px; margin-bottom:0;">
+    <div>
+      <div style="font-size:10.5pt; font-weight:800; color:#fff;">Ready to Run This Exact 5-Day Audit Privately on Your Own Tables?</div>
+      <p>Zero upfront cost · Zero cloud uploads · Keep the full 5-page leakage &amp; ROI report either way.</p>
+    </div>
+    <div style="text-align:right; white-space:nowrap;">
+      <div style="font-size:9pt; font-weight:800; color:#10b981;">Shahriar · Founder, DCLab</div>
+      <div style="font-size:7.8pt; color:#cbd5e1;">Book 30-Min Scoping Call</div>
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <span>DCLab Private Audit · Security Architecture &amp; 3-Week Pilot Roadmap</span>
+    <span>Local-First · Zero Raw Row Export · Page 5 / 5</span>
+  </div>
+</section>
+
+</body>
+</html>
