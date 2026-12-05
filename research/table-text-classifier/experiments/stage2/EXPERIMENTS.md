@@ -111,6 +111,69 @@ go to `training_records/.../runs/table_text/stage2/exp/`.
 | D8 | QLoRA (Colab) | — | 4-bit NF4 base + LoRA r 64, bf16 |
 | D9 | Full fine-tuning (Colab) | — | all weights, encoder_lr 1e-5, task_lr 1e-4, bf16 |
 
+## Experiment X — context cards (written 2026-12-05, before any X result; the owner's idea)
+
+**Question:** does a plain-words card for each table help the tuned model rank unseen tables better than column names
+do, and do names help at all over coded columns?
+
+**The card** (`cards.py`, version `card_v1`). It holds:
+
+- the outcome question;
+- what one row is;
+- each label's meaning;
+- each column's meaning and unit.
+
+How it is made:
+
+- Drafted once per table by `qwen4:35b-a3b-nvfp4` on this Mac, through the gateway's `table_card` purpose. The whole
+  exchange and the thinking are kept under `agent_runs/live_tests/<run>-table-cards/`.
+- The model sees:
+  - the dataset's public name and description;
+  - the outcome column's name and label words;
+  - each column's name and kind, with up to 5 common values or its range.
+- It never sees a label next to a row. For an unseen table it sees only rows 1–50, never a check or test row.
+- Code refuses a card that misses a column, renames a label, gives two labels the same meaning, runs too long, or
+  **predicts** (for example "more likely" or "higher risk"). A refused card is asked once more with its issues.
+- Cards are frozen before any X run and never edited after a result is seen.
+- Pilot (3 tables): 3 of 3 passed on the first try, about 55 s each.
+
+**Arms** (the renderer is fixed code; the values and band words are stage 1's own):
+
+| Arm | Column names | Task text | Label text |
+|---|---|---|---|
+| X0 coded | c1 … cN | "outcome" | A, B (sorted label words) |
+| X1 names (today) | the column names | the outcome column's name | the label words |
+| X2 card | "meaning (unit)", or the name when unknown | the card's question | the card's label meanings |
+
+In X2, a table with no passing card uses X1's text. The number of such tables is reported.
+
+**Method:**
+
+- Every arm gets Phase C's small retrain: 5,000 rows from the 622 training tables, the same rows and seed, stage 2's
+  recipe otherwise. Each arm's rows are rendered its own way.
+- Then each arm is tuned on 50 rows per selection table, rendered the same way.
+- Judged on the 55 selection tables with the keep rule. X1's three seeds give the noise floor.
+- Main comparison: X2 against X1. Second comparison: X1 against X0.
+
+**Expected:**
+
+- X1 beats X0 clearly.
+- X2 beats X1 by a little, most on the 335 training tables (54 %) whose outcome column has a generic name (class,
+  target, status …). After tuning on 50 rows, the gain may be zero.
+
+**Watch:**
+
+- **Text length.** X2's rows are 2–3 times longer, so the 512-token cap cuts more columns on wide tables. The share of
+  rows cut is reported per arm. If X2 cuts more than X1 on over 5 % of rows, that confound is stated with the result.
+- **Card quality.** Before any run, the owner reviews a sample of 20 cards.
+
+**Limits:**
+
+- One model wrote the cards.
+- Only 234 of the 700 tables have their own description. OpenML's descriptions are not fetched; that needs the owner's
+  OK to download.
+- Coded column names stay unknown, so cards cannot help those tables.
+
 ## Results
 
 (Added after each run: the numbers, the keep-rule check, kept or dropped, and the lesson.)

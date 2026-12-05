@@ -282,7 +282,7 @@ def _lost_or(at: Any, later: str) -> str:
 # readings only; as m4 examples they sat in sealed-pending files only because their draft id split as sealed
 # 37.0: the exam's simulated person speaks for a written person from a hidden truth; its lines are a simulation, never DCLab's work
 # and its judge's verdicts teach a judge (m7), not the workflow LLM
-NOT_WORKFLOW = frozenset({"routing_labeler", "exam_person", "exam_judge", "exam_sit"})  # exam_sit: a tuned model answering the frozen exam, never a training row
+NOT_WORKFLOW = frozenset({"routing_labeler", "exam_person", "exam_judge", "exam_sit", "table_card"})  # exam_sit: a tuned model answering the frozen exam, never a training row; table_card: a public table's description for the table-text classifier, not DCLab's workflow
 # 37.0: every exchange of the conversation exam has a draft id starting "exam:" (Home's own calls in the exam too): kept for
 # training, filed under a stage of its own and marked simulated, never among real people's conversations
 EXAM_DRAFT = "exam:"

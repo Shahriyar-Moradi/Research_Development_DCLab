@@ -832,6 +832,7 @@ class DataLimitTests(unittest.TestCase):
                   "no_data_architect", "no_data_critic", "team_helper", "team_agent"}
         no_user_data = {"campaign", "campaign_review", "embedding",  # research tools and evidence search: the repository's records and a typed question, never a workspace's data
                         "journey_writer", "journey_checker",  # S8 B1 (below)
+                        "table_card",  # stage 2b: public open-licence tables' names and values (OpenML, Kaggle, Hugging Face), never a workspace's data (tests/test_table_cards.py)
                         "exam_sit",  # Training Round 1: a frozen exam's sealed question, from the owner's own runs (tests/test_training_round1.py)
                         "exam_plain", "e2e_plain_agent", "exam_person", "exam_judge"}  # 37.0: written, simulated people and invented exam tables' column views (tests/test_conversation_exam.py); S8 B1: invented replica tables' column names and written people, never a workspace's data (tests/test_people_writer.py)
         self.assertEqual(set(settings.PURPOSES), tested | no_user_data, "a new purpose needs a data-limit test here")

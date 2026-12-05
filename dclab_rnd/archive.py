@@ -52,6 +52,10 @@ SOURCES = {  # name: folders copied as they are (the workspace goes through stor
     # 2026-10-29 (the owner: every label kept, locally): labels made outside a ledger, e.g. Claude's blind routing labels
     # (dclab_rnd.store.routing_labels), each answer with its reason and its exchange's request id
     "store_labels": [ROOT / "training_records" / "store" / "labels"],
+    # 2026-12-05 (the owner: every model trained and every piece of its data stored): Training Round 1's runs whole, the
+    # adapters and merged models, the rows each trained on, the benchmark tables' predictions, stage 2b's experiments and
+    # context cards, every log; unchanged files are hard links to the last snapshot's copy, so a new snapshot costs little
+    "training_runs": [ROOT / "training_records" / "training_bundle" / "round1" / "runs"],
 }
 README = """# DCLab's training records
 

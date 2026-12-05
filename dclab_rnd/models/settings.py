@@ -188,6 +188,11 @@ PURPOSES: dict[str, Purpose] = {
     "e2e_plain_agent": Purpose("standard", 180, "2026-11-18: the end-to-end comparison's plain arm: the model alone with a locked Python "
                                                 "box on an invented replica table (never a real person's data); sees only that table and "
                                                 "the request built from it", cell_values=0, keeps_text=True),
+    "table_card": Purpose("standard", 600, "Stage 2b (2026-12-05): one public training or benchmark table's context card for the "
+                                           "table-text classifier: the dataset's name, source, licence and its own public description, "
+                                           "the outcome column's name and label words, each column's name and kind with a few of its "
+                                           "values or its range (rows 1-50 only for an unseen table, never a check or test row); "
+                                           "OpenML, Kaggle and Hugging Face tables under open licences, never a workspace's data", cell_values=0),
     "exam_sit": Purpose("standard", 300, "Training Round 1 (2026-12-01): a tuned model sitting one item of the store's frozen exam: a "
                                          "sealed row's question (a decision's bands and options, an earlier conversation's turns, a "
                                          "trajectory's steps, the tools offered), from the owner's own runs on invented or public tables "
