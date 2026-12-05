@@ -319,6 +319,15 @@ standard deviation 0.0011, so the bar is the 0.01 minimum):
 | B1e6 (6 passes) | 0.706 | +0.039 (+0.020 to +0.061) | 42/55 | KEEP |
 | B2lr2 (2x learning rate) | 0.695 | +0.028 (+0.007 to +0.052) | 33/55 | KEEP |
 | B6avg (mean of 3 seeds) | 0.669 | +0.002 (-0.005 to +0.009) | 29/55 | drop |
+| B3b4 (batch 4, twice the steps) | 0.689 | +0.022 (+0.006 to +0.039) | 36/55 | KEEP |
+| B5mean (plain-words task + label meanings) | 0.673 | +0.005 (-0.012 to +0.032) | 12/55 | drop |
+| B4head (LoRA on classifier and span_rep only) | 0.551 | -0.117 (-0.164 to -0.073) | 13/55 | drop |
+| B1e10 (10 passes), **22 of 55 tables only** | 0.710 | +0.028 vs B0; +0.009 vs B1e6 (-0.004 to +0.024) | 14/22 | preview, not judged |
+| B2lr3 (3x learning rate) | | | | not run |
+
+Added 2026-12-05 21:45, after the owner stopped the night's work (`STATUS_2026-12-05.md`; `resume.sh` continues it).
+B3b4 passes but costs log loss (0.688 -> 0.849): sharper, less calibrated probabilities. B4head shows that tuning
+only the head is far worse: the encoder's LoRA must move. B1e10 on its first 22 tables is not clearly above B1e6.
 
 B6avg was not trained again: its predictions are the mean of the saved B0, B0s43 and B0s44 predictions, the same
 settings (checked), which is what the recipe computes.
