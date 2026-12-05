@@ -248,8 +248,9 @@ class _Contract:
         self.assertTrue(row["last_error"].startswith("TargetTimeout"))
 
     def test_a_tasks_rows_are_delivered_oldest_first(self):
-        # a wait of a second (not 0.2 s): on a loaded machine r1 must still be waiting when r2's job runs (the gate of 2026-11-21)
-        patcher = mock.patch.dict(os.environ, {"DCLAB_TEAM_DELIVERY_BACKOFF_SECONDS": "1"})
+        # a wait of a minute, and the clock moved past it below instead of sleeping: with a wait of one second, the full gate's
+        # load let that second pass before r2's job ran, so r1 was due and both went (the gates of 2026-11-21 and 2026-12-06)
+        patcher = mock.patch.dict(os.environ, {"DCLAB_TEAM_DELIVERY_BACKOFF_SECONDS": "60"})
         patcher.start()
         self.addCleanup(patcher.stop)
         written = self.finished_task()
@@ -262,8 +263,13 @@ class _Contract:
         self.deliver(r2)  # r2's job runs now, and stops behind r1
         self.assertEqual(self.work.delivery(r2.delivery["id"])["status"], "pending")
         self.assertEqual([kind for _, kind, _, _ in self.recipient.got], ["task"])
-        time.sleep(1.1)
-        self.relay()
+        from datetime import timedelta
+
+        from dclab_rnd.teamspace import store as team_store
+
+        later = lambda row, now=None: team_store.is_due(row, (now or datetime.now(timezone.utc)) + timedelta(seconds=61))
+        with mock.patch.object(delivery, "is_due", later):  # r1's minute has passed
+            self.relay()
         replies = [rid for rid, kind, _, _ in self.recipient.got if kind == "reply"]
         self.assertEqual(replies, [r1.delivery["id"], r2.delivery["id"]])  # the thread ends on r2, the correction
         posted = sorted((self.work.delivery(d)["posted"]["at"], d) for d in replies)

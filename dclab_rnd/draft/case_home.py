@@ -51,6 +51,10 @@ STEP_WORDS = {"read_table": "Looking at your table", "query": "Running a query o
               "design_solution_without_data": "Drafting a plan without data", "ask_teams": "Asking the teams",
               "request_build": "Preparing the build", "propose": "Preparing options"}
 THINKING = "Thinking about what it found"
+# the same tools when no table is attached (2026-12-06: "Looking at your table" was shown while the chat had none, and the
+# tool then failed with "No table has been shared"): the step says what really happens
+NO_TABLE_WORDS = {name: "Checking for a table (none attached yet)" for name in
+                  ("read_table", "query", "answer", "dashboard", "check_leakage", "preview_step", "intelligence")}
 
 
 class _Steps:
@@ -58,10 +62,11 @@ class _Steps:
     tools, their work in plain words; before each later call, that it is thinking about what it found. Every other
     attribute is the wrapped client's own (read and written), so budgets and capture are untouched."""
 
-    def __init__(self, client: Any, say: Any) -> None:
+    def __init__(self, client: Any, say: Any, has_table: bool = True) -> None:
         object.__setattr__(self, "_client", client)
         object.__setattr__(self, "_say", say)
         object.__setattr__(self, "_calls", 0)
+        object.__setattr__(self, "_has_table", has_table)
 
     def __getattr__(self, name: str) -> Any:
         return getattr(object.__getattribute__(self, "_client"), name)
@@ -81,17 +86,19 @@ class _Steps:
         if calls > 1:
             self._tell(f"Step {calls} · {THINKING}")
         reply = object.__getattribute__(self, "_client").complete(messages, *args, **kwargs)
-        work = step_work(reply)
+        work = step_work(reply, object.__getattribute__(self, "_has_table"))
         if work:
             self._tell(f"Step {calls} · {work}")
         return reply
 
 
-def step_work(reply: Any) -> str:
-    """"Looking at your table, asking a specialist": the work of the tools a reply chose, or "" when it chose none we name."""
+def step_work(reply: Any, has_table: bool = True) -> str:
+    """"Looking at your table, asking a specialist": the work of the tools a reply chose, or "" when it chose none we name;
+    without a table, a data tool's step says that it looks for one."""
     calls = (reply or {}).get("tool_calls") or [] if isinstance(reply, dict) else []
     names = [str((c or {}).get("name") or ((c or {}).get("function") or {}).get("name") or "").removeprefix("case_") for c in calls]  # the registry's scope prefix
-    done = [STEP_WORDS[n] for n in dict.fromkeys(names) if n in STEP_WORDS]
+    words = STEP_WORDS if has_table else {**STEP_WORDS, **NO_TABLE_WORDS}
+    done = list(dict.fromkeys(words[n] for n in dict.fromkeys(names) if n in words))
     return ", ".join([done[0], *(d[0].lower() + d[1:] for d in done[1:])]) if done else ""
 
 class CaseHome(HomeAgent):
@@ -304,10 +311,11 @@ class CaseHome(HomeAgent):
 
     def _turn(self, draft_id: str, words: str, pick: Optional[str] = None, since: Optional[str] = None) -> None:
         client = self._client(draft_id)
-        if client is not None:  # 2026-12-02: each model call says its step, so a slow (local) model never looks stuck
-            client = _Steps(client, lambda step: self.store.emit(draft_id, "status", {"thinking": True, "since": since, "step": step}))
         draft = self.store.get(draft_id)
         state = self._state(draft)
+        if client is not None:  # 2026-12-02: each model call says its step, so a slow (local) model never looks stuck
+            client = _Steps(client, lambda step: self.store.emit(draft_id, "status", {"thinking": True, "since": since, "step": step}),
+                            has_table=state.table is not None)
         state.build = None  # the review of 37.11: a yes counts in the turn it is said (a second yes after a refusal builds again)
         if state.table is not None:
             A._read_table(state)

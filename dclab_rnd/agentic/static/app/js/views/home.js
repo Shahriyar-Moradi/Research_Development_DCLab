@@ -313,7 +313,10 @@ DC.view('home', {
           S.draft = await DC.client.createDraft({ body: { problem: fullProblem, pack: S.pack, ...(help && help.help ? { intent: help.help } : {}) } });
           S.fresh = false;
           remember(S.draft.id);
-          openDraft(S.draft);
+          // the draft exists now: a fault while drawing it must not stop what the person asked for (the upload that
+          // follows), so it is shown and reported, never thrown (2026-12-06: a paint error dropped two uploads silently)
+          try { openDraft(S.draft); }
+          catch (err) { console.error(err); toast('Part of this chat could not be drawn; reload the page if it looks wrong.', { ok: false }); }
           return S.draft;
         } finally {
           S.drafting = null;
@@ -322,6 +325,8 @@ DC.view('home', {
       })();
       return S.drafting;
     }
+    // a chat that could not start says why ('no problem' has already asked for a sentence), never a silent stop
+    const draftFailed = e => { if (e && e.message !== 'no problem') toast(e.message || 'The chat could not start; try again.', { ok: false }); };
     function hydrateDraftAssets(draft) {
       if (!draft) return;
       (draft.assets || []).forEach(a => {
@@ -2074,7 +2079,8 @@ DC.view('home', {
     function loadRoles() {
       if (SESS.rolesAsked) return;
       SESS.rolesAsked = true;
-      DC.client.modelRoles({ quiet: true }).then(r => { SESS.roles = r || []; paintSession(); }).catch(() => { /* no model name shown */ });
+      // the route answers {roles: [...]}; keeping the object made every later chat's paint throw, and with it the upload (2026-12-06)
+      DC.client.modelRoles({ quiet: true }).then(r => { SESS.roles = Array.isArray(r) ? r : (r && Array.isArray(r.roles) ? r.roles : []); paintSession(); }).catch(() => { /* no model name shown */ });
     }
     function paintSession() {
       const box = $('#home-sess', el); if (!box) return;
@@ -2158,7 +2164,7 @@ DC.view('home', {
       const sendBtn = $('#home-send', el);
       if (sendBtn) sendBtn.disabled = true;
       try {
-        try { await ensureDraft(); } catch (e) { return; }
+        try { await ensureDraft(); } catch (e) { draftFailed(e); return; }
         const to = $('#home-to', el).hidden ? 'both' : $('#home-to', el).value;
         const clearReply = () => { const r = $('#home-reply', el); r.value = ''; if (r.parentElement) r.parentElement.dataset.replicatedValue = ''; };
         if (to === 'claude' && !S.synthDescribe) {  // Claude's own lane takes no draft lock: it is never "still answering"
@@ -2206,7 +2212,7 @@ DC.view('home', {
       $('#home-syn-ai', el).hidden = e.detail !== 'ai'; $('#home-syn-describe', el).hidden = e.detail !== 'describe';
     });
     $('#home-syn-start', el).addEventListener('click', async () => {
-      try { await ensureDraft({ data: true }); } catch (e) { return; }
+      try { await ensureDraft({ data: true }); } catch (e) { draftFailed(e); return; }
       synthMode(true);
     });
     $('#home-syn-leave', el).addEventListener('click', async () => {
@@ -2311,7 +2317,7 @@ DC.view('home', {
       if (c) {
         const kind = c.dataset.connect, X = DC.connectors;
         if (kind === 'kaggle') { X.kaggleSearch($('#home-kaggle-q', el).value, $('#home-kaggle-list', el)); return; }
-        try { await ensureDraft({ data: true }); } catch (err) { return; }
+        try { await ensureDraft({ data: true }); } catch (err) { draftFailed(err); return; }
         const started = () => $('#home-chat', el).scrollIntoView({ behavior: 'smooth', block: 'start' });
         if (kind === 'hf') X.importHF(S.draft.id, { dataset: $('#home-hf-id', el).value.trim(), revision: $('#home-hf-rev', el).value.trim(), split: $('#home-hf-split', el).value.trim(), config: $('#home-hf-cfg', el).value.trim() }).then(started).catch(err => { if (err.message !== 'no dataset') toast(err.message, { ok: false }); });
         if (kind === 'database') X.database(S.draft.id, started);
@@ -2326,7 +2332,11 @@ DC.view('home', {
     });
     async function uploadFile(file) {
       if (!file) return;
-      try { await ensureDraft({ data: true, fileName: file.name }); } catch (e) { return; }
+      try { await ensureDraft({ data: true, fileName: file.name }); }
+      catch (e) {  // 'no problem' already asked for a sentence; any other failure is said, never swallowed (2026-12-06)
+        if (e.message !== 'no problem') toast(`${file.name} was not uploaded: ${e.message}`, { ok: false });
+        return;
+      }
       const t0 = Date.now();
       DC.ui.note('ui.upload_started', { view: 'home', file_kind: (file.name.split('.').pop() || 'file').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12) || 'file', bytes: file.size });
       try {
@@ -2363,13 +2373,13 @@ DC.view('home', {
     $('[data-tabs="hsrc"]', el).addEventListener('tabchange', e => { if (e.detail === 'samples') loadSamples(); });
     $('#home-samples', el).addEventListener('click', async e => {
       const tr = e.target.closest('tr[data-sample]'); if (!tr || e.target.closest('[data-record]')) return;
-      try { await ensureDraft({ data: true }); } catch (err) { return; }
+      try { await ensureDraft({ data: true }); } catch (err) { draftFailed(err); return; }
       try { await DC.client.sample(S.draft.id, { body: { key: tr.dataset.sample } }); $('#home-chat', el).scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       catch (err) { toast(err.message, { ok: false }); }
     });
     DC.synthetic.setup($('#home-syn-template-field', el));
     $('#home-syn-go', el).addEventListener('click', async () => {
-      try { await ensureDraft({ data: true }); } catch (e) { return; }
+      try { await ensureDraft({ data: true }); } catch (e) { draftFailed(e); return; }
       try {
         await DC.client.syntheticData(S.draft.id, { body: { prompt: $('#home-syn-prompt', el).value || S.draft.problem, rows: Number($('#home-syn-rows', el).value), template: DC.synthetic.chosen($('#home-syn-template-field', el)) } });
         $('#home-chat', el).scrollIntoView({ behavior: 'smooth', block: 'start' });

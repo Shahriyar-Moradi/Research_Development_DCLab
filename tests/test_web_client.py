@@ -144,5 +144,34 @@ class HomeSendTests(unittest.TestCase):
         self.assertIn("setThinking(false)", failed[failed.index("catch (err)"):])
 
 
+class HomeUploadTests(unittest.TestCase):
+    """2026-12-05: two uploads were dropped without a word. /api/models/roles answers {"roles": [...]}; the page kept the
+    object, so after the first chat with the lead agent every paint threw at ``SESS.roles.find``; the throw left
+    ensureDraft after the chat was created, and uploadFile's ``catch (e) { return; }`` hid it: a chat named after the
+    file, no file. Read from the source, as above."""
+
+    def setUp(self):
+        self.text = sources()["home.html"]
+
+    def test_the_roles_are_kept_as_a_list(self):
+        start = self.text.index("function loadRoles()")
+        body = self.text[start:self.text.index("\n    }\n", start)]
+        self.assertNotIn("SESS.roles = r || []", body)
+        self.assertIn("r.roles", body, "the route answers {roles: [...]}")
+        self.assertIn("Array.isArray", body)
+
+    def test_a_chat_that_cannot_be_drawn_still_exists_for_what_follows(self):
+        start = self.text.index("async function ensureDraft(")
+        body = self.text[start:self.text.index("\n    }\n", start)]
+        made = body.index("await DC.client.createDraft(")
+        self.assertRegex(body[made:], r"try \{ openDraft\(S\.draft\); \}\s*catch \(err\)", "a paint error must not reject the draft")
+
+    def test_no_caller_swallows_a_chat_that_failed_to_start(self):
+        calls = re.findall(r"await ensureDraft\([^)]*\);\s*\}\s*catch \((\w+)\) \{([^}]*)\}", self.text)
+        self.assertGreaterEqual(len(calls), 6)
+        for name, handler in calls:
+            self.assertRegex(handler, r"toast\(|draftFailed\(", f"a silent stop: catch ({name}) {{{handler}}}")
+
+
 if __name__ == "__main__":
     unittest.main()

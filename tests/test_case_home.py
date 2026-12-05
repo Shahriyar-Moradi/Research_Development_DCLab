@@ -159,11 +159,22 @@ class CaseHomeTests(unittest.TestCase):
             home.reply(d["id"], "why did my sales fall?")
         status = [e["data"] for e in self.store.events(d["id"]) if e["kind"] == "status" and e["data"].get("thinking")]
         steps = [s.get("step") for s in status]
-        self.assertEqual(steps, ["Reading your message", "Step 1 · Looking at your table", "Step 2 · Thinking about what it found"])
+        # this draft has no table, so the data tool's step says so (2026-12-06), never "Looking at your table"
+        self.assertEqual(steps, ["Reading your message", "Step 1 · Checking for a table (none attached yet)", "Step 2 · Thinking about what it found"])
         self.assertFalse(any("read_table" in (s or "") for s in steps), steps)
         self.assertEqual(len({s.get("since") for s in status}), 1)  # one start time for the whole turn
         self.assertEqual(getattr(script, "note_for_test", None), "kept")
         self.assertEqual(len(script.seen), 2)
+
+    def test_a_step_names_the_table_only_when_there_is_one(self):
+        """2026-12-06: the page said "Looking at your table" in a chat with no table, while the tool answered "No table has
+        been shared". With a table the words stay; without one every data tool says it looks for one, said once."""
+        from dclab_rnd.draft.case_home import step_work
+
+        reply = {"tool_calls": [{"name": "case_read_table"}, {"name": "case_query"}, {"name": "case_consult"}]}
+        self.assertEqual(step_work(reply), "Looking at your table, running a query on your data, asking a specialist")
+        self.assertEqual(step_work(reply, has_table=False), "Checking for a table (none attached yet), asking a specialist")
+        self.assertEqual(step_work({"tool_calls": []}, has_table=False), "")
 
     def _home_with_builds(self, *results):
         calls = []
