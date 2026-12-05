@@ -2899,8 +2899,10 @@ df["job_rate"] = df.groupby("job")["target"].transform("mean")</pre>
       <div class="stat"><span class="v">—</span><span class="l">swap in use</span></div>
     </div>
     <div class="panel" data-f="admin.control">
-      <div class="panel-head"><div class="panel-title"><h2>Switches</h2><span class="sub">Kept in the workspace (control.json); an environment setting, when present, wins. Changing one asks for the Admin password again when an Admin login is set, and every change is in the audit log</span></div></div>
+      <div class="panel-head"><div class="panel-title"><h2>Switches</h2><span class="sub">Kept in the workspace (control.json); an environment setting, when present, wins (except the model: this switch wins over .env). Changing one asks for the Admin password again when an Admin login is set, and every change is in the audit log</span></div></div>
       <div class="panel-body stack">
+        <label class="field"><span>Model for every call (every agent, every tier: one switch changes them all)</span><select id="ct-model" data-style="max-width:360px"></select></label>
+        <p class="small" id="ct-model-now"></p>
         <label class="switch"><input type="checkbox" id="ct-live"><span>Live model calls (off: no request reaches a paid provider; the rules serve)</span></label>
         <label class="field"><span>Monthly cap for the workspace, euro (empty for none)</span><input type="number" min="0" step="1" id="ct-cap" data-style="max-width:160px"></label>
         <label class="field"><span>Admin password (asked again for these)</span><input type="password" id="ct-pw" autocomplete="current-password" data-style="max-width:260px"></label>

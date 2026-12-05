@@ -3,7 +3,8 @@
     GET  /api/admin/control                    the switches (control.json, and the environment settings that win over them),
                                                this month's spend against the cap, paused models, running jobs, disk, swap,
                                                the nightly store job and the last bench run
-    POST /api/admin/control {live_models?, workspace_monthly_eur?, password}   change a switch (the Admin password again)
+    POST /api/admin/control {live_models?, workspace_monthly_eur?, model?, password}   change a switch (the Admin password again);
+                                               ``model`` is provider:model, the one model of every call (empty: DCLAB_MODEL)
     POST /api/admin/control/resume-models      clear every model pause (after a refusal that is now fixed)
     POST /api/admin/control/stop-jobs {password}   ask every running job to stop at its next checkpoint, cancel queued ones
 
@@ -84,7 +85,15 @@ def register(app, ctx) -> None:
         usage = getattr(ctx.models, "usage", None)
         jobs = ctx.job_store.list(active=True, limit=200) if ctx.job_store is not None else []
         runs = bench.run_rows()
+        from ...models import settings as model_settings
+
+        switched = model_settings.model_switch()
+        served = model_settings.public("standard")
         return {"switches": control.get(home),
+                "model": {"choice": switched["choice"] if switched else None, "source": switched["source"] if switched else "tiers",
+                          "serving": served.get("model"), "provider": served.get("provider"), "available": served.get("available"),
+                          "env_default": model_settings.owner_value("DCLAB_MODEL").strip() or None,
+                          "choices": [{"value": k, "label": v} for k, v in model_settings.MODEL_CHOICES.items()]},
                 "environment_wins": {"DCLAB_NO_LIVE_MODELS": os.environ.get("DCLAB_NO_LIVE_MODELS") == "1",
                                      "DCLAB_WORKSPACE_MONTHLY_EUR": bool(os.environ.get("DCLAB_WORKSPACE_MONTHLY_EUR", "").strip())},
                 "spend": {"month_eur": round(usage.spent(month_start()), 2) if usage is not None else None, "cap_eur": workspace_cap(home)},
@@ -102,9 +111,9 @@ def register(app, ctx) -> None:
         from ... import control
 
         body = payload.model_dump(exclude_unset=True) if payload is not None else {}
-        change = {k: body[k] for k in ("live_models", "workspace_monthly_eur") if k in body}
+        change = {k: body[k] for k in ("live_models", "workspace_monthly_eur", "model") if k in body}
         if not change:
-            raise HTTPException(422, "Say what to change: live_models, workspace_monthly_eur")
+            raise HTTPException(422, "Say what to change: live_models, workspace_monthly_eur, model")
         confirmed(body, "control_set")
         try:
             doc = await asyncio.to_thread(control.set_values, ctx.store.home, **change)

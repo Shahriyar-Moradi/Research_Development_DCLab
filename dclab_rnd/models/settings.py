@@ -342,6 +342,87 @@ def _claude_model() -> str:
     return owner_value("ANTHROPIC_MODEL").strip() or CLAUDE
 
 
+# 2026-12-05 (the owner: "when I say change models I mean the entire model and all model calling"): one switch picks the
+# provider and model of every tier (strong, standard, cheap) at once, and a caller's own model name is then ignored. The
+# Admin page's Control tab writes it to control.json ("model"); else DCLAB_MODEL in the environment or .env (the default,
+# "anthropic:claude-haiku-5-5"); else, with neither, the per-tier settings below decide, as before. "tiers" (or empty)
+# turns it off. The switch wins over .env's per-tier settings on purpose: that is what "change the entire model" means.
+SWITCH_PROVIDERS = ("anthropic", "openrouter", "ollama")
+MODEL_CHOICES: dict[str, str] = {
+    "anthropic:claude-haiku-5-5": "Claude Haiku 5.5",
+    "anthropic:claude-sonnet-5-5": "Claude Sonnet 5.5",
+    "anthropic:claude-opus-5-5": "Claude Opus 5.5",
+    "openrouter:qwen/qwen3.8-flash": "Qwen 3.8 Flash (OpenRouter)",
+    "ollama:qwen3.8:27b-mlx": "Qwen 3.8 27B (Ollama, this Mac)",
+}
+OLLAMA_BASE_URL = "http://127.0.0.1:11434/v1"
+# a switched tier's options: none for a hosted API; for Ollama the ones make dev's .env.dev sets (Qwen thinks at length)
+_HOSTED_OPTIONS: dict[str, Any] = {"reasoning_field": None, "chat_template_kwargs": {}, "tool_arguments": "json",
+                                   "timeout_floor": None, "max_tokens_floor": None}
+_OLLAMA_OPTIONS: dict[str, Any] = {"reasoning_field": "reasoning", "chat_template_kwargs": {}, "tool_arguments": "json",
+                                   "timeout_floor": 900.0, "max_tokens_floor": 8000}
+
+
+def parse_model(choice: Any) -> tuple[str, str] | None:
+    """``"provider:model"`` -> (provider, model); empty or "tiers" -> None (the switch is off). Anything else raises."""
+    raw = str(choice or "").strip()
+    if not raw or raw.lower() in ("tiers", "off", "none"):
+        return None
+    prov, sep, model = raw.partition(":")
+    prov, model = prov.strip().lower(), model.strip()
+    if not sep or prov not in SWITCH_PROVIDERS or not model:
+        raise ValueError(f"a model is provider:model with provider {', '.join(SWITCH_PROVIDERS)} "
+                         f"(for example anthropic:claude-haiku-5-5), or tiers; not {raw!r}")
+    return prov, model
+
+
+def model_switch() -> dict[str, str] | None:
+    """The one model every tier uses now: {"choice", "provider", "model", "source"} ("switch" from control.json, "env" from
+    DCLAB_MODEL), or None (the per-tier settings decide). A test reads control.json only from a workspace it set itself
+    (DCLAB_AGENT_HOME), never the checkout's; an unreadable value is None, never an error on every request."""
+    from .live_guard import in_test
+
+    picked, source = "", "switch"
+    try:
+        from .. import context, control
+
+        # the workspace of the server, job or lane running here (what the Control tab writes to), else DCLAB_AGENT_HOME, else
+        # (outside a test) the default workspace
+        home = getattr(getattr(context.services(), "store", None), "home", None) or os.environ.get("DCLAB_AGENT_HOME")
+        if home or not in_test():
+            picked = str(control.get(home).get("model") or "")
+    except Exception:  # noqa: BLE001
+        picked = ""
+    if not picked.strip():
+        picked, source = owner_value("DCLAB_MODEL"), "env"
+    try:
+        parsed = parse_model(picked)
+    except ValueError:
+        return None
+    if parsed is None:
+        return None
+    return {"choice": f"{parsed[0]}:{parsed[1]}", "provider": parsed[0], "model": parsed[1], "source": source}
+
+
+def _switched_tier(name: str, switched: dict[str, str]) -> dict[str, Any]:
+    prov, model = switched["provider"], switched["model"]
+    if prov == "anthropic":
+        from .anthropic_client import BASE_URL
+
+        base_url, key, opts = BASE_URL, owner_value("ANTHROPIC_API_KEY").strip(), _HOSTED_OPTIONS
+    elif prov == "openrouter":
+        base_url = owner_value("OPENROUTER_BASE_URL").strip() or OPENROUTER_BASE_URL
+        key, opts = owner_value("OPENROUTER_API_KEY").strip(), _HOSTED_OPTIONS
+    else:
+        base_url, key, opts = owner_value("OLLAMA_BASE_URL").strip() or OLLAMA_BASE_URL, "local", _OLLAMA_OPTIONS
+    who = blocked(base_url)
+    if who:
+        return {"name": name, "base_url": "", "model": "", "api_key": "", "provider": provider(base_url), "blocked": who,
+                "switched": switched["source"], **opts}
+    return {"name": name, "base_url": base_url, "model": model, "api_key": key, "provider": provider(base_url),
+            "switched": switched["source"], **{k: (dict(v) if isinstance(v, dict) else v) for k, v in opts.items()}}
+
+
 def anthropic_default() -> bool:
     return owner_value("DCLAB_LLM_PROVIDER").strip().lower() == "anthropic"
 
@@ -392,6 +473,10 @@ def tier(name: str) -> dict[str, Any]:
         return local
     if name not in ROUTABLE:
         raise KeyError(name)
+    if name in TIERS:
+        switched = model_switch()
+        if switched is not None:  # 2026-12-05: one model for every tier
+            return _switched_tier(name, switched)
     if name == TUNED:  # unset means absent: a tuned model that silently became the standard one would agree with itself
         base_url, model = _env(name, "BASE_URL"), _env(name, "MODEL")
         if not base_url or not model:
@@ -457,7 +542,7 @@ def public(name: str) -> dict[str, Any]:
     except ImportError:
         sdk = False
     return {"name": name, "endpoint": _host(t["base_url"]) if t["base_url"] else "not set", "model": t["model"], "sdk_installed": sdk,
-            "provider": t["provider"],
+            "provider": t["provider"], "switched": t.get("switched"),
             "key_configured": bool(t["api_key"]), "model_configured": bool(t["model"]), "available": bool(t["api_key"]) and sdk and bool(t["model"]),
             "local": bool(t["base_url"]) and is_local(t["base_url"], name),
             "reasoning_field": t["reasoning_field"], "chat_template_kwargs": t["chat_template_kwargs"]}

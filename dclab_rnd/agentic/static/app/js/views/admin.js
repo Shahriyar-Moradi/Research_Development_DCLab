@@ -425,6 +425,12 @@ DC.view('admin', {
     $('#ct-stats', el).innerHTML = [[sp.month_eur != null ? `€${Number(sp.month_eur).toFixed(2)}${sp.cap_eur ? ' of €' + Number(sp.cap_eur).toFixed(0) : ''}` : '—', 'spent this month'],
       [(r.jobs || []).length, 'running jobs'], [r.disk_free_gb != null ? r.disk_free_gb + ' GB' : '—', 'free disk'], [r.swap_used_gb != null ? r.swap_used_gb + ' GB' : '—', 'swap in use']]
       .map(([v, l]) => `<div class="stat"><span class="v">${esc(String(v))}</span><span class="l">${esc(l)}</span></div>`).join('');
+    const md = r.model || {};
+    const named = v => ((md.choices || []).find(c => c.value === v) || {}).label || v;
+    $('#ct-model', el).innerHTML = [`<option value="">Default from .env: ${md.env_default ? esc(named(md.env_default)) : 'per-tier settings'}</option>`]
+      .concat((md.choices || []).map(c => `<option value="${esc(c.value)}">${esc(c.label)}</option>`)).join('');
+    $('#ct-model', el).value = sw.model || '';
+    $('#ct-model-now', el).textContent = `Serving now: ${md.serving || 'no model'}${md.provider ? ' (' + md.provider + ')' : ''}${md.available === false ? ', not available (no key, or the provider is blocked)' : ''} · chosen by ${md.source === 'switch' ? 'this switch' : md.source === 'env' ? 'DCLAB_MODEL in .env' : 'the per-tier settings in .env'}`;
     $('#ct-live', el).checked = sw.live_models !== false;
     $('#ct-live', el).disabled = !!env.DCLAB_NO_LIVE_MODELS;
     $('#ct-cap', el).value = sw.workspace_monthly_eur ?? '';
@@ -439,7 +445,7 @@ DC.view('admin', {
     const act = async (fn, done) => { try { await fn(); note(done); $('#ct-pw', el).value = ''; this.loadControl(el); } catch (e) { note((e && e.message) || 'Refused.'); } };
     $('#ct-save', el).onclick = () => {
       const raw = $('#ct-cap', el).value.trim();
-      act(() => DC.client.adminControlSet({ body: { live_models: $('#ct-live', el).checked, workspace_monthly_eur: raw === '' ? null : Number(raw), password: $('#ct-pw', el).value }, quiet: true }), 'Saved.');
+      act(() => DC.client.adminControlSet({ body: { live_models: $('#ct-live', el).checked, workspace_monthly_eur: raw === '' ? null : Number(raw), model: $('#ct-model', el).value || null, password: $('#ct-pw', el).value }, quiet: true }), 'Saved.');
     };
     $('#ct-resume', el).onclick = () => act(() => DC.client.adminResumeModels({ quiet: true }), 'Paused models resumed.');
     $('#ct-stop', el).onclick = () => { if (confirm('Stop every running and queued job?')) act(() => DC.client.adminStopJobs({ body: { password: $('#ct-pw', el).value }, quiet: true }), 'Every job was asked to stop.'); };

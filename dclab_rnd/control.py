@@ -7,6 +7,9 @@ change them at once; an environment setting, when present, still wins (a deploym
 - ``live_models`` false: no client to a real provider is created (``models.live_guard.check`` refuses it); the rules serve,
   as with no model configured.
 - ``workspace_monthly_eur``: the gateway refuses a request that would pass it (``models.gateway.workspace_cap``).
+- ``model`` (2026-12-05): the one model every call uses, ``provider:model`` (``models.settings.model_switch``); empty means
+  DCLAB_MODEL from the environment or .env. Unlike the two above, this switch wins over the environment: the owner changes
+  the entire model from the page, at once.
 
 Every change is audited by the route that makes it (kind ``admin``). Read with the file's modification time as a cache key, so a
 change is seen by every process on its next request.
@@ -21,7 +24,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 FILE = "control.json"
-DEFAULTS: dict[str, Any] = {"live_models": True, "workspace_monthly_eur": None}
+DEFAULTS: dict[str, Any] = {"live_models": True, "workspace_monthly_eur": None, "model": None}
 _CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 
 
@@ -57,7 +60,8 @@ def get(home: Any = None) -> dict[str, Any]:
 
 
 def set_values(home: Any, **values: Any) -> dict[str, Any]:
-    """Change the switches given (``live_models`` a flag, ``workspace_monthly_eur`` a positive number or None)."""
+    """Change the switches given (``live_models`` a flag, ``workspace_monthly_eur`` a positive number or None, ``model``
+    ``provider:model`` or None for the environment's)."""
     folder = home_of(home)
     if folder is None:
         raise ValueError("no workspace folder")
@@ -71,6 +75,11 @@ def set_values(home: Any, **values: Any) -> dict[str, Any]:
         if cap is not None and (not isinstance(cap, (int, float)) or isinstance(cap, bool) or cap <= 0):
             raise ValueError("the monthly cap is a positive number of euro, or empty for none")
         doc["workspace_monthly_eur"] = float(cap) if cap is not None else None
+    if "model" in values:
+        from .models.settings import parse_model
+
+        parsed = parse_model(values["model"])  # raises ValueError on anything but provider:model or empty
+        doc["model"] = f"{parsed[0]}:{parsed[1]}" if parsed else None
     doc["updated"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     folder.mkdir(parents=True, exist_ok=True)
     tmp = folder / f".{FILE}.{os.getpid()}.tmp"

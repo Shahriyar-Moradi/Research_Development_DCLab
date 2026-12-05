@@ -290,6 +290,11 @@ class Gateway:
         # the routed tier serves only while it is the model the reviewer approved, and only while it can answer
         serve = entry["serve"] if entry["serve"] in settings.ROUTABLE and approved and self._tier_ready(entry["serve"]) else own
         shadow = entry["shadow"]
+        if settings.model_switch() is not None:
+            # 2026-12-05: one model serves every call. Every tier is that model now, so a tier shadow would ask it twice; the
+            # owner's tuned model may still shadow (logged, never used), never serve
+            serve = own
+            shadow = shadow if shadow == settings.TUNED else None
         if shadow == serve or shadow not in settings.ROUTABLE or not self._tier_ready(shadow) or not settings.public(shadow)["local"]:
             shadow = None
         return serve, shadow
@@ -307,6 +312,8 @@ class Gateway:
         """A client for one purpose, or None when no model serves it (callers then take their deterministic path).
         ``model`` replaces the tier's model on the same endpoint (a command-line choice); the usage log records it."""
         p = settings.purpose(purpose)
+        if model and purpose not in ("embedding", "memory_embedding") and settings.model_switch() is not None:
+            model = None  # 2026-12-05: the owner's one model answers every call; a caller's own model name is not sent
         private = bool(project_id and self.project_private and self.project_private(project_id))
         if _PRIVATE.get() or private:
             return None  # private data (a confidential brief, 16.13): no purpose gets a model; callers take their deterministic path

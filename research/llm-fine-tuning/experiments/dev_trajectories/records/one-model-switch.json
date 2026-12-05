@@ -1,0 +1,134 @@
+{
+  "package": "one-model-switch",
+  "title": "One model for every call: Claude Haiku 5.5 by default, switched for the whole product from the Admin page's Control tab",
+  "date": "2026-12-05",
+  "request": "The owner changed the Anthropic key and asked to check it, then asked to make Claude Haiku 5.5 the default model and to add a switcher, saying that changing models means the entire model and all model calling.",
+  "spec": "One setting picks the provider and model of every tier (strong, standard, cheap) at once; it wins over the per-tier settings; a caller's own model name is not sent while it is on; the owner changes it live on the Admin page (Control tab), with the Admin password and an audit row; tests never read the owner's switch.",
+  "plan": [
+    "read how a purpose reaches a tier, a provider and a model (models/settings.py tier(), the gateway's route() and client())",
+    "add DCLAB_MODEL (provider:model) and a 'model' switch in control.json, the switch winning over .env",
+    "make tier() return the switched model for every tier; drop a caller's model override and tier shadows while it is on",
+    "show and change it on the Control tab (GET and POST /api/admin/control), audited, the Admin password asked again",
+    "set the default in .env and .env.example; blank DCLAB_MODEL in the test runner",
+    "test it with scripted transports, then one live call through the gateway, then in the browser"
+  ],
+  "decisions": [
+    {
+      "decision": "the switch wins over .env's per-tier settings, unlike the live-calls and cap switches where the environment wins",
+      "why": "the owner's words: changing the model means the entire model; a .env.dev that pins Ollama on the standard tier would otherwise silently keep it"
+    },
+    {
+      "decision": "a caller's explicit model name is ignored while the switch is on, except for embeddings",
+      "why": "the lead agent's route check names Haiku and the campaign names Claude models; sent to Ollama or OpenRouter they fail, and the owner asked for all calls; embeddings need an embedding model, which a chat model is not"
+    },
+    {
+      "decision": "tier shadows are dropped while the switch is on; the owner's tuned model may still shadow but never serve",
+      "why": "every tier is the same model, so a tier shadow would pay for the same answer twice; the tuned shadow is measurement only"
+    },
+    {
+      "decision": "the switch is read from the request's workspace (context services), then DCLAB_AGENT_HOME, and never from the checkout's agent_runs inside a test",
+      "why": "the Control tab writes to the server's own workspace, which a test or e2e server sets apart from the default one; a test must never see the owner's choice"
+    },
+    {
+      "decision": "the default lives in .env (DCLAB_MODEL=anthropic:claude-haiku-5-5), not in code",
+      "why": "with no setting the old per-tier behaviour is unchanged, so every existing test and deployment keeps its models"
+    },
+    {
+      "decision": "an Ollama choice carries the options make dev's .env.dev sets (reasoning field, 900 s, 8000 tokens); a hosted choice carries none",
+      "why": "a per-tier option set for one endpoint must not leak onto another provider"
+    }
+  ],
+  "change": "dclab_rnd/models/settings.py (MODEL_CHOICES, parse_model, model_switch, _switched_tier, tier(), public()), dclab_rnd/models/gateway.py (route(), client()), dclab_rnd/control.py ('model' switch), dclab_rnd/agentic/pages/control.py (state and POST), dclab_rnd/agentic/web/src/views/admin.html (the Control tab's model list and 'Serving now' line) with static/app rebuilt, .env.example, tests/run_parallel.py, tests/test_model_switch.py.",
+  "findings": [
+    {
+      "verdict": "confirmed",
+      "id": "M1",
+      "source": "self",
+      "severity": "behaviour",
+      "defect": "DCLab did not use the new Anthropic key at all",
+      "scenario": "the owner changed ANTHROPIC_API_KEY and expected DCLab to use it",
+      "cause": ".env set DCLAB_LLM_PROVIDER=openrouter (the 2026-11-11 Qwen switch), so every tier served Qwen",
+      "fix": "the one-model switch with Haiku as the default",
+      "test": "live check: every tier anthropic claude-haiku-5-5"
+    },
+    {
+      "verdict": "confirmed",
+      "id": "M2",
+      "source": "self",
+      "severity": "latent",
+      "defect": "a switch read from the default workspace would miss the server's own workspace",
+      "scenario": "create_app(home) or make dev with another DCLAB_AGENT_HOME: the Control tab saves to that home, the tiers read agent_runs/control.json",
+      "cause": "control.home_of(None) falls back to DCLAB_AGENT_HOME or the default home",
+      "fix": "model_switch reads the request's services' store home first",
+      "test": "RouteTests: after the POST, GET shows source switch and the new model from a temporary workspace"
+    },
+    {
+      "verdict": "confirmed",
+      "id": "M3",
+      "source": "test",
+      "severity": "gap",
+      "defect": "the route test looked for the model at the audit row's top level",
+      "scenario": "the audit keeps extra values under 'detail'",
+      "cause": "audit._row puts **values in detail",
+      "fix": "the test reads detail.model",
+      "test": "tests/test_model_switch.py passes"
+    },
+    {
+      "verdict": "confirmed",
+      "id": "M4",
+      "source": "self",
+      "severity": "behaviour",
+      "defect": "the default option's text was cut off in the list",
+      "scenario": "'From .env (DCLAB_MODEL: anthropic:claude-…' in a 360 px select",
+      "cause": "the raw provider:model string was shown",
+      "fix": "the option reads 'Default from .env: Claude Haiku 5.5' using the choice's label",
+      "test": "read in the browser pane after make web"
+    },
+    {
+      "verdict": "open",
+      "id": "M5",
+      "source": "measurement",
+      "severity": "gap",
+      "defect": "Haiku 5.5 often returns no thinking on easy prompts and a short summary on harder ones",
+      "scenario": "two easy questions: 0 characters of thinking; a leakage question: 187 characters (Sonnet gave 1,433 on a similar question)",
+      "cause": "adaptive thinking lets the model skip thinking; thinking was asked (thinking_asked adaptive)",
+      "fix": "none in this change: reported to the owner as a cost of the Haiku default for training data",
+      "test": "agent_runs/live_tests/model-switch-2026-12-05"
+    }
+  ],
+  "measurements": [
+    {
+      "name": "live check through the gateway with DCLAB_MODEL from .env",
+      "gate": "no gate: a smoke check",
+      "fixed_before_run": true,
+      "result": "every tier anthropic claude-haiku-5-5; route_check asked for qwen/qwen3.8-flash and was served claude-haiku-5-5; exchanges kept whole with the label 'API thinking summary'; about EUR 0.0001",
+      "verdict": "pass"
+    },
+    {
+      "name": "tests touching model settings, the gateway or the Control page",
+      "gate": "every test in the touched files passes",
+      "fixed_before_run": true,
+      "result": "2,016 tests in 97 files passed, 3 skipped",
+      "verdict": "pass"
+    },
+    {
+      "name": "browser check of the Control tab (scratch workspace, live calls off)",
+      "gate": "the choice changes the served model",
+      "fixed_before_run": true,
+      "result": "picking Claude Sonnet 5.5 and saving changed 'Serving now' to claude-sonnet-5-5, chosen by this switch",
+      "verdict": "pass"
+    }
+  ],
+  "outcome": "Claude Haiku 5.5 serves every tier by default; the Control tab switches the whole product's model at once, audited and password-checked; the old per-tier settings still apply when the switch is set to tiers.",
+  "lessons": [
+    "before saying a key works for the product, check which provider the product is configured to use",
+    "a workspace switch must be read from the same workspace the page writes to, not from a default folder",
+    "when one switch overrides many settings, say in the switch's text which settings it beats"
+  ],
+  "risks": [
+    "Haiku is weaker than Sonnet on the lead agent and the planners, which were measured on Sonnet; nothing was re-measured on Haiku",
+    "evaluations that compare models also follow the switch while it is on; set it to the default per-tier settings before such a run",
+    "make dev now uses Haiku (paid) instead of Ollama unless switched back"
+  ],
+  "commits": []
+}
