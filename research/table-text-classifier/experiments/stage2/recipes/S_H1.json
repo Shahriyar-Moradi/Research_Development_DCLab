@@ -1,0 +1,15 @@
+{
+ "id": "S_H1",
+ "start": "small:S_H1",
+ "what": "big1 M_H1: 5,000-row LoRA pre-training on the episode set ep_h1 (episodes.py), then tuning on hint texts (texts_hk50); compared with the Mac yardstick S_y5k",
+ "text": "hk50",
+ "pretrain": {
+  "set": "ep_h1",
+  "settings": {},
+  "seed": 42
+ },
+ "tune": {
+  "num_epochs": 6
+ },
+ "note": "added 2026-12-06 17:50, before any score of the big1 round; tune is rewritten by exp.py pick-tune before it runs"
+}

@@ -1,0 +1,14 @@
+{
+ "id": "S_y20k",
+ "start": "small:S_y20k",
+ "what": "reference at 20,000 rows: stage 2's recipe on 20,000 rows of stage 2's mix",
+ "pretrain": {
+  "set": "y20k",
+  "settings": {},
+  "seed": 42
+ },
+ "tune": {
+  "num_epochs": 6
+ },
+ "note": "tune = whatever pick-tune chose for every small retrain (Day 1's rule); added 2026-12-06 08:40, before Day 2's scores"
+}

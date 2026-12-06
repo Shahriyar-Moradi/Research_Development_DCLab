@@ -44,6 +44,8 @@ for line in inputs.read_text().splitlines():
         continue
     t0 = time.monotonic()
     p = [p_yes(x, a["question"], a["yes"], a["no"]) for x in a["texts"]]
+    if not all(x == x for x in p):                                  # NaN: never save it as a score
+        raise SystemExit(f"NaN on {a['table']} {a['arm']}: refuse to save")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"p": p, "model": RUN, "arm": a["arm"], "zero_shot": True, "question": a["question"], "yes": a["yes"],
                                "no": a["no"], "call": "choice, options in sorted order, state = the row text", "first_text": a["texts"][0],

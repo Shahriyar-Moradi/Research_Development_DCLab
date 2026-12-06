@@ -17,11 +17,11 @@ No champion yet. The first measured result recorded in this track becomes the ba
 | [.gitkeep](experiments/.gitkeep) | 0 | 0 | 0 | [.gitkeep](experiments/.gitkeep) |
 | [collect](experiments/collect) | 2 | 0 | 2 | [collect](experiments/collect) |
 | [stage1](experiments/stage1) | 3 | 0 | 3 | [stage1](experiments/stage1) |
-| [stage2](experiments/stage2) | 6 | 0 | 11 | [DECISION_MODELS_BENCHMARKS.md](experiments/stage2/DECISION_MODELS_BENCHMARKS.md) |
+| [stage2](experiments/stage2) | 6 | 2 | 14 | [COLAB_GUIDE.md](experiments/stage2/COLAB_GUIDE.md) |
 
 ## Notebooks
 
-No notebooks yet.
+- [experiments/stage2/](experiments/stage2): [stage2b_colab](experiments/stage2/stage2b_colab.ipynb), [stage2b_day2](experiments/stage2/stage2b_day2.ipynb)
 
 ## Evaluation
 
@@ -29,5 +29,5 @@ No notebooks yet.
 
 ## Reports and research notes
 
-- [experiments/stage2/](experiments/stage2): [DECISION_MODELS_BENCHMARKS.md](experiments/stage2/DECISION_MODELS_BENCHMARKS.md)
+- [experiments/stage2/](experiments/stage2): [COLAB_GUIDE.md](experiments/stage2/COLAB_GUIDE.md), [DECISION_MODELS_BENCHMARKS.md](experiments/stage2/DECISION_MODELS_BENCHMARKS.md)
 

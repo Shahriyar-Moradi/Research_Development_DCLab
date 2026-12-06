@@ -1,0 +1,47 @@
+id,track,change,ref,date,k,tables,roc_auc,pr_auc,a1_f1,a1_accuracy,recipe_sha,lesson,ref_roc_auc,gain,gain_lo,gain_hi,better_on,verdict
+random_forest@k10,base,"random forest, 10 labelled rows",,2026-12-06,10,55,0.6527,0.5153,0.4653,0.5658,,,,,,,,
+random_forest@k50,base,"random forest, 50 labelled rows",,2026-12-06,50,55,0.7573,0.6296,0.5878,0.7555,,,,,,,,
+random_forest@k100,base,"random forest, 100 labelled rows",,2026-12-06,100,31,0.8035,0.6608,0.6223,0.8036,,,,,,,,
+random_forest@k200,base,"random forest, 200 labelled rows",,2026-12-06,200,31,0.821,0.6844,0.6385,0.8152,,,,,,,,
+logistic@k50,base,"logistic regression, k 50",random_forest@k50,2026-12-06,50,55,0.7425,0.6141,0.5776,0.7466,,,0.7573,-0.0148,-0.0321,0.0028,26/55,drop
+boosting@k50,base,"boosting, k 50",random_forest@k50,2026-12-06,50,55,0.6982,0.5366,0.5173,0.7022,,,0.7573,-0.0592,-0.0838,-0.0377,14/55,drop
+tabicl@k10,base,"TabICLv2, k 10",random_forest@k10,2026-12-06,10,55,0.6618,0.5251,0.4737,0.5765,,,0.6527,0.0091,-0.0028,0.0217,26/55,drop
+tabicl@k50,base,"TabICLv2, k 50",random_forest@k50,2026-12-06,50,55,0.7607,0.6395,0.5944,0.7585,,,0.7573,0.0033,-0.0093,0.0167,29/55,drop
+tabicl@k100,base,"TabICLv2, k 100",random_forest@k100,2026-12-06,100,31,0.8167,0.6771,0.6412,0.8168,,,0.8035,0.0131,-0.0026,0.0343,18/31,drop
+tabicl@k200,base,"TabICLv2, k 200",random_forest@k200,2026-12-06,200,31,0.8446,0.7131,0.6744,0.8386,,,0.821,0.0236,0.0053,0.0436,22/31,KEEP
+B0,A,"GLiNER tuned, stage 2's recipe, k 50",random_forest@k50,2026-12-05,50,55,0.6679,0.5169,0.4883,0.6935,4fef7c84c393,,0.7573,-0.0894,-0.1299,-0.0525,12/55,drop
+B1e6,A,"GLiNER tuned 6 passes, k 50 (best Phase B so far)",random_forest@k50,2026-12-05,50,55,0.7064,0.5531,0.5285,0.7244,a119faad6d74,,0.7573,-0.0509,-0.0803,-0.0223,16/55,drop
+B1e6@k10,A,"GLiNER tuned 6 passes, k 10",random_forest@k10,2026-12-06,10,0,,,,,,,,,,,,not run
+B1e6@k100,A,"GLiNER tuned 6 passes, k 100",random_forest@k100,2026-12-06,100,0,,,,,,,,,,,,not run
+B1e6@k200,A,"GLiNER tuned 6 passes, k 200",random_forest@k200,2026-12-06,200,0,,,,,,,,,,,,not run
+xgb@k10,base,"XGBoost (the hybrid's s = 0), k 10",random_forest@k10,2026-12-06,10,55,0.621,0.4534,0.4646,0.488,,,0.6527,-0.0317,-0.0534,-0.0125,15/55,drop
+xgb@k50,base,"XGBoost (the hybrid's s = 0), k 50",random_forest@k50,2026-12-06,50,55,0.7435,0.6056,0.5702,0.7423,,,0.7573,-0.0138,-0.0264,-0.0007,15/55,drop
+hyb_boost@k10,H,"XGBoost starting from s x the zero-shot GLiNER logit, s chosen by CV in the k rows",random_forest@k10,2026-12-06,10,55,0.6526,0.4847,0.4255,0.6655,,,0.6527,-0.0001,-0.0272,0.0273,28/55,drop
+hyb_boost@k50,H,"the same, k 50",random_forest@k50,2026-12-06,50,55,0.7447,0.6104,0.5645,0.7391,,,0.7573,-0.0126,-0.0257,0.0003,19/55,drop
+hyb_boost@k100,H,"the same, k 100",random_forest@k100,2026-12-06,100,31,0.797,0.654,0.6242,0.8095,,,0.8035,-0.0066,-0.0224,0.0145,9/31,drop
+hyb_boost@k200,H,"the same, k 200",random_forest@k200,2026-12-06,200,31,0.8192,0.6829,0.6464,0.8212,,,0.821,-0.0019,-0.0159,0.0169,10/31,drop
+hyb_stack@k10,H,"logistic regression on [RF out-of-fold P, zero-shot logit], k 10",random_forest@k10,2026-12-06,10,55,0.6399,0.4974,0.4168,0.6866,,,0.6527,-0.0128,-0.0451,0.0154,22/55,drop
+hyb_stack@k50,H,"the same, k 50",random_forest@k50,2026-12-06,50,55,0.7368,0.6099,0.5639,0.7399,,,0.7573,-0.0205,-0.0366,-0.0066,20/55,drop
+hyb_stack@k100,H,"the same, k 100",random_forest@k100,2026-12-06,100,31,0.7781,0.6469,0.6062,0.792,,,0.8035,-0.0254,-0.0657,0.0055,13/31,drop
+hyb_stack@k200,H,"the same, k 200",random_forest@k200,2026-12-06,200,31,0.8199,0.6909,0.6405,0.8174,,,0.821,-0.0012,-0.0141,0.0096,16/31,drop
+hyb_rank@k50,H,"rank sum of tuned GLiNER (B1e6) and RF, k 50",random_forest@k50,2026-12-06,50,55,0.7544,0.6166,0.574,0.7506,,,0.7573,-0.0029,-0.0158,0.0094,24/55,drop
+BC1,A,"tuning: 6 passes + lr 2e-4 + batch 4 together, k 50",B1e6,2026-12-06,50,0,,,,,,,,,,,,not run
+BC2,A,"tuning: 6 passes + lr 2e-4, batch 8, k 50",B1e6,2026-12-06,50,0,,,,,,,,,,,,not run
+B1e10,A,"tuning: 10 passes, k 50 (Phase B)",B1e6,2026-12-06,50,55,0.7245,0.5748,0.5425,0.7374,5433e5fb8d8c,,0.7064,0.0181,0.0049,0.0328,38/55,KEEP
+B2lr3,A,"tuning: lr 3e-4, k 50 (Phase B)",B2lr2,2026-12-06,50,7,0.7102,0.5638,0.5378,0.7114,7ac02f2716df,,0.7128,-0.0026,-0.0125,0.0074,3/7,drop
+S_y5k,A,"yardstick: stage 2's recipe on 5,000 rows of stage 2's mix",,2026-12-07,50,0,,,,,,,,,,,,not run
+S_y5k_s43,A,"yardstick, training seed 43 (training noise)",S_y5k,2026-12-07,50,0,,,,,,,,,,,,not run
+S_y5k_d1,A,"yardstick, other rows (data noise)",S_y5k,2026-12-07,50,0,,,,,,,,,,,,not run
+S_full,A,"D9: full fine-tuning (encoder 1e-5, heads 1e-4), LoRA off",S_y5k,2026-12-07,50,0,,,,,,,,,,,,not run
+S_w25x200,A,25 tables x 200 rows,S_y5k,2026-12-07,50,0,,,,,,,,,,,,not run
+S_w50x100,A,50 tables x 100 rows,S_y5k,2026-12-07,50,0,,,,,,,,,,,,not run
+S_w100x50,A,100 tables x 50 rows,S_y5k,2026-12-07,50,0,,,,,,,,,,,,not run
+S_w200x25,A,200 tables x 25 rows,S_y5k,2026-12-07,50,0,,,,,,,,,,,,not run
+S_clean,A,C1 + C2: no unlearnable or shortcut tables,S_y5k,2026-12-07,50,0,,,,,,,,,,,,not run
+S_balanced,A,C4: yes and no balanced in each table,S_y5k,2026-12-07,50,0,,,,,,,,,,,,not run
+S_lr2,A,D1: LoRA learning rate 2e-4,S_y5k,2026-12-07,50,0,,,,,,,,,,,,not run
+S_b32,A,D2: batch 32 with learning rate 2e-4,S_y5k,2026-12-07,50,0,,,,,,,,,,,,not run
+tabpfn@k10,base,"TabPFN v2, k 10 (evaluation only)",random_forest@k10,2026-12-06,10,55,0.6637,0.5222,0.4765,0.5777,,,0.6527,0.0111,-0.0011,0.025,29/55,drop
+tabpfn@k50,base,"TabPFN v2, k 50 (evaluation only)",random_forest@k50,2026-12-06,50,55,0.7688,0.6416,0.598,0.7664,,,0.7573,0.0115,-0.0016,0.0264,28/55,drop
+tabpfn@k100,base,"TabPFN v2, k 100 (evaluation only)",random_forest@k100,2026-12-06,100,31,0.8033,0.671,0.632,0.8175,,,0.8035,-0.0003,-0.0242,0.0256,18/31,drop
+tabpfn@k200,base,"TabPFN v2, k 200 (evaluation only)",random_forest@k200,2026-12-06,200,31,0.8423,0.7124,0.6731,0.8409,,,0.821,0.0213,0.0062,0.0401,23/31,KEEP

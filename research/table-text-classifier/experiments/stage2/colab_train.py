@@ -3,6 +3,9 @@ training rows with one method (LoRA, full fine-tuning, or QLoRA on CUDA). It run
 
     python colab_train.py BUNDLE_DIR probe [--method M] [--steps 50]   # speed and memory over a few steps; probe.json
     python colab_train.py BUNDLE_DIR train [--method M]                # the run; out/ holds the model and run.json
+    python colab_train.py BUNDLE_DIR train --train train_part2.jsonl --base PATH --out full_part2
+                                         # big1 (2026-12-06): one part of a run cut in parts, each in a fresh process,
+                                         # starting from the previous part's whole model (colab_big1.sh drives it)
 
 The bundle (`exp.py colab-bundle`) holds training rows only: train.jsonl and dev.jsonl (rows of training tables, the
 same split as stage 2), recipe.json (method, settings, base model and revision) and manifest.json (SHA-256 of each
@@ -134,7 +137,8 @@ class Watch:
         self._t.join(timeout=5)
 
 
-def run(b: Path, mode: str, method: str | None, steps: int) -> dict[str, Any]:
+def run(b: Path, mode: str, method: str | None, steps: int, train: str = "train.jsonl", base_path: str | None = None,
+        out_name: str | None = None) -> dict[str, Any]:
     from gliner2.training.trainer import GLiNER2Trainer, TrainingConfig
     man = check_bundle(b)
     rc = json.loads((b / "recipe.json").read_text())
@@ -142,7 +146,9 @@ def run(b: Path, mode: str, method: str | None, steps: int) -> dict[str, Any]:
     settings = dict(rc["settings"])
     settings["use_lora"] = method in ("lora", "qlora")
     settings.update(precision())
-    out = b / "out" / (f"probe_{method}" if mode == "probe" else method)
+    if train not in man["sha256"]:
+        raise SystemExit(f"{train} is not in the bundle's manifest")
+    out = b / "out" / (out_name or (f"probe_{method}" if mode == "probe" else method))
     if out.exists() and mode == "probe":
         shutil.rmtree(out)
     eval_kw: dict[str, Any] = {"eval_strategy": "no"}
@@ -151,23 +157,23 @@ def run(b: Path, mode: str, method: str | None, steps: int) -> dict[str, Any]:
     else:
         settings.setdefault("save_total_limit", 2)                 # the best copy and the newest; a full copy is ~1.7 GB
     if mode == "train" and (b / "dev.jsonl").exists():
-        n = sum(1 for _ in open(b / "train.jsonl"))
+        n = sum(1 for _ in open(b / train))
         eval_kw = {"eval_strategy": "steps", "eval_steps": max(1, n // settings.get("batch_size", 8) // rc.get("checks_per_epoch", 8))}
     base = base_model(rc)
-    model = build_model(base, method)
+    model = build_model(base_path or base, method)
     config = TrainingConfig(output_dir=str(out), num_workers=2, pin_memory=False, report_to_wandb=False, **eval_kw, **settings)
     t0 = time.monotonic()
     with Watch() as w:
         result = GLiNER2Trainer(model=model, config=config).train(
-            train_data=[str(b / "train.jsonl")], eval_data=[str(b / "dev.jsonl")] if eval_kw["eval_strategy"] != "no" else None)
+            train_data=[str(b / train)], eval_data=[str(b / "dev.jsonl")] if eval_kw["eval_strategy"] != "no" else None)
     secs = time.monotonic() - t0
     steps_done = int(result.get("global_step") or result.get("total_steps") or steps)
-    doc = {"made": now(), "mode": mode, "method": method, "bundle": man["name"], "bundle_sha256": man["sha256"], "recipe": rc,
+    doc = {"made": now(), "mode": mode, "method": method, "bundle": man["name"], "train_file": train, "started_from": base_path or base, "bundle_sha256": man["sha256"], "recipe": rc,
            "settings_used": settings, "versions": versions(), "device": _device(), "seconds": round(secs, 1),
            "steps": steps_done, "seconds_per_step": round(secs / max(1, steps_done), 3),
            "peak_gpu_gb": round(w.peak_gpu_gb, 2), "peak_rss_gb": round(w.peak_rss_gb, 2), "result": result}
     if mode == "probe":
-        n = sum(1 for _ in open(b / "train.jsonl"))
+        n = sum(1 for _ in open(b / train))
         total = -(-n // settings.get("batch_size", 8)) * rc["settings"].get("num_epochs", 1)
         doc["projected_hours_for_train"] = round(total * doc["seconds_per_step"] / 3600, 2)
     else:
@@ -217,4 +223,5 @@ if __name__ == "__main__":
     steps = int(a[a.index("--steps") + 1]) if "--steps" in a else 50
     if mode not in ("probe", "train"):
         raise SystemExit("mode is probe or train")
-    run(bundle, mode, method, steps)
+    opt = lambda k: a[a.index(k) + 1] if k in a else None  # noqa: E731
+    run(bundle, mode, method, steps, opt("--train") or "train.jsonl", opt("--base"), opt("--out"))

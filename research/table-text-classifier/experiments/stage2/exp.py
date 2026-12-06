@@ -242,11 +242,12 @@ def tables(role: str = "selection") -> list[tuple[str, Path, dict[str, Any]]]:
     return out
 
 
-def check_rows(d: Path, info: dict[str, Any], end: int | None = None) -> tuple[np.ndarray, list[str]]:
-    """Labels and capped texts of rows 1..end of the pool, end = min(250, pool) unless asked: never a test row."""
+def check_rows(d: Path, info: dict[str, Any], end: int | None = None, style: str | None = None) -> tuple[np.ndarray, list[str]]:
+    """Labels and capped texts of rows 1..end of the pool, end = min(250, pool) unless asked: never a test row. `style`
+    reads texts_<style>.parquet (text_styles.py: the same rows, numbers written another way)."""
     end = min(CHECK if end is None else end, info["pool"])
     y = pd.read_parquet(d / "pool_y.parquet")["y"].to_numpy()[:end]
-    texts = [T.cap_text(x) for x in pd.read_parquet(d / "texts.parquet")["text"].tolist()[:end]]
+    texts = [T.cap_text(x) for x in pd.read_parquet(d / (f"texts_{style}.parquet" if style else "texts.parquet"))["text"].tolist()[:end]]
     return y, texts
 
 
@@ -295,13 +296,17 @@ def tune_one(rid: str, n: int, role: str = "selection") -> None:
     if out.exists() or w is None:
         return
     start_row, end = w
-    y, texts = check_rows(d, info, end)
+    y, texts = check_rows(d, info, end, rc.get("text"))
     task = info["task"]
     if rc.get("task") == "meaning":
         mean = T_MEANINGS().get(t)
         task = mean["task"] if mean else task
-    named = {**info, "task": task}
-    words = {1: info["positive"], 0: next(w for w in info["labels"] if w != info["positive"])}
+    labels, positive = list(info["labels"]), info["positive"]
+    if rc.get("arm"):                                               # Experiment X (card_arms.py): the arm's task and label texts
+        arm = json.loads((d / f"arm_{rc['arm']}.json").read_text())
+        task, labels, positive = arm["task"], [arm["labels"][w] for w in labels], arm["labels"][positive]
+    named = {**info, "task": task, "labels": labels, "positive": positive}
+    words = {1: positive, 0: next(w for w in labels if w != positive)}
     start = start_model(rc)
     settings = {**T.TUNE, **rc.get("tune", {})}
     dev = T.device() if os.environ.get("TTC_DEVICE") != "cpu" else "cpu"
@@ -310,7 +315,7 @@ def tune_one(rid: str, n: int, role: str = "selection") -> None:
         work = EXP / "_work" / rid / t.replace("/", "__") / str(seed)
         work.mkdir(parents=True, exist_ok=True)
         tune = work / "tune.jsonl"
-        tune.write_text("".join(T.line(texts[i], task, info["labels"], words[int(y[i])]) + "\n" for i in range(k)))
+        tune.write_text("".join(T.line(texts[i], task, labels, words[int(y[i])]) + "\n" for i in range(k)))
         t0 = time.monotonic()
         T.fit(start, tune, work / "lora", {**settings, "seed": seed})
         m = T.load(start, T.adapter_of(work / "lora"), dev)
@@ -337,7 +342,37 @@ def start_model(rc: dict[str, Any]) -> str:
         return T.S.gliner_base()
     if st.startswith("small:"):
         return small_retrain(st.split(":", 1)[1])
+    if st.startswith("colab:"):
+        return colab_model(st.split(":", 1)[1])
     raise ValueError(f"unknown start {st}")
+
+
+def colab_model(name: str) -> str:
+    """A whole model trained on Colab and brought home: 'BUNDLE/COPY' -> exp/colab/BUNDLE/out_full/COPY (e.g.
+    big0/whole_best). Refused unless its weights match the SHA-256 written on Colab (SHA256SUMS) and the trainer's
+    skipped-batch search there found nothing (ledger L35). The hash is checked once; a marker keeps size and time."""
+    import hashlib
+    bundle, copy = name.split("/", 1)
+    root = EXP / "colab" / bundle / "out_full"
+    path = root / copy
+    weights = path / "model.safetensors"
+    if not weights.exists():
+        raise FileNotFoundError(f"{weights}: not brought home yet")
+    if (root / "failed_batches_found.txt").read_text().strip():
+        raise RuntimeError(f"{name}: the trainer skipped batches on Colab; refused")
+    want = {ln.split()[1].lstrip("./"): ln.split()[0] for ln in (root / "SHA256SUMS").read_text().splitlines() if ln.strip()}
+    mark = path / ".verified.json"
+    st = weights.stat()
+    seen = json.loads(mark.read_text()) if mark.exists() else {}
+    if seen.get("size") != st.st_size or seen.get("mtime") != st.st_mtime:
+        h = hashlib.sha256()
+        with weights.open("rb") as f:
+            for block in iter(lambda: f.read(1 << 24), b""):
+                h.update(block)
+        if h.hexdigest() != want.get(f"{copy}/model.safetensors"):
+            raise RuntimeError(f"{weights}: SHA-256 differs from Colab's SHA256SUMS; refused")
+        mark.write_text(json.dumps({"size": st.st_size, "mtime": st.st_mtime, "sha256": h.hexdigest(), "checked": T.now()}))
+    return str(path)
 
 
 def small_retrain(name: str) -> str:
@@ -351,12 +386,19 @@ def small_retrain(name: str) -> str:
     model = out / "cross_merged"
     if (model / "config.json").exists():
         return str(model)
+    if (out / "FAILED").exists():                                   # one failure is enough: the other tables don't retry it
+        raise RuntimeError(f"small retrain {name} failed before: {(out / 'FAILED').read_text()[:300]}")
     data = SD.SETS / f"{spec['set']}.jsonl"
     if not data.exists():
         SD.make(spec["set"])
     settings = {**T.PRE, **spec.get("settings", {}), "seed": spec.get("seed", 42)}
     t0 = time.monotonic()
-    result = T.fit(T.S.gliner_base(), data, out / "cross", settings)
+    try:
+        result = T.fit(T.S.gliner_base(), data, out / "cross", settings)
+    except Exception as ex:
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "FAILED").write_text(f"{type(ex).__name__}: {ex}")
+        raise
     seconds = round(time.monotonic() - t0, 1)
     if settings.get("use_lora", True):
         m = T.load(T.S.gliner_base(), T.adapter_of(out / "cross"), "cpu")
@@ -373,6 +415,35 @@ def small_retrain(name: str) -> str:
                                               "seconds": seconds, "result": json.loads(json.dumps(result, default=str)), "made": T.now()}, indent=1))
     return str(model)
 
+
+
+def pick_tune(candidates: tuple[str, ...] = ("B1e6", "BC1", "BC2", "B1e10", "B1e15", "BC3"), floor: float = 0.0011) -> str:
+    """The tuning every small retrain uses, by a rule fixed before Day 1's scores (2026-12-06): among the candidates
+    that pass the keep rule against B1e6 on k = 50, the one with the highest mean ROC-AUC; else B1e6. Written into
+    every recipes/S_*.json that has not run yet. B1e15 added 2026-12-06 03:55, before its run; BC3 10:35, before its run."""
+    best, best_auc = "B1e6", float(scores("B1e6")["roc_auc"].mean())
+    ref = scores("B1e6")
+    for c in candidates[1:]:
+        if not (EXP / "runs" / c / "selection").exists():
+            continue
+        S = scores(c)
+        common = S.index.intersection(ref.index)
+        if len(common) < 50:                                        # an unfinished run is not judged
+            continue
+        g = (S.loc[common, "roc_auc"] - ref.loc[common, "roc_auc"]).to_numpy()
+        rng = np.random.default_rng(0)
+        lo = np.percentile([g[rng.integers(0, len(g), len(g))].mean() for _ in range(2000)], 2.5)
+        if g.mean() >= max(0.01, 2 * floor) and (g > 0).sum() > len(g) / 2 and lo > 0 and S["roc_auc"].mean() > best_auc:
+            best, best_auc = c, float(S["roc_auc"].mean())
+    tune = recipe(best)["tune"]
+    for f in sorted(RECIPES.glob("S_*.json")):
+        rc = json.loads(f.read_text())
+        if (EXP / "runs" / rc["id"]).exists():
+            continue
+        rc["tune"], rc["note"] = tune, f"tune = {best}'s, chosen by exp.pick_tune ({T.now()})"
+        f.write_text(json.dumps(rc, indent=1))
+    print(f"tuning for the small retrains: {best} ({best_auc:.4f}) {tune}")
+    return best
 
 def T_MEANINGS() -> dict[str, Any]:
     return json.loads((HERE / "label_meanings.json").read_text())["tables"]
@@ -475,6 +546,30 @@ def tabicl_runs(role: str = "selection") -> None:
         print(f"tabicl k={k} {t}", flush=True)
 
 
+TABPFN_V2 = ("Prior-Labs/TabPFN-v2-clf", "275f19d2add9c2c0de38f9ebaded3856599fa2e7",
+             "tabpfn-v2-classifier-finetuned-gn2p4bpt-xp6f0iqb.ckpt")   # Prior Labs License 1.1 (Apache 2.0 + attribution)
+
+
+def tabpfn_runs(role: str = "selection") -> None:
+    """TabPFN v2 at every k, the same rows as `baselines` (run with .venv, which has tabpfn 8.5). An evaluation baseline
+    only: its licence asks a model trained on its outputs to carry its name, so its outputs never train ours."""
+    from huggingface_hub import hf_hub_download
+    from tabpfn import TabPFNClassifier
+    ck = hf_hub_download(TABPFN_V2[0], TABPFN_V2[2], revision=TABPFN_V2[1])
+    for t, d, info, F, y, k, (s, e) in _labelled(role):
+        if (EXP / "runs" / f"tabpfn@k{k}" / role / f"{t.replace('/', '__')}.json").exists():
+            continue
+        if len(set(y[:k])) < 2:
+            p = np.full(e - s, 0.5)
+        else:
+            X = _codes(pd.concat([F.iloc[:k], F.iloc[s:e]]))
+            clf = TabPFNClassifier(device=os.environ.get("TABPFN_DEVICE", "cpu"), model_path=ck, random_state=0)
+            clf.fit(X.iloc[:k].to_numpy(), y[:k])
+            p = clf.predict_proba(X.iloc[k:].to_numpy())[:, list(clf.classes_).index(1)]
+        _put(f"tabpfn@k{k}", t, p, role, one_class=len(set(y[:k])) < 2, model="TabPFN v2 " + TABPFN_V2[1][:8])
+        print(f"tabpfn k={k} {t}", flush=True)
+
+
 ZS = "_zeroshot_cross"                       # the pre model's untuned P(yes) on every pool row up to 450: the text prior
 
 
@@ -511,6 +606,26 @@ def _codes(F: pd.DataFrame) -> pd.DataFrame:
 
 def _folds(y: np.ndarray) -> int:
     return int(min(5, np.bincount(y.astype(int)).min()))
+
+
+def hyb_pfn(gliner: str = "B1e10", w: float = 0.2, role: str = "selection") -> None:
+    """Track H's candidate (pre-registered 2026-12-06 10:45, weight fixed then): (1 - w) x TabPFN's rank + w x the tuned
+    GLiNER's rank on the check rows, as `hyb_pfn@kN` (all tables) and `hyb_pfnmix@kN` (the blend only on tables under
+    80 % numeric columns, TabPFN alone elsewhere; the share is read from the features, no label). No new model, no
+    label: both inputs are saved predictions on the same check rows."""
+    from scipy.stats import rankdata
+    traits = pd.read_csv(HERE / "TRAITS.csv").set_index("table")["numeric_share"]
+    for k in KS:
+        g_rid = gliner if k == 50 else f"{gliner}@k{k}"
+        for t, d, info in tables(role):
+            fa, fb = (EXP / "runs" / r / role / f"{t.replace('/', '__')}.json" for r in (f"tabpfn@k{k}", g_rid))
+            if not (fa.exists() and fb.exists()):
+                continue
+            a, b = (np.array(json.loads(f.read_text())["p"]) for f in (fa, fb))
+            blend = (1 - w) * rankdata(a) / len(a) + w * rankdata(b) / len(b)
+            _put(f"hyb_pfn@k{k}", t, blend, role, gliner=g_rid, w=w)
+            _put(f"hyb_pfnmix@k{k}", t, blend if traits.get(t, 1.0) < 0.8 else a, role, gliner=g_rid, w=w, mixed=bool(traits.get(t, 1.0) < 0.8))
+        print(f"hyb_pfn k={k}: {g_rid}", flush=True)
 
 
 def hybrid(gliner: str = "B1e6", role: str = "selection") -> None:
@@ -625,7 +740,7 @@ def register(role: str = "selection") -> None:
     for r in reg["runs"]:
         rid, ref = r["id"], r.get("ref")
         if not (EXP / "runs" / rid / role).exists():
-            lines.append({**{k: r.get(k) for k in ("id", "track", "change", "ref", "date")}, "k": k_of(rid), "tables": 0, "verdict": "not run"})
+            lines.append({**{k: r.get(k) for k in ("id", "track", "change", "ref", "date")}, "k": k_of(rid), "tables": 0, "verdict": "dropped" if r.get("dropped") else "not run", "lesson": r.get("dropped", "")})
             continue
         S = scores(rid, role)
         line = {**{k: r.get(k) for k in ("id", "track", "change", "ref", "date")}, "k": k_of(rid), "tables": len(S),
@@ -654,7 +769,7 @@ def register(role: str = "selection") -> None:
 
 def check_runs(role: str = "selection") -> None:
     """Every saved prediction file: finite, the right length for its window, and not constant (one-class fits excepted)."""
-    bad = 0
+    bad = known = 0
     for run in sorted((EXP / "runs").iterdir()):
         if not (run / role).is_dir() or run.name.startswith("_"):
             continue
@@ -668,10 +783,13 @@ def check_runs(role: str = "selection") -> None:
             p = np.array(doc["p"])
             why = ("not finite" if not np.isfinite(p).all() else f"{len(p)} rows, window {w[1] - w[0]}" if len(p) != w[1] - w[0]
                    else "constant" if np.ptp(p) == 0 and not doc.get("one_class") and not doc.get("fallback") else "")
+            if why == "constant" and base_of(run.name) == "boosting" and k < 20:
+                known += 1                                       # HistGradientBoosting needs 20 rows a leaf: under 20 rows it cannot split
+                continue
             if why:
                 bad += 1
                 print(f"BAD {run.name} {t}: {why}")
-    print(f"checked; {bad} bad files")
+    print(f"checked; {bad} bad files; {known} constant boosting files under 20 rows (expected: it cannot split, AUC 0.5)")
 
 
 # ------------------------------------------------------------------ F0: full fine-tuning on the Mac (the owner, 2026-12-06)
@@ -751,6 +869,88 @@ def f0(rows: int = 1600, batch: int = 8, checkpointing: bool = False) -> dict[st
     return report
 
 
+# ------------------------------------------------------------------ Day 4: the bundle Colab trains from (colab_train.py)
+COLAB = EXP / "colab"
+
+
+def colab_day2(name: str, recipes: list[str], tune_from: str = "B1e10", local: bool = False) -> Path:
+    """Day 2 on Colab (the owner's approval, 2026-12-06 11:05): the recipes' training sets, rows 1..min(250, pool) of the
+    55 selection tables under every text style (texts capped as check_rows caps them, labels, task and label words, the
+    arms' task and label texts) and colab_day2.py. Pool rows only: no test row. Tuning: `tune_from`'s, for every recipe."""
+    import hashlib
+    import shutil
+    b = COLAB / name
+    (b / "sets").mkdir(parents=True, exist_ok=True)
+    rcs = []
+    for rid in recipes:
+        rc = recipe(rid)
+        rcs.append({"id": rid, "pretrain": rc["pretrain"], "text": rc.get("text"), "arm": rc.get("arm"), "what": rc.get("what")})
+        src = EXP / "sprint_data" / "sets" / f"{rc['pretrain']['set']}.jsonl"
+        if not (b / "sets" / src.name).exists():
+            shutil.copy2(src, b / "sets" / src.name)
+    with (b / "tables.jsonl").open("w") as fh:
+        for t, d, info in tables("selection"):
+            end = min(CHECK, info["pool"])
+            y, q5 = check_rows(d, info, end)
+            styles = {"q5": q5}
+            for st in ("d10", "X0", "X2"):
+                if (d / f"texts_{st}.parquet").exists():
+                    styles[st] = check_rows(d, info, end, st)[1]
+            arms = {a: json.loads((d / f"arm_{a}.json").read_text()) for a in ("X0", "X2") if (d / f"arm_{a}.json").exists()}
+            labels = info["labels"] if isinstance(info["labels"], list) else json.loads(str(info["labels"]).replace("'", '"'))
+            fh.write(json.dumps({"table": t, "task": info["task"], "labels": labels, "positive": info["positive"],
+                                 "y": [int(v) for v in y], "styles": styles, "arms": arms}, ensure_ascii=False) + "\n")
+    lock = json.loads((T.S.BUNDLE / "bases.lock.json").read_text())["fastino/GLiNER2.5-Decide"]
+    rc = {"name": name, "recipes": rcs, "pre": T.PRE, "tune": {**T.TUNE, **recipe(tune_from)["tune"]}, "tune_from": tune_from,
+          "base": {"repo": "fastino/GLiNER2.5-Decide", "revision": lock["revision"], **({"path": lock["path"]} if local else {})},
+          "made": T.now()}
+    (b / "recipe.json").write_text(json.dumps(rc, indent=1))
+    shutil.copy2(HERE / "colab_day2.py", b / "colab_day2.py")
+    files = ["tables.jsonl", "recipe.json", "colab_day2.py"] + [f"sets/{p.name}" for p in sorted((b / "sets").glob("*.jsonl"))]
+    man = {"name": name, "made": T.now(), "recipes": recipes, "tables": 55,
+           "sha256": {f: hashlib.sha256((b / f).read_bytes()).hexdigest() for f in files},
+           "holds": "training rows of training tables, and rows 1-250 (pool rows) of the 55 selection tables with their labels "
+                    "(the owner's approval, 2026-12-06); no test row"}
+    (b / "manifest.json").write_text(json.dumps(man, indent=1))
+    print(json.dumps({k: v for k, v in man.items() if k != "sha256"}, indent=1))
+    return b
+
+
+def colab_bundle(name: str, train_set: str, method: str, settings: dict[str, Any], rows: int = 0, local: bool = False, parts: int = 0) -> Path:
+    """A folder to upload: training rows only (a sprint set or a file under sprint_data/sets), stage 2's dev rows (seen
+    training tables), the recipe, colab_train.py and a manifest of SHA-256s. `rows` > 0 keeps the first `rows` (tests).
+    `local` adds the base model's path on this Mac, for a dry run here."""
+    import hashlib
+    b = COLAB / name
+    b.mkdir(parents=True, exist_ok=True)
+    lines = (EXP / "sprint_data" / "sets" / f"{train_set}.jsonl").read_text().splitlines()
+    (b / "train.jsonl").write_text("\n".join(lines[:rows] if rows else lines) + "\n")
+    dev = (T.RUN / "dev_fit.jsonl").read_text().splitlines()
+    (b / "dev.jsonl").write_text("\n".join(dev[:max(8, rows // 4)] if rows else dev) + "\n")
+    lock = json.loads((T.S.BUNDLE / "bases.lock.json").read_text())["fastino/GLiNER2.5-Decide"]
+    rc = {"name": name, "method": method, "train_set": train_set, "settings": {**T.PRE, **settings},
+          "base": {"repo": "fastino/GLiNER2.5-Decide", "revision": lock["revision"], **({"path": lock["path"]} if local else {})},
+          "checks_per_epoch": 8, "made": T.now()}
+    (b / "recipe.json").write_text(json.dumps(rc, indent=1))
+    shutil_copy = __import__("shutil").copy2
+    shutil_copy(HERE / "colab_train.py", b / "colab_train.py")
+    files = ["train.jsonl", "dev.jsonl", "recipe.json", "colab_train.py"]
+    if parts:                                                          # big1: the same rows cut in parts, one fresh process each
+        train = (b / "train.jsonl").read_text().splitlines()
+        size = -(-len(train) // parts)
+        for i in range(parts):
+            (b / f"train_part{i}.jsonl").write_text("\n".join(train[i * size:(i + 1) * size]) + "\n")
+            files.append(f"train_part{i}.jsonl")
+        shutil_copy(HERE / "colab_big1.sh", b / "colab_big1.sh")
+        files.append("colab_big1.sh")
+    man = {"name": name, "made": T.now(), "parts": parts, "rows": {"train": sum(1 for _ in open(b / "train.jsonl")), "dev": sum(1 for _ in open(b / "dev.jsonl"))},
+           "sha256": {f: hashlib.sha256((b / f).read_bytes()).hexdigest() for f in files},
+           "holds": "training rows of training tables only; no selection, dev or test table row"}
+    (b / "manifest.json").write_text(json.dumps(man, indent=1))
+    print(json.dumps({k: v for k, v in man.items() if k != "sha256"}, indent=1))
+    return b
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "audit":
@@ -768,8 +968,12 @@ if __name__ == "__main__":
         baselines()
     elif cmd == "tabicl":                                           # .venv-tabicl/bin/python exp.py tabicl
         tabicl_runs()
+    elif cmd == "tabpfn":                                           # .venv/bin/python exp.py tabpfn
+        tabpfn_runs()
     elif cmd == "zeroshot-prior":                                   # the text prior for the hybrid (GPU or TTC_DEVICE=cpu)
         zeroshot_prior()
+    elif cmd == "hyb-pfn":                                          # exp.py hyb-pfn [tuned GLiNER recipe]
+        hyb_pfn(sys.argv[2] if len(sys.argv) > 2 else "B1e10")
     elif cmd == "hybrid":                                           # exp.py hybrid [tuned GLiNER recipe]
         hybrid(sys.argv[2] if len(sys.argv) > 2 else "B1e6")
     elif cmd == "traits":
@@ -778,6 +982,14 @@ if __name__ == "__main__":
         register()
     elif cmd == "check-runs":
         check_runs()
+    elif cmd == "pick-tune":
+        pick_tune()
+    elif cmd == "colab-day2":                                       # exp.py colab-day2 NAME R1,R2,... [--local]
+        colab_day2(sys.argv[2], sys.argv[3].split(","), local="--local" in sys.argv)
+    elif cmd == "colab-bundle":                                     # exp.py colab-bundle NAME SET METHOD '{"num_epochs": 1}' [--rows N] [--local]
+        colab_bundle(sys.argv[2], sys.argv[3], sys.argv[4], json.loads(sys.argv[5]),
+                     int(sys.argv[sys.argv.index("--rows") + 1]) if "--rows" in sys.argv else 0, "--local" in sys.argv,
+                     int(sys.argv[sys.argv.index("--parts") + 1]) if "--parts" in sys.argv else 0)
     elif cmd == "f0":                                               # exp.py f0 [rows] [batch] [--ckpt]
         f0(int(sys.argv[2]) if len(sys.argv) > 2 else 1600, int(sys.argv[3]) if len(sys.argv) > 3 else 8, "--ckpt" in sys.argv)
     elif cmd == "compare":                                          # exp.py compare A B [metric] [noise floor]

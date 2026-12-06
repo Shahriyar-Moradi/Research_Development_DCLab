@@ -1,0 +1,15 @@
+{
+ "id": "S_P2",
+ "start": "small:S_P2",
+ "what": "big1 M_P2: 5,000-row LoRA pre-training on the episode set ep_p2 (episodes.py), then tuning on plain texts; compared with the Mac yardstick S_y5k",
+ "text": null,
+ "pretrain": {
+  "set": "ep_p2",
+  "settings": {},
+  "seed": 42
+ },
+ "tune": {
+  "num_epochs": 6
+ },
+ "note": "added 2026-12-06 17:50, before any score of the big1 round; tune is rewritten by exp.py pick-tune before it runs"
+}

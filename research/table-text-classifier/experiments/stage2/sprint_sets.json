@@ -1,13 +1,193 @@
 {
  "about": "Day 2's training sets (sprint plan 2026-12-06), written before any of them is trained. Each is cut from the superset by sprint_data.py make NAME. Every small retrain uses 5,000 rows, so only the one thing named changes.",
  "sets": {
-  "y5k": {"rows": 5000, "seed": 0, "why": "the yardstick: stage 2's mix (rows drawn at random from every table's first 159), at 5,000 rows"},
-  "y5k_d1": {"rows": 5000, "seed": 1, "why": "the yardstick with other rows: the data's own noise"},
-  "w25x200": {"rows": 5000, "tables": 25, "per_table": 200, "seed": 0, "why": "depth: 25 tables, 200 rows each"},
-  "w50x100": {"rows": 5000, "tables": 50, "per_table": 100, "seed": 0, "why": "50 tables, 100 rows each"},
-  "w100x50": {"rows": 5000, "tables": 100, "per_table": 50, "seed": 0, "why": "100 tables, 50 rows each"},
-  "w200x25": {"rows": 5000, "tables": 200, "per_table": 25, "seed": 0, "why": "breadth: 200 tables, 25 rows each (the yardstick is about 600 tables x 8)"},
-  "clean": {"rows": 5000, "seed": 0, "drop": ["shortcut", "unlearnable"], "why": "C1 + C2: without tables trees can't learn or that one column gives away"},
-  "balanced": {"rows": 5000, "seed": 0, "balance": true, "why": "C4: as many yes as no rows in each table"}
+  "y5k": {
+   "rows": 5000,
+   "seed": 0,
+   "why": "the yardstick: stage 2's mix (rows drawn at random from every table's first 159), at 5,000 rows"
+  },
+  "y5k_d1": {
+   "rows": 5000,
+   "seed": 1,
+   "why": "the yardstick with other rows: the data's own noise"
+  },
+  "w25x200": {
+   "rows": 5000,
+   "tables": 25,
+   "per_table": 200,
+   "seed": 0,
+   "why": "depth: 25 tables, 200 rows each"
+  },
+  "w50x100": {
+   "rows": 5000,
+   "tables": 50,
+   "per_table": 100,
+   "seed": 0,
+   "why": "50 tables, 100 rows each"
+  },
+  "w100x50": {
+   "rows": 5000,
+   "tables": 100,
+   "per_table": 50,
+   "seed": 0,
+   "why": "100 tables, 50 rows each"
+  },
+  "w200x25": {
+   "rows": 5000,
+   "tables": 200,
+   "per_table": 25,
+   "seed": 0,
+   "why": "breadth: 200 tables, 25 rows each (the yardstick is about 600 tables x 8)"
+  },
+  "clean": {
+   "rows": 5000,
+   "seed": 0,
+   "drop": [
+    "shortcut",
+    "unlearnable"
+   ],
+   "why": "C1 + C2: without tables trees can't learn or that one column gives away"
+  },
+  "balanced": {
+   "rows": 5000,
+   "seed": 0,
+   "balance": true,
+   "why": "C4: as many yes as no rows in each table"
+  },
+  "more": {
+   "rows": 5000,
+   "seed": 0,
+   "extra": "with",
+   "why": "more tables: stage 2's mix over stage 2's 622 tables plus the 252 audited extra tables (201 wide, cut to 40 columns; 51 last-column targets with an outcome name), 5,000 rows"
+  },
+  "xonly": {
+   "rows": 5000,
+   "seed": 0,
+   "extra": "only",
+   "why": "data quality check: 5,000 rows from the 252 extra tables alone; if it is close to y5k, the extra tables are as good as stage 2's"
+  },
+  "y5k_d10": {
+   "rows": 5000,
+   "seed": 0,
+   "style": "d10",
+   "why": "C5: the yardstick's rows exactly, numbers written as deciles '(3 of 10)' instead of quintile words (text_styles.py)"
+  },
+  "y5k_shuf": {
+   "rows": 5000,
+   "seed": 0,
+   "shuffle": {
+    "seed": 0,
+    "drop": 0.1
+   },
+   "why": "C6: the yardstick's rows, each row's column parts shuffled and 10 % of them dropped (learn meaning, not position); tuning and checks keep stage 2's order"
+  },
+  "y20k": {
+   "rows": 20000,
+   "seed": 0,
+   "why": "Day 3's bigger-size check: stage 2's mix at 20,000 rows, the reference the Day 2 winners are judged against at 20,000 rows (and the 5,000 -> 20,000 effect of rows alone)"
+  },
+  "y5k_X0": {
+   "rows": 5000,
+   "seed": 0,
+   "arm": "X0",
+   "built_by": "card_arms.py train X0",
+   "why": "Experiment X, arm X0: y5k's rows with coded column names (c1..cN), task 'outcome', labels A/B (card_arms.py)"
+  },
+  "y5k_X2": {
+   "rows": 5000,
+   "seed": 0,
+   "arm": "X2",
+   "built_by": "card_arms.py train X2",
+   "why": "Experiment X, arm X2: y5k's rows written with the table's context card (meanings and units, the card's question and label meanings; X1's text where no card passed; card_arms.py)"
+  },
+  "y5k_num": {
+   "rows": 5000,
+   "seed": 0,
+   "built_by": "numeracy.py build",
+   "why": "C8: y5k's first 4,020 rows plus 980 invented numeracy rows (is X above / below / between a threshold, read off the number)"
+  },
+  "ep_h1": {
+   "episodes": {
+    "rows": 5000,
+    "seed": 0,
+    "kinds": [
+     "target"
+    ],
+    "format": "hint",
+    "query": 16,
+    "own": 4,
+    "per_task": 2,
+    "extra": false
+   },
+   "why": "big1 M_H1: hint format, episodes on stage 2's binary training tables (k from 10/20/50/100/200, 16 query rows and 4 labelled rows an episode), 5,000 rows; episodes.py"
+  },
+  "ep_h2": {
+   "episodes": {
+    "rows": 5000,
+    "seed": 0,
+    "kinds": [
+     "target",
+     "class",
+     "column"
+    ],
+    "format": "hint",
+    "query": 16,
+    "own": 4,
+    "per_task": 2,
+    "extra": true
+   },
+   "why": "big1 M_H2: H1 + 'is it class X?' and 'column is value?' tasks, and the audited extra tables, 5,000 rows"
+  },
+  "ep_p2": {
+   "episodes": {
+    "rows": 5000,
+    "seed": 0,
+    "kinds": [
+     "target",
+     "class",
+     "column"
+    ],
+    "format": "plain",
+    "query": 16,
+    "own": 4,
+    "per_task": 2,
+    "extra": true
+   },
+   "why": "big1 M_P2: the same episodes as ep_h2 in stage 2's plain text (no hints): separates more tasks from hints"
+  },
+  "big1_hint": {
+   "episodes": {
+    "seed": 1,
+    "kinds": [
+     "target",
+     "class",
+     "column"
+    ],
+    "query": 16,
+    "own": 4,
+    "per_task": 20,
+    "extra": true,
+    "rows": 650000,
+    "format": "hint"
+   },
+   "why": "big1 (Colab, full fine-tuning): ep_h2's recipe at 650,000 rows, seed 1 (other draws than the small tests)"
+  },
+  "big1_plain": {
+   "episodes": {
+    "seed": 1,
+    "kinds": [
+     "target",
+     "class",
+     "column"
+    ],
+    "query": 16,
+    "own": 4,
+    "per_task": 20,
+    "extra": true,
+    "rows": 650000,
+    "format": "plain"
+   },
+   "why": "big1's plain twin: the same episodes in stage 2's text; used if the hint tests fail"
+  }
  }
 }

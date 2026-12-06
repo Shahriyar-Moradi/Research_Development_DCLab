@@ -174,7 +174,7 @@ def run(b: Path, out: Path, only: list[str], ks: list[int], probe: bool, max_tab
     todo = [r for r in rc["recipes"] if not only or r["id"] in only]
     if probe:                                                       # one recipe, 200 rows, 2 tables, k = 50: speed only
         todo, tables, ks = todo[:1], tables[:2], [50]
-    tried = 0
+    tried, used = 0, False                                         # used: this process has trained on the GPU already
     for r in todo:
         rid = ("PROBE_" if probe else "C_") + r["id"]                # a probe never writes where real results go
         need = [(t, k) for t in tables for k in ks
@@ -183,18 +183,27 @@ def run(b: Path, out: Path, only: list[str], ks: list[int], probe: bool, max_tab
             print(f"{rid}: done", flush=True)
             continue
         work = Path("/content/work" if os.path.isdir("/content") else out / "_work") / rid
+        refused = work.parent / f"{rid}.refused"                    # refused in a fresh process: skip it this pass (go.sh
+        if refused.exists():                                        # clears the marks, so a bigger cap retries it)
+            print(f"{rid}: skipped, refused in a fresh process ({refused.read_text().strip()})", flush=True)
+            continue
         ready = work / "pretrained.ok"                              # every table of a recipe is tuned from one model
         if ready.exists():
             model = str(work / "model")
             print(f"{rid}: going on from the pre-trained model of {ready.read_text()}{free()}", flush=True)
         else:
+            if max_tables and used:                                 # a pre-training starts only in a fresh process: after
+                print(f"{rid}: pre-training needs a fresh process; leaving", flush=True)   # tuning, gliner2 still holds
+                sys.exit(3)                                         # GPU memory, and 5 refusals in a row followed (09:20 UTC)
             shutil.rmtree(work, ignore_errors=True)
             work.mkdir(parents=True)
+            used = True
             try:
                 model, info = pretrain(b, work, base, r, rc["pre"], 200 if probe else 0)
             except BatchFailed as e:                                # nothing written; the next pass redoes the recipe
-                print(f"{rid}: REFUSED {e}{free()}", flush=True)
+                print(f"{rid}: REFUSED in a fresh process (the memory cap is too small for it) {e}{free()}", flush=True)
                 shutil.rmtree(work, ignore_errors=True)
+                refused.write_text(f"{now()} cap {cap}")
                 continue
             print(f"{rid}: pre-trained in {info['seconds']} s{free()}", flush=True)
             (out / "runs" / rid).mkdir(parents=True, exist_ok=True)
@@ -210,6 +219,7 @@ def run(b: Path, out: Path, only: list[str], ks: list[int], probe: bool, max_tab
                 print(f"{rid}: {tried} tables in this process; leaving so a fresh one frees the GPU", flush=True)
                 sys.exit(3)
             tried += 1
+            used = True
             start, end = w
             texts = t["styles"].get(style) or t["styles"]["q5"]
             task, labels, positive = t["task"], list(t["labels"]), t["positive"]

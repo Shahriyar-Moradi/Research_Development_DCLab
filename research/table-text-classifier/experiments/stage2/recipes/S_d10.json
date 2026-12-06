@@ -1,0 +1,15 @@
+{
+ "id": "S_d10",
+ "start": "small:S_d10",
+ "what": "C5: numbers as deciles '(3 of 10)', in pre-training and tuning, the same rows",
+ "text": "d10",
+ "pretrain": {
+  "set": "y5k_d10",
+  "settings": {},
+  "seed": 42
+ },
+ "tune": {
+  "num_epochs": 6
+ },
+ "note": "tune = B1e6 until pick-tune writes the chosen tuning; added 2026-12-06 03:58, before any small retrain score"
+}

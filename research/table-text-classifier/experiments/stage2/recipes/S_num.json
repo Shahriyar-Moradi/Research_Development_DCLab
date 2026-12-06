@@ -1,0 +1,14 @@
+{
+ "id": "S_num",
+ "start": "small:S_num",
+ "what": "C8: numeracy rows in pre-training (980 of 5,000 rows invented: a number against a threshold)",
+ "pretrain": {
+  "set": "y5k_num",
+  "settings": {},
+  "seed": 42
+ },
+ "tune": {
+  "num_epochs": 6
+ },
+ "note": "tune = whatever pick-tune chose for every small retrain; added 2026-12-06 10:50, before its run"
+}

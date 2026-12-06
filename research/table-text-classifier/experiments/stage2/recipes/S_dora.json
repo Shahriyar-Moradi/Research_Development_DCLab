@@ -1,0 +1,16 @@
+{
+ "id": "S_dora",
+ "start": "small:S_dora",
+ "what": "D: DoRA (weight-decomposed LoRA, lora_use_dora) in pre-training, same rows and rank",
+ "pretrain": {
+  "set": "y5k",
+  "settings": {
+   "lora_use_dora": true
+  },
+  "seed": 42
+ },
+ "tune": {
+  "num_epochs": 6
+ },
+ "note": "tune = B1e6 until pick-tune writes the chosen tuning; added 2026-12-06 04:09, before any small retrain score"
+}

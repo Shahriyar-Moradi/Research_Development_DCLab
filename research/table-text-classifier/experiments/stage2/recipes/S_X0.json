@@ -1,0 +1,16 @@
+{
+ "id": "S_X0",
+ "start": "small:S_X0",
+ "what": "Experiment X arm X0: pre-trained and tuned on coded names",
+ "pretrain": {
+  "set": "y5k_X0",
+  "settings": {},
+  "seed": 42
+ },
+ "text": "X0",
+ "arm": "X0",
+ "tune": {
+  "num_epochs": 6
+ },
+ "note": "tune = whatever pick-tune chose for every small retrain; added 2026-12-06 10:25, before any GLiNER X result"
+}

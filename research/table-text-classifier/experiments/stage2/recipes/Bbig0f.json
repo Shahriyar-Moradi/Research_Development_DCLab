@@ -1,0 +1,9 @@
+{
+ "id": "Bbig0f",
+ "start": "colab:big0/whole_final",
+ "what": "big0 (final copy): GLiNER2.5-Decide fully fine-tuned on stage 2's 98,898 rows on Colab (A100, bf16), then B1e10's tuning",
+ "tune": {
+  "num_epochs": 10
+ },
+ "note": "D9 at full size: against B1e10 (the same rows and tuning, stage 2's LoRA cross model). Pre-training ran on another machine and precision (A100 bf16 vs the Mac's fp32); tuning and checks run on the Mac as B1e10's did."
+}

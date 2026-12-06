@@ -1,0 +1,14 @@
+{
+ "id": "S_more",
+ "start": "small:S_more",
+ "what": "more tables: 622 + 252 audited extra tables, same 5,000 rows",
+ "pretrain": {
+  "set": "more",
+  "settings": {},
+  "seed": 42
+ },
+ "tune": {
+  "num_epochs": 6
+ },
+ "note": "tune = B1e6 until pick-tune writes the chosen tuning; added 2026-12-06 03:49, before any small retrain score"
+}

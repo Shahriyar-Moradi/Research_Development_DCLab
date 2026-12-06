@@ -1,0 +1,14 @@
+{
+ "id": "S_shuf",
+ "start": "small:S_shuf",
+ "what": "C6: column parts shuffled and 10 % dropped in pre-training rows",
+ "pretrain": {
+  "set": "y5k_shuf",
+  "settings": {},
+  "seed": 42
+ },
+ "tune": {
+  "num_epochs": 6
+ },
+ "note": "tune = B1e6 until pick-tune writes the chosen tuning; added 2026-12-06 04:22, before any small retrain score"
+}

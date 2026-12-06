@@ -159,6 +159,12 @@ Each lesson names the training it came from. Add new ones at the end of their gr
 - **L42 (T14).** On Colab, `/content/drive` is the mounted Google Drive: `du -sh /content/*` walked the whole Drive and
   hung the terminal (09:00 UTC); keys typed after it queued behind it. Never run `du`, `find` or `ls -R` over `/content/*`;
   name the folders. When the terminal freezes, a notebook cell still works (cell 8 copied big0 too).
+- **L43 (T14).** The Colab runtime ended at about 10:46 UTC with 157.5 units left and 5 recipes not started: the
+  browser pane holding the notebook had closed, and Colab Pro has no background execution (most likely cause). Keep the
+  notebook's tab open while a job runs and check the Drive mirror's age every 15 minutes (`colab_status.sh` prints it;
+  over 300 s means it stopped). On reconnecting, Colab may hand out a smaller GPU without asking (a T4, "The selected
+  GPU type was not available"): look at the GPU before starting anything, and refuse a machine the reference runs did
+  not use. What saved the work: results written to Drive per table, not kept on `/content`.
 
 ## Details
 

@@ -1,0 +1,16 @@
+{
+ "id": "S_X2",
+ "start": "small:S_X2",
+ "what": "Experiment X arm X2: pre-trained and tuned on the context card's text",
+ "pretrain": {
+  "set": "y5k_X2",
+  "settings": {},
+  "seed": 42
+ },
+ "text": "X2",
+ "arm": "X2",
+ "tune": {
+  "num_epochs": 6
+ },
+ "note": "tune = whatever pick-tune chose for every small retrain; added 2026-12-06 10:25, before any GLiNER X result"
+}

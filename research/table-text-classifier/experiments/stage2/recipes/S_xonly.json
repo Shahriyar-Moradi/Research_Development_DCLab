@@ -1,0 +1,14 @@
+{
+ "id": "S_xonly",
+ "start": "small:S_xonly",
+ "what": "the 252 extra tables alone, 5,000 rows (are they as good as stage 2's?)",
+ "pretrain": {
+  "set": "xonly",
+  "settings": {},
+  "seed": 42
+ },
+ "tune": {
+  "num_epochs": 6
+ },
+ "note": "tune = B1e6 until pick-tune writes the chosen tuning; added 2026-12-06 03:49, before any small retrain score"
+}

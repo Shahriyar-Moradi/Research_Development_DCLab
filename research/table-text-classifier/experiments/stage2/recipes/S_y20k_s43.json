@@ -1,0 +1,14 @@
+{
+ "id": "S_y20k_s43",
+ "start": "small:S_y20k_s43",
+ "what": "reference at 20,000 rows, training seed 43 (training noise at this size)",
+ "pretrain": {
+  "set": "y20k",
+  "settings": {},
+  "seed": 43
+ },
+ "tune": {
+  "num_epochs": 6
+ },
+ "note": "tune = whatever pick-tune chose for every small retrain (Day 1's rule); added 2026-12-06 08:40, before Day 2's scores"
+}

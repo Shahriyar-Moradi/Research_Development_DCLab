@@ -91,21 +91,24 @@
    "track": "A",
    "change": "GLiNER tuned 6 passes, k 10",
    "ref": "random_forest@k10",
-   "date": "2026-12-06"
+   "date": "2026-12-06",
+   "dropped": "2026-12-06 03:55, before it ran: B1e10 beat B1e6 (KEEP), so the best tuning at other sizes is B1e10@k"
   },
   {
    "id": "B1e6@k100",
    "track": "A",
    "change": "GLiNER tuned 6 passes, k 100",
    "ref": "random_forest@k100",
-   "date": "2026-12-06"
+   "date": "2026-12-06",
+   "dropped": "2026-12-06 03:55, before it ran: B1e10 beat B1e6 (KEEP), so the best tuning at other sizes is B1e10@k"
   },
   {
    "id": "B1e6@k200",
    "track": "A",
    "change": "GLiNER tuned 6 passes, k 200",
    "ref": "random_forest@k200",
-   "date": "2026-12-06"
+   "date": "2026-12-06",
+   "dropped": "2026-12-06 03:55, before it ran: B1e10 beat B1e6 (KEEP), so the best tuning at other sizes is B1e10@k"
   },
   {
    "id": "xgb@k10",
@@ -238,7 +241,8 @@
    "track": "A",
    "change": "D9: full fine-tuning (encoder 1e-5, heads 1e-4), LoRA off",
    "ref": "S_y5k",
-   "date": "2026-12-07"
+   "date": "2026-12-07",
+   "dropped": "2026-12-06 10:47, before it ran: F0 showed full fine-tuning on the Mac grows to 59 GB and swaps past the 6 GB rule; D9 is answered at full size on Colab instead (bundle big0, method full, against stage 2's LoRA model on the same rows)"
   },
   {
    "id": "S_w25x200",
@@ -295,6 +299,209 @@
    "change": "D2: batch 32 with learning rate 2e-4",
    "ref": "S_y5k",
    "date": "2026-12-07"
+  },
+  {
+   "id": "tabpfn@k10",
+   "track": "base",
+   "change": "TabPFN v2, k 10 (evaluation only)",
+   "ref": "random_forest@k10",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "tabpfn@k50",
+   "track": "base",
+   "change": "TabPFN v2, k 50 (evaluation only)",
+   "ref": "random_forest@k50",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "tabpfn@k100",
+   "track": "base",
+   "change": "TabPFN v2, k 100 (evaluation only)",
+   "ref": "random_forest@k100",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "tabpfn@k200",
+   "track": "base",
+   "change": "TabPFN v2, k 200 (evaluation only)",
+   "ref": "random_forest@k200",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "S_more",
+   "track": "A",
+   "change": "more tables: + 252 audited extra tables, same 5,000 rows",
+   "ref": "S_y5k",
+   "date": "2026-12-07"
+  },
+  {
+   "id": "S_xonly",
+   "track": "A",
+   "change": "the 252 extra tables alone, 5,000 rows",
+   "ref": "S_y5k",
+   "date": "2026-12-07"
+  },
+  {
+   "id": "B1e15",
+   "track": "A",
+   "change": "tuning passes 10 -> 15",
+   "ref": "B1e10",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "B1e10@k10",
+   "track": "A",
+   "change": "best tuning at k = 10",
+   "ref": "random_forest@k10",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "B1e10@k100",
+   "track": "A",
+   "change": "best tuning at k = 100",
+   "ref": "random_forest@k100",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "B1e10@k200",
+   "track": "A",
+   "change": "best tuning at k = 200",
+   "ref": "random_forest@k200",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "S_d10",
+   "track": "A",
+   "change": "C5: numbers as deciles in pre-training and tuning",
+   "ref": "S_y5k",
+   "date": "2026-12-07"
+  },
+  {
+   "id": "S_dora",
+   "track": "A",
+   "change": "DoRA instead of LoRA in pre-training",
+   "ref": "S_y5k",
+   "date": "2026-12-07"
+  },
+  {
+   "id": "S_shuf",
+   "track": "A",
+   "change": "C6: column parts shuffled, 10 % dropped, in pre-training",
+   "ref": "S_y5k",
+   "date": "2026-12-08"
+  },
+  {
+   "id": "S_y20k",
+   "track": "A",
+   "change": "rows 5,000 -> 20,000 (today's recipe): the reference for Day 3's winners at 20,000 rows",
+   "ref": "S_y5k",
+   "date": "2026-12-08"
+  },
+  {
+   "id": "S_y20k_s43",
+   "track": "A",
+   "change": "rows 5,000 -> 20,000 (today's recipe): the reference for Day 3's winners at 20,000 rows",
+   "ref": "S_y5k_s43",
+   "date": "2026-12-08"
+  },
+  {
+   "id": "S_X2",
+   "track": "A",
+   "change": "Experiment X: the context card's text in pre-training and tuning (X2 vs X1)",
+   "ref": "S_y5k",
+   "date": "2026-12-07"
+  },
+  {
+   "id": "S_X0",
+   "track": "A",
+   "change": "Experiment X: coded column names in pre-training and tuning (X1 vs X0, read as S_y5k against S_X0)",
+   "ref": "S_y5k",
+   "date": "2026-12-07"
+  },
+  {
+   "id": "BC3",
+   "track": "A",
+   "change": "tuning: 10 passes and 3x learning rate together (chosen after B1e10 and B2lr3 were scored)",
+   "ref": "B1e10",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "hyb_pfn@k10",
+   "track": "H",
+   "change": "H: 0.8 TabPFN rank + 0.2 tuned GLiNER (B1e10) rank, every table",
+   "ref": "tabpfn@k10",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "hyb_pfnmix@k10",
+   "track": "H",
+   "change": "H: the same blend only on tables under 80 % numeric columns",
+   "ref": "tabpfn@k10",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "hyb_pfn@k50",
+   "track": "H",
+   "change": "H: 0.8 TabPFN rank + 0.2 tuned GLiNER (B1e10) rank, every table",
+   "ref": "tabpfn@k50",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "hyb_pfnmix@k50",
+   "track": "H",
+   "change": "H: the same blend only on tables under 80 % numeric columns",
+   "ref": "tabpfn@k50",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "hyb_pfn@k100",
+   "track": "H",
+   "change": "H: 0.8 TabPFN rank + 0.2 tuned GLiNER (B1e10) rank, every table",
+   "ref": "tabpfn@k100",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "hyb_pfnmix@k100",
+   "track": "H",
+   "change": "H: the same blend only on tables under 80 % numeric columns",
+   "ref": "tabpfn@k100",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "hyb_pfn@k200",
+   "track": "H",
+   "change": "H: 0.8 TabPFN rank + 0.2 tuned GLiNER (B1e10) rank, every table",
+   "ref": "tabpfn@k200",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "hyb_pfnmix@k200",
+   "track": "H",
+   "change": "H: the same blend only on tables under 80 % numeric columns",
+   "ref": "tabpfn@k200",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "S_num",
+   "track": "A",
+   "change": "C8: numeracy rows in pre-training",
+   "ref": "S_y5k",
+   "date": "2026-12-07"
+  },
+  {
+   "id": "Bbig0",
+   "track": "A",
+   "change": "D9 at full size: big0 (full fine-tuning on Colab, best copy) + B1e10 tuning, against the LoRA cross model + B1e10 tuning",
+   "ref": "B1e10",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "Bbig0f",
+   "track": "A",
+   "change": "big0's final copy against its best copy (validation chose best; the two differ by one step)",
+   "ref": "Bbig0",
+   "date": "2026-12-06"
   }
  ]
 }

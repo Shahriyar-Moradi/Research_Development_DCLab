@@ -239,7 +239,10 @@ def facts_for(table: str, role: str) -> dict[str, Any]:
 def local_gateway(model: str, home: Path) -> Any:
     """A gateway whose ``table_card`` purpose is served by `model` on this machine's Ollama; refused otherwise."""
     os.environ.update({"DCLAB_LLM_PROVIDER": "", "OPENAI_API_KEY": "ollama", "OPENAI_BASE_URL": OLLAMA,
-                       "DCLAB_LLM_BASE_URL": OLLAMA, "OPENAI_MODEL": model})
+                       "DCLAB_LLM_BASE_URL": OLLAMA, "OPENAI_MODEL": model,
+                       # the one-model switch (settings.model_switch, 2026-12-05) wins over every tier: name this model in it,
+                       # and read control.json from the run's own folder (none there), never the default workspace's
+                       "DCLAB_AGENT_HOME": str(home), "DCLAB_MODEL": f"ollama:{model}", "OLLAMA_BASE_URL": OLLAMA})
     for name in ("DCLAB_DATABASE_URL", "DCLAB_NO_LIVE_MODELS", "DCLAB_INTERN_MODEL"):
         os.environ.pop(name, None)                               # the run's records stay in its folder; a local model is free
     sys.path.insert(0, str(ROOT))

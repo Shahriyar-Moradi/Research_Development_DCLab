@@ -1,0 +1,10 @@
+{
+ "id": "BC3",
+ "start": "cross",
+ "what": "the two best single tuning changes together: 10 passes (B1e10) and 3x the learning rate (B2lr3)",
+ "tune": {
+  "num_epochs": 10,
+  "task_lr": 0.0003
+ },
+ "note": "added 2026-12-06 10:35, after B1e10 and B2lr3 were scored on the 55 selection tables (disclosed: chosen from those results)"
+}

@@ -1,0 +1,10 @@
+{
+ "id": "H0",
+ "start": "cross",
+ "what": "big1 plan step 0: B1e10's tuning on hint texts (texts_hk50: each part with 'yes a of b' counted from rows 1..50, labelled rows leave themselves out, strongest hint first, a base-rate header); today's model, no new pre-training",
+ "text": "hk50",
+ "tune": {
+  "num_epochs": 10
+ },
+ "note": "added 2026-12-06 17:40, before any H0 score; the reference is B1e10 (0.724); expected +0.010 to +0.025"
+}
