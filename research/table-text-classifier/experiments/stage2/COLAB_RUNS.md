@@ -157,6 +157,17 @@ Pre-training curves: `exp/colab/curves/day2_pretrain_loss.csv`.
 
 `make archive` keeps the Mac's `training_records/` in its snapshots.
 
+**A second copy of everything on Drive** (the owner, 2026-12-06): `drive_sync.sh` mirrors the records to
+`My Drive/dclab_stage2b/records/`. It holds:
+- `repo/`: this folder, the ledger and the dev records, committed or not.
+- `stage2_run/`: the run folder with training rows, the cross LoRA, every prediction file, logs, cards and sets.
+  It leaves out `tests/` (test rows never leave the Mac), whole models rebuilt from saved parts (`cross_merged`), and
+  scratch.
+- `live_records/`: the card-drafting exchanges and their thinking.
+- `plan/`, `INDEX.md` and `SHA256SUMS`.
+
+Rerun the script at the end of each day; it copies only what changed.
+
 ## If the runtime is lost
 
 - **Results are safe.** Every result is on Drive the moment it is written. A rerun skips the tables that exist.
