@@ -20,6 +20,12 @@ The detailed reports are beside this file (`2026-12-03_round1_report_0N.html`). 
 | T7 | 2026-12-03 | GLiNER table classifier, stage 1 (per table) | GLiNER2.5-Decide | done | gate passed (3 of 4 tables, 2 of 2 real); Telco 0.847, HyperAck 0.914 AUC; about logistic's level, not above boosting |
 | T8 | 2026-12-04 | GLiNER time-feature ablation (other session) | GLiNER2.5-Decide | done | fine-tuning helps without time features; with time features both tuned adapters collapsed to 0.5 |
 | T9 | 2026-12-04 | GLiNER table classifier, stage 2 (cross-table) | GLiNER2.5-Decide | done; **gate failed** | 31 unseen tables, 50 rows: ours 0.695 vs TabICL 0.774 (−0.078, 95 % −0.135 to −0.027); the 622-table training helps (+0.061 over base tuned); stage 2b experiments running |
+| T10 | 2026-12-05/06 | GLiNER stage 2b, phase B: tuning settings on k rows (55 selection tables, pool rows) | stage 2's cross model | B1e10 kept; BC3 running | 10 tuning passes 0.7245 vs 3 passes 0.668; still 0.033 under random forest (0.757) at k = 50 |
+| T11 | 2026-12-05/06 | DeBERTa-v3-large NLI, fine-tuned on each table's 50 rows (Z-FT) | deberta-v3-large-zeroshot-v2.0 | stopped at 8 tables (swap) | about GLiNER B0's level (0.696 vs RF 0.729 on 8 tables); a NaN bug from float16 weights fixed first |
+| T12 | 2026-12-06 | Track H: GLiNER with trees (XGBoost prior, stacking, rank blends) and the baselines at k = 10/50/100/200 | trees, TabICLv2, TabPFN v2 | done (k = 50 blend pre-registered for k = 10/100/200) | no hybrid beats RF; 0.8 TabPFN + 0.2 tuned GLiNER ranks: 0.774 vs TabPFN 0.769 (+0.005, flattered) |
+| T13 | 2026-12-06 | F0: full fine-tuning smoke test on the Mac | stage 2's base GLiNER2.5-Decide | stopped at step 138 of 200 | no NaN, loss 12.9 → 9.0; process grew to 59 GB and swap passed 6 GB; full fine-tuning moved to Colab |
+| T14 | 2026-12-06 → | Day 2 small retrains (5,000 rows, one change each), on Colab A100 (`C_` runs) and the Mac (`S_` runs) | GLiNER2.5-Decide, LoRA | running | 11 recipes at k = 50 on Colab; first: C_S_y5k 25 and C_S_X2 20 of 55 tables (08:37 UTC); not scored yet |
+| T15 | 2026-12-06 | big0: full fine-tuning on stage 2's 98,898 rows (D9 at full size) | GLiNER2.5-Decide, all 486 M weights | trained 08:52 UTC; not scored | 12,361 steps in 76 min on an A100 (bf16, 23.0 GB); validation loss 10.99 → **8.97** (LoRA stage 2: best 9.52); no skipped batch; AUC after tuning decides |
 
 ## Lessons learned (read before any new training)
 
@@ -49,6 +55,19 @@ Each lesson names the training it came from. Add new ones at the end of their gr
   evaluation tuned 7 tables in 20–37 s each, then 900–3,400 s each with 27 GB of swap. Run each model (or table) in
   its own process, write its result to disk, and resume from the saved files. Watch the per-item time, not only
   "still running".
+- **L25 (T13).** Full fine-tuning of the 486 M-weight GLiNER on the Mac does not fit in practice. The written estimate
+  (15–25 GB) ignored how the MPS cache grows: at batch 8, fp32, the process reached 59 GB by step 138 and swap passed
+  6 GB, and steps slowed from 4.5 s to 20 s. On an A100 in bf16 the same training holds 22.8 GB. Full fine-tuning goes to
+  an NVIDIA GPU; the Mac is for LoRA.
+- **L26 (T10, cards).** Ollama loads a model with its default context unless told otherwise: Qwen at 262 k tokens held
+  59 GB and swapped; the 64 k variant holds about 25 GB. Set the context length before a local model runs beside a
+  training.
+- **L27 (T10, T11).** Three or more jobs on the Apple GPU at once can make it drop work
+  (`kIOGPUCommandBufferCallbackErrorSubmissionsIgnored`) with no crash: four DeBERTa tables came out constant. A padded
+  batch of 8 on MPS gave AnyJev NaN on every row (batch 1 matches the CPU to 1e-5). At most two GPU jobs, and check every
+  prediction file for NaN and for a constant before scoring.
+- **L28 (T11).** Swap can pass the limit on one heavy item long after the start: Z-FT ran 7 tables, then table 8's
+  second arm held 56 GB and swap reached 23 GB. Watch swap per item and stop at the rule, not at the end of the run.
 
 **Settings**
 
@@ -57,6 +76,12 @@ Each lesson names the training it came from. Add new ones at the end of their gr
   can hide a collapse, so check predictions spread after training.
 - **L11 (T8).** Adding time features made both tuned GLiNER adapters collapse to 0.5 on every row while the untuned
   model still ranked. New input formats need a stability check before conclusions.
+- **L29 (T11).** Weights stored as float16 load as float16 unless asked otherwise. AdamW's eps (1e-8) is 0 in float16, so
+  step 1 divided by zero and every prediction was NaN. Load float32 for training, refuse any other dtype, and stop on a
+  non-finite loss.
+- **L30 (T10).** In GLiNER tuning on 50 rows, the number of passes mattered most: 3 → 6 → 10 passes gave 0.668 → 0.706 →
+  0.7245. Learning rate ×2 and batch 4 helped less; tuning only the head (B4head) was far worse (0.551): the encoder's
+  LoRA must move. Try the cheap tuning settings before changing pre-training.
 
 **Judging a model**
 
@@ -88,6 +113,14 @@ Each lesson names the training it came from. Add new ones at the end of their gr
   The rule is the bar, not the untrained model.
 - **L16 (T7).** Trained GLiNER on one table reaches about logistic regression's level, not boosting's. Untrained, it is
   near a coin flip. Training is what makes it useful.
+- **L31 (T12).** A weak prior adds nothing to trees: the untuned GLiNER logit as XGBoost's starting point gave +0.001.
+  Published gains (LLM-Boost) came from a much stronger prior. A *tuned* GLiNER blended with TabPFN added +0.005, and only
+  on tables whose rows carry words. Check the prior's own strength before expecting a hybrid gain.
+- **L32 (T12).** A constant prediction is not always a bug: HistGradientBoosting scores 0.5 at k = 10 by construction
+  (it needs 20 rows a leaf, so it never splits). Count such files apart, with their cause, instead of calling them bad.
+- **L33 (T10).** GLiNER loses to trees mostly on easy, mostly numeric tables (−0.065 where RF ≥ 0.75; −0.048 with ≥ 80 %
+  numeric columns) and is level on hard and mixed tables. Five band words per number cannot carry sharp cut-offs. Read
+  where a model loses (by table trait) before choosing the next change.
 
 **Protocol**
 
@@ -95,6 +128,37 @@ Each lesson names the training it came from. Add new ones at the end of their gr
   every method together. Diagnose on validation rows only. Once `score` runs, a new recipe needs fresh test rows.
 - **L18 (T9).** Baseline code can fail on real tables (boosting's 255-category limit). Run every arm once on a few
   tables before the long run, not only the new model's arm.
+- **L34 (T10, cards).** A global switch can silently reroute one part of a pipeline: the one-model switch
+  (settings.model_switch) would have sent the card redraft to a hosted model, and the run was refused. A step that must
+  use a given model names it explicitly (`cards.local_gateway`).
+
+**Colab and shared GPUs (T14, T15)**
+
+- **L35 (T14, T15).** The gliner2 trainer does not stop on a GPU out-of-memory batch: it writes the batch to
+  `failed_batches.jsonl` and goes on, so the model silently trains on fewer rows than the recipe says. Every fit must
+  refuse a run whose output folder holds that file (`colab_day2.BatchFailed`), and every big run is checked for it
+  before its copies are scored.
+- **L36 (T14).** gliner2 keeps about 2 GB of GPU memory (one fp32 model copy) after each tune and predict, even after
+  `gc.collect()` and `torch.cuda.empty_cache()`, on CUDA as on MPS (L19). With a 23 GB cap a worker was refused after
+  about 6 tables. Fix: a fresh process every 4 tables (`--max-tables 4`, exit code 3, the launcher loops), reusing the
+  pre-trained model saved on disk (`pretrained.ok`).
+- **L37 (T14).** When several jobs share one GPU, give each a hard cap (`torch.cuda.set_per_process_memory_fraction`)
+  and use `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`; add up the big job's memory (big0 22.8 GB) and every
+  worker's peak before choosing the number of workers. Four, then three, workers beside big0 filled 81 of 82 GB.
+- **L38 (T14).** Before planning Colab work, check which GPU was really given (`nvidia-smi`), the units left and the
+  burn rate. G4 and L4 were not available; the A100 uses about 13.1 units an hour (193.6 units ≈ 14.8 h). The first
+  plan (22 recipes at k = 10 and 50, about 14 h) would have left nothing for big1; it was cut to 11 recipes at k = 50.
+- **L39 (T14).** Colab's image can break a library: torchao 0.10.0 made peft 0.21.2 refuse LoRA (ImportError). Run a
+  small probe (200 rows, 2 tables) on the real machine before the queue; it caught this and measured the speed (32 s
+  pre-training, 35 s a table).
+- **L40 (T14).** Colab's terminal ignores typed text sent by browser automation; it takes key events after it is focused
+  (JS `focus()`), and its screen is read through the page (JS). Keys sent without focus are lost with no error, so
+  check every command's effect, not that it was sent.
+- **L41 (T14).** A restarted job that appends to the same log mixes old and new lines: counts read from the log (60 OOM
+  lines in w0) include the killed run's. Write a restart marker or start a new log, and count only after it.
+- **L42 (T14).** On Colab, `/content/drive` is the mounted Google Drive: `du -sh /content/*` walked the whole Drive and
+  hung the terminal (09:00 UTC); keys typed after it queued behind it. Never run `du`, `find` or `ls -R` over `/content/*`;
+  name the folders. When the terminal freezes, a notebook cell still works (cell 8 copied big0 too).
 
 ## Details
 
@@ -244,3 +308,119 @@ Each lesson names the training it came from. Add new ones at the end of their gr
   `experiments/stage2/EXPERIMENTS.md`; phase B (tuning settings) is running on 55 selection tables.
 - **Where:** `research/table-text-classifier/README.md` (stage 2), `experiments/stage2/`, `runs/table_text/stage2/`
   (`chain.log`, `cross_run.json`, `check.json`); interim report 5 and the final result in report 6 (2026-12-04).
+
+### T10. Stage 2b, phase B: tuning settings (2026-12-05/06; Mac, MPS)
+
+- **Question:** with stage 2's cross model unchanged, which tuning on a table's k labelled rows reads its other rows best?
+- **Data:** the 55 selection tables (not the 31 test tables); tune on pool rows 1–50, check on pool rows 51–250. No test row.
+- **Keep rule (fixed before):** gain ≥ max(0.01, 2 × seed noise), better on more than half of the tables, bootstrap 2.5 %
+  bound above 0. Seed noise from B0, B0s43, B0s44: means 0.668, 0.667, 0.666 (sd 0.0011), so the bar is 0.01.
+- **Results (ROC-AUC, mean over 55 tables):**
+
+  | Recipe | Change | ROC-AUC | Verdict |
+  |---|---|---|---|
+  | B0 | stage 2's tuning (3 passes, LR 1e-4, batch 8) | 0.668 | baseline |
+  | B1e6 | 6 passes | 0.706 (+0.039, 42/55) | keep |
+  | B2lr2 | LR ×2 | 0.695 (+0.028, 33/55) | keep |
+  | B3b4 | batch 4 | 0.689 (+0.022, 36/55); log loss 0.688 → 0.849 | keep, less calibrated |
+  | B5mean | plain-words task and label meanings | 0.673 (12/55) | drop |
+  | B6avg | mean of 3 seeds | 0.669 | drop |
+  | B4head | LoRA on the head only | 0.551 (−0.117) | drop |
+  | B1e10 | 10 passes | **0.7245** (+0.018 over B1e6, 38/55) | keep: best so far |
+  | B2lr3 | LR ×3 | 7 tables only | not judged |
+  | BC1, BC2, B1e15, BC3 | combinations; 15 passes; 10 passes + LR ×3 | running in the Mac chain (BC3 at table 49 of 55, 08:37 UTC) | |
+
+- **Against the bar:** random forest 0.757 at k = 50; B1e10 is 0.033 below, better on 17 of 55 tables. Level on hard
+  and mixed tables, behind on easy numeric ones (L33).
+- **Bugs and fixes:** AnyJev NaN on MPS with padded batches (batch 1 now; NaN refused; L27); the Apple GPU dropped work
+  with three jobs at once (constant files moved to `runs/_failed_gpu_errors/`, rerun alone; L27).
+- **Where:** `research/table-text-classifier/experiments/stage2/EXPERIMENTS.md` (Phase B, Day 1 results),
+  `REGISTER.csv`, `WHERE_IT_HELPS.csv`, `recipes/*.json`; runs in `runs/table_text/stage2/exp/runs/`.
+
+### T11. DeBERTa NLI fine-tuned on each table's 50 rows (experiment Z-FT; 2026-12-05/06; Mac, MPS)
+
+- **Question (the owner):** zero-shot is unfair to DeBERTa; how does it do tuned on the same 50 rows as GLiNER?
+- **How (fixed before):** a fresh `MoritzLaurer/deberta-v3-large-zeroshot-v2.0` per table, full fine-tuning, AdamW LR
+  1e-5, 10 % warm-up, weight decay 0.01, batch 8, 10 passes (about 130 steps), seed 42, fp32, 512 tokens; two arms
+  (X1 names, X2 context card). Weights not kept; predictions, settings and loss curves are.
+- **Bug first:** the first table saved NaN predictions: float16 weights + AdamW eps (L29). Fixed (float32, dtype check,
+  stop on non-finite loss); broken file kept in `runs/_failed_Z_ftdeberta_nan/`.
+- **Stopped** 2026-12-06 10:16 after 8 tables (X2 on 7): table 8's X2 held 56 GB, swap 23 GB (L28). Not resumed.
+- **Result (8 tables, too few for the keep rule):** X1 0.696 vs GLiNER B0 0.685, B1e10 0.721, random forest 0.729.
+  X2 0.669 vs X1 0.691 (7 tables). Reading: about GLiNER B0's level; the card did not help.
+- **Zero-shot context (experiment Z, no training, 55 tables):** DeBERTa X1 0.533 / X2 0.584; Kev-0.8B 0.552 / 0.587;
+  AnyJev on Qwen3.5-0.8B 0.543 / 0.576; GLiNER untuned 0.551. All near chance as expected; no signal, so no bigger
+  prior (4B/9B) was downloaded (the owner's condition).
+
+### T12. Track H and the baselines at every k (2026-12-06; CPU, TabICL/TabPFN on MPS)
+
+- **Baselines (mean ROC-AUC; k = 100 and 200 on the 31 tables with ≥ 450 pool rows, checked on rows 201–450):**
+
+  | model | k = 10 | k = 50 | k = 100 | k = 200 |
+  |---|---|---|---|---|
+  | random forest | 0.653 | 0.757 | 0.804 | 0.821 |
+  | logistic regression | 0.650 | 0.743 | 0.783 | 0.802 |
+  | HistGradientBoosting | 0.500 (L32) | 0.698 | 0.767 | 0.797 |
+  | TabICLv2 | 0.662 | 0.761 | 0.817 | 0.845 (keep vs RF) |
+  | TabPFN v2 (evaluation only; never trains our model) | 0.664 | 0.769 | 0.803 | 0.842 (keep vs RF) |
+
+- **Hybrids:** hyb_boost (XGBoost from s × zero-shot GLiNER logit) 0.653 / 0.745 / 0.797 / 0.819; hyb_stack 0.640 /
+  0.737 / 0.778 / 0.820; hyb_rank (B1e6 + RF, k = 50) 0.754. None beats random forest (L31).
+- **Exploration, then pre-registered:** 0.8 × TabPFN rank + 0.2 × B1e10 rank at k = 50: 0.774 vs TabPFN 0.769 (+0.005,
+  95 % +0.001 to +0.009, 31/55), chosen on these same tables, so it flatters. `hyb_pfn@k` and `hyb_pfnmix@k` wait for
+  B1e10 at k = 10, 100, 200; the real verdict is the once-only test.
+- **A router** (GLiNER on mixed tables, trees elsewhere) explored and not pursued: even per-table hindsight gives +0.021.
+
+### T13. F0: full fine-tuning smoke test on the Mac (2026-12-06 10:34–10:44 local)
+
+- **Purpose:** find full fine-tuning's bugs and cost on the Mac before paying for a GPU.
+- **How:** stage 2's base GLiNER2.5-Decide, LoRA off (486,444,053 of 486,444,053 weights trainable), MPS, fp32, batch 8,
+  200 steps on 1,600 rows; then dev predictions and a reload check.
+- **What happened:** no NaN; loss 12.9 → 9.0 by step 137; 4.5 s a step at first. Then the process grew to 59 GB, swap
+  passed 6 GB and steps slowed to 20 s; stopped at step 138 by the swap rule. Reload check and predictions not reached.
+- **Decision:** S_full left the Mac's chain; full fine-tuning is answered on Colab (T15, and S_full in T14). Lesson L25.
+
+### T14. Day 2 small retrains (from 2026-12-06; Colab A100 `C_` runs, and the Mac chain `S_` runs)
+
+- **Question:** which single change to *pre-training* helps, at 5,000 training rows (against the yardstick S_y5k)?
+  Recipes, each pre-registered in `EXPERIMENTS.md` before its score: S_X2 / S_X0 (context cards / coded names),
+  S_full (full fine-tuning), S_more (870 tables), S_d10 (numbers as deciles), S_num (numeracy rows), S_clean,
+  S_balanced, S_w25x200 (25 tables × 200 rows), S_y5k_s43 (seed noise), and 11 more waiting.
+- **Colab setup:** bundle `day2` (training rows, and pool rows 1–250 of the 55 selection tables, approved by the owner
+  2026-12-06; no test row leaves the Mac); runner `colab_day2.py`, launcher `colab_go.sh`, status reader
+  `colab_status.sh` (both kept beside it). A100-SXM4-80GB, bf16, tuning B1e10 for every recipe, k = 50. C_ runs are
+  compared only with C_ runs; C_S_y5k against the Mac's S_y5k shows what the hardware alone moves.
+- **Timeline (UTC):**
+  - 07:20 GPU: G4 and L4 not given, fell back to T4; a retry gave the A100 (L38).
+  - 07:25 torchao ImportError at LoRA setup; uninstalled, now in both notebooks (L39).
+  - 07:30 probe PROBE_S_y5k: 32 s pre-training, 35 s a table; predictions fine.
+  - 07:35 four workers beside big0: GPU 81 of 82 GB, the trainer skipped OOM batches silently (L35). Stopped in about
+    3 minutes, before any result was written. Fix `BatchFailed`; three workers, `expandable_segments`.
+  - 07:58 budget: 193.6 units at about 13.1 units an hour. Plan cut to 11 recipes at k = 50, 2 workers capped at
+    28 % of the GPU each (L37, L38).
+  - 08:14–08:32 the 2 GB-per-table leak: tables after about the sixth refused (nothing bad saved). Fix:
+    `--max-tables 4` with process restarts and the saved pre-trained model (L36). Checked: memory back to 2.1 GB after
+    a restart, a refused table redone.
+  - 08:37 C_S_y5k 25 and C_S_X2 20 of 55 tables done, about 50 s a table a worker; about 5 h for the 11 recipes.
+- **Also on disk:** one `C_S_y5k@k10` table from the first launch (before the cut to k = 50); kept, not used.
+- **Mac chain:** `run_sprint.sh`, `run_sprint2–4.sh` keep running as a backup until the C_ results are back.
+- **Result:** not scored yet (filled in the day it is scored).
+
+### T15. big0: full fine-tuning at full size (2026-12-06, Colab A100)
+
+- **Question (D9 at full size):** does training all 486 M weights beat stage 2's LoRA (1.6 % of the weights) on the same
+  rows and settings?
+- **How:** bundle `big0` = stage 2's 98,898 training rows and settings, method full, encoder LR 1e-5, task LR 1e-4,
+  batch 8, 1 epoch = 12,361 steps, bf16, `colab_train.py` (checks the bundle's SHA-256s). Both the best and the final
+  copy come back; the Mac tunes and scores them against the cross model (LoRA, same rows).
+- **Progress:** 4.5 steps/s alone, 3.5 beside the two workers; 22.8 GB. 08:37 UTC: step 9,269 of 12,361 (75 %), about
+  15 min left; no OOM line and no `failed_batches.jsonl` in its log so far.
+- **Finished 08:52 UTC:** 12,361 steps in 4,579 s (0.37 s a step), peak 23.0 GB GPU and 4.7 GB RAM. Validation loss
+  (best so far at each check): 10.99, 10.78, 10.75, 9.88, 9.42, 9.23, 9.06, **8.97** (the last check, the best). Training
+  loss, mean of each 1,000 steps: 11.88 → 8.57. Stage 2's LoRA on the same rows and validation set: best 9.52, final
+  9.71; a label-share guesser 9.64. The loss is not the verdict (L12): AUC after tuning on the selection tables is.
+- **No skipped batch:** the log has no "Recorded failing batch" line.
+- **Copies:** `whole_best` and `whole_final` (about 1.9 GB each) copied to Drive by notebook cell 8 (09:12 UTC), then to
+  the Mac. Curves: `exp/colab/curves/big0_train_loss.csv`, `big0_eval_loss.csv`. Full record: `stage2/COLAB_RUNS.md`.
+- **Next:** score best and final on the Mac (tuning on the selection tables at k = 10, 50, 100, 200) against the cross
+  LoRA model, random forest and TabPFN.
