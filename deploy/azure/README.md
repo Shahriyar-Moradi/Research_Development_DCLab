@@ -190,7 +190,8 @@ Build from a clean checkout of the commit you mean (`git status` shows nothing t
 must have been run and committed: the image copies `dclab_rnd/agentic/static/app/` as it is.
 
 **Path A: build in Azure** (the image is built on an amd64 machine in Azure; no Docker needed here).
-ACR Tasks are not allowed on free-trial subscriptions; use path B there.
+ACR Tasks are refused on some subscriptions (`TasksOperationsNotAllowed`: free trials, and others; DCLab's first
+deployment on 2026-12-07 was refused too). Then use path B.
 
 ```bash
 az acr build --registry "$ACR" --image "dclab:$IMAGE_TAG" \
@@ -228,7 +229,7 @@ az postgres flexible-server create --name "$PG" --resource-group "$RG" --locatio
   --tier Burstable --sku-name Standard_B1ms --version 16 --storage-size 32 \
   --admin-user "$PG_ADMIN" --admin-password "$(cat "$SECRETS_DIR/pg-admin-password")" \
   --public-access 0.0.0.0 --backup-retention 7 --yes                      # [asks; about 15–25 USD a month]
-az postgres flexible-server db create --server-name "$PG" --resource-group "$RG" --database-name "$DB_NAME"   # [asks]
+az postgres flexible-server db create --server-name "$PG" --resource-group "$RG" --name "$DB_NAME"   # [asks]
 ```
 
 - `--public-access 0.0.0.0` lets **Azure services** reach the server (Container Apps on the consumption plan has
@@ -365,8 +366,7 @@ az containerapp create --name "$APP" --resource-group "$RG" --environment "$CAE"
 
 az containerapp create --name "$WORKER" --resource-group "$RG" --environment "$CAE" \
   --image "$PLACEHOLDER" --system-assigned \
-  --cpu 2.0 --memory 4.0Gi --min-replicas 1 --max-replicas 1 \
-  --command sh --args -c "python -m dclab_rnd.storage upgrade && exec python -m dclab_rnd.worker" \
+  --cpu 1.0 --memory 2.0Gi --min-replicas 1 --max-replicas 1 \
   --secrets \
     database-url="$(cat "$SECRETS_DIR/database-url")" \
     anthropic-api-key="$(cat "$SECRETS_DIR/anthropic-api-key")" \
@@ -380,7 +380,7 @@ az containerapp create --name "$WORKER" --resource-group "$RG" --environment "$C
     DCLAB_AGENT_HOME=/workspace \
     DCLAB_FILES_URL="az://$ST/$BLOB_CONTAINER/$ENV_NAME" \
     DCLAB_RESEARCH_DB=/tmp/research.sqlite3 \
-  --output none                                                           # [asks; always on: about 60–90 USD a month at 2 vCPU]
+  --output none                                                           # [asks; always on: up to about 75 USD a month at 1 vCPU]
 ```
 
 Why these values:
@@ -389,8 +389,12 @@ Why these values:
 - `--min-replicas 0` for the app: no cost while nobody uses it; the first request after a pause waits for a start
   (the migration check and the ML libraries: about 20–60 s). Set 1 if that wait is not acceptable.
 - The worker has **no ingress** and runs always (`min 1, max 1`): it must be up to claim queued jobs. One worker
-  runs `DCLAB_WORKER_THREADS` (default 4) jobs at once. 2 vCPU / 4 GiB because it trains models; the consumption
-  plan allows up to 4 vCPU / 8 GiB.
+  runs `DCLAB_WORKER_THREADS` (default 4) jobs at once. 1 vCPU / 2 GiB is enough for staging; model trainings run
+  faster at 2 vCPU / 4 GiB (`az containerapp update -n "$WORKER" -g "$RG" --cpu 2.0 --memory 4.0Gi`). The
+  consumption plan allows up to 4 vCPU / 8 GiB.
+- Cost of an always-on replica, at list prices (about 0.000024 USD per vCPU-second and 0.000003 per GiB-second, less
+  a monthly free grant): up to about 75 USD a month at 1 vCPU / 2 GiB and 150 USD at 2 vCPU / 4 GiB when busy. Azure
+  bills a replica much less while it is idle, but a worker that polls the database may not count as idle.
 - `DCLAB_WORKER=external` on both: the app only queues jobs, so a scaled-down app never kills a running job.
 - `DCLAB_FILES_URL=az://…`: the files of record go to the Blob container with the managed identity (F1). The
   identity needs its role first (section 10): until it arrives, saving a table fails with a permission error.
@@ -411,11 +415,12 @@ az containerapp show -n "$APP" -g "$RG" --query properties.configuration.ingress
 
 ### 9.4 The shared folder and the health probes
 
-`az containerapp create` cannot mount a share or set probes by flags. Export the YAML, patch it on your computer,
+`az containerapp create` cannot mount a share or set probes by flags, and cannot pass the worker's command
+(`sh -c "python -m dclab_rnd.storage upgrade && exec python -m dclab_rnd.worker"`: it reads `-c` as its own option). Export the YAML, patch it on your computer,
 apply it. The exported YAML holds secret **names**, never values; the temporary file is removed afterwards.
 
 ```bash
-for pair in "$APP:app" "$WORKER:worker"; do
+for pair in "${APP}:app" "${WORKER}:worker"; do
   name=${pair%%:*}; role=${pair##*:}
   f=$(mktemp); chmod 600 "$f"
   az containerapp show -n "$name" -g "$RG" -o yaml > "$f"                              # [read]
@@ -670,7 +675,7 @@ replica keeps the old value until it restarts.
 `az storage share-rm snapshot --storage-account "$ST" -g "$RG" --name "$SHARE"`. Azure Backup can take them on a
 schedule (it costs a little).
 
-**Costs** (rough, per month, small use): ACR Basic about 5 USD; worker always on at 2 vCPU / 4 GiB about 60–90 USD;
+**Costs** (rough, per month, small use): ACR Basic about 5 USD; worker always on at 1 vCPU / 2 GiB up to about 75 USD;
 app at min 0 a few USD; Flexible Server B1ms about 15–25 USD (Neon free: 0); storage and logs a few USD. The model's
 spend is separate (Anthropic). Set a budget alert in Cost Management **[asks]**. To save money in staging:
 `az containerapp update -n "$WORKER" -g "$RG" --min-replicas 0` stops the worker (jobs then wait) **[asks]**.
@@ -696,7 +701,9 @@ for 14 days, not the database). Write it in the inventory's history.
 | Entra sign-in works but DCLab refuses the person | No mapped group in the token: groups claim off, the group not in `DCLAB_OIDC_ROLES`, or over 200 groups | Section 12 steps 2 and 4 |
 | First page after a pause takes 30–60 s | The app scaled to zero (min 0) and starts again | Accept it, or `--min-replicas 1` (costs more) |
 | Jobs stay queued | The worker is stopped (min 0), crashed, or on a different database | Worker logs; `--min-replicas 1`; same `database-url` secret on both apps |
-| `az acr build` refused on a free trial | ACR Tasks are not available on free-trial subscriptions | Path B (build here, push) |
+| `az acr build` refused: `TasksOperationsNotAllowed` | ACR Tasks are not allowed on this subscription (free trials and some others) | Path B (build here, push); Docker Desktop must be running |
+| `az containerapp env create`: `MaxNumberOfGlobalEnvironmentsInSubExceeded` | Some subscriptions allow only one Container Apps environment, and another project already has it (DCLab's first deployment, 2026-12-07) | Check first: `az containerapp env list -o table` **[read]**. Then the owner decides: free the slot, ask Azure for a higher quota, or share the environment |
+| `az postgres flexible-server db create`: "the following arguments are required: --name" | Newer CLI versions renamed `--database-name` | Use `--name` (this guide does) |
 | A secret change is not seen | Running replicas keep their old value | Restart the revision |
 
 ## 18. Hand-back

@@ -26,8 +26,8 @@ check "the API refuses a request without a session (401 or 403)" \
   sh -c "c=\$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 '$url/api/projects'); [ \"\$c\" = 401 ] || [ \"\$c\" = 403 ]"
 check "the page is served with a Content-Security-Policy header" \
   sh -c "curl -sI --max-time 30 '$url/' | grep -qi '^content-security-policy:'"
-check "an unknown host name is refused (the host check is on: DCLAB_ALLOWED_HOSTS)" \
-  sh -c "c=\$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -H 'Host: not-this-app.example' '$url/api/config'); [ \"\$c\" = 400 ]"
+check "an unknown host name is refused (404 by Container Apps' front door, or 400 by DCLab's host check)" \
+  sh -c "c=\$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -H 'Host: not-this-app.example' '$url/api/config'); [ \"\$c\" = 400 ] || [ \"\$c\" = 404 ]"
 auth=$(curl -s --max-time 30 "$url/api/config" | python3 -c "import json,sys; d=json.load(sys.stdin); print((d.get('auth') or {}).get('mode', '?'))" 2>/dev/null || echo "?")
 echo "      sign-in mode the server reports: $auth (expected: password at the first check, oidc after section 12)"
 

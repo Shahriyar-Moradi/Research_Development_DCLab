@@ -10,7 +10,8 @@ What it adds to the first container:
 - the Azure Files share mounted at /workspace (DCLAB_AGENT_HOME), readable and writable by the image's user
   (uid 10001), so the app and the worker see the same workspace folder;
 - for the app: a liveness probe on /healthz and a readiness probe on /readyz, port 8765;
-- for the worker: no probes (it serves no HTTP).
+- for the worker: its command (the migration, then the job worker) and no probes (it serves no HTTP).
+  `az containerapp create --args -c ...` cannot pass it: the CLI reads "-c" as one of its own options.
 
 It removes the read-only fields `az containerapp show` returns (id, status, outputs) that `update --yaml` refuses,
 and it keeps the secrets as names only (`show` never returns their values, and `update` keeps the stored ones).
@@ -24,6 +25,7 @@ import sys
 import yaml
 
 PORT = 8765
+WORKER_COMMAND = ["sh", "-c", "python -m dclab_rnd.storage upgrade && exec python -m dclab_rnd.worker"]
 UID = 10001
 MOUNT = "/workspace"
 VOLUME = "workspace"
@@ -71,6 +73,8 @@ def patch(doc: dict, role: str, storage: str) -> dict:
         container["probes"] = probes()
     else:
         container.pop("probes", None)
+        container["command"] = list(WORKER_COMMAND)
+        container.pop("args", None)
     return doc
 
 
