@@ -31,4 +31,6 @@ argon2-cffi>=23.1
 PyJWT[crypto]>=2.8        # ID tokens from the company's identity provider (package 10.2, part B)
 huggingface-hub>=0.24
 boto3>=1.34
+azure-identity>=1.17      # DCLAB_FILES_URL=az://: the managed identity (deploy/azure, F1)
+azure-storage-blob>=12.20
 google-cloud-storage>=2.10

@@ -10,7 +10,7 @@ A restore goes only into an empty database and an empty folder (it never writes 
 against the manifest first, and compares the rows and files with it after. The rows and the dump come from one
 snapshot; the files are archived just after it (stop the app and the workers for an exact pair). Linked folders are
 followed and linked files archived as their content. A backup that fails half way is removed. The password travels in ``PGPASSWORD``,
-never on a command line. With files in a bucket (``DCLAB_FILES_URL``), the bucket's own versioning keeps them:
+never on a command line. With files in a bucket or an Azure container (``DCLAB_FILES_URL``), its own versioning keeps them:
 the archive then holds the workspace folder's local copies and records.
 """
 

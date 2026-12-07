@@ -56,7 +56,9 @@ class ConfigTests(unittest.TestCase):
         cases = [({"DCLAB_AUTH": "password", "DCLAB_DATABASE_URL": ""}, "DCLAB_AUTH needs PostgreSQL"),
                  ({"DCLAB_DATABASE_URL": "postgresql+psycopg://nobody@127.0.0.1:1/dclab_nowhere"}, "does not answer"),
                  ({"DCLAB_AUTH": "oidc", "DCLAB_DATABASE_URL": "", "DCLAB_OIDC_ISSUER": ""}, "DCLAB_OIDC_ISSUER"),
-                 ({"DCLAB_MODEL_RETRIES": "twice"}, "DCLAB_MODEL_RETRIES must be a number")]
+                 ({"DCLAB_MODEL_RETRIES": "twice"}, "DCLAB_MODEL_RETRIES must be a number"),
+                 ({"DCLAB_FILES_URL": "abfss://nobody@x.dfs.core.windows.net/c"}, "DCLAB_FILES_URL must start with s3:// or az://"),
+                 ({"DCLAB_FILES_URL": "az:///dclab-files/prod"}, "DCLAB_FILES_URL must look like az://account/container/prefix")]  # an empty $ST
         for env, reason in cases:
             with mock.patch.dict(os.environ, env):
                 self.assertTrue(any(reason in p for p in Settings.load(tempfile.mkdtemp()).problems()), (env, reason))

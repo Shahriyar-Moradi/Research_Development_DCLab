@@ -227,6 +227,160 @@ class S3Tests(unittest.TestCase):
             F.S3Files(self.root, "https://not-a-bucket", F.JsonRecords(self.root))
 
 
+class FakeBlob:
+    """A stand-in for azure.storage.blob's BlobClient, over a FakeContainer's dict."""
+
+    def __init__(self, container, name):
+        self.container, self.name = container, name
+
+    def upload_blob(self, data, overwrite=False, content_settings=None, metadata=None):
+        if not overwrite and self.name in self.container.blobs:
+            raise FileExistsError(self.name)
+        self.container.blobs[self.name] = data.read()
+        self.container.meta[self.name] = (content_settings.content_type, dict(metadata or {}))
+
+    def download_blob(self):
+        if self.name not in self.container.blobs:
+            raise KeyError(self.name)
+        body = self.container.blobs[self.name]
+        container = self.container
+
+        class Downloader:
+            size = len(body)
+
+            def readall(self):
+                container.reads += 1
+                return body
+
+        return Downloader()
+
+    def exists(self):
+        return self.name in self.container.blobs
+
+    def delete_blob(self, delete_snapshots=None):
+        if self.name not in self.container.blobs:
+            raise KeyError(self.name)
+        self.container.blobs.pop(self.name)
+
+
+class FakeContainer:
+    def __init__(self):
+        self.blobs, self.meta, self.reads = {}, {}, 0
+
+    def get_blob_client(self, name):
+        return FakeBlob(self, name)
+
+
+class AzureBlobTests(unittest.TestCase):
+    """F1 (deploy/azure): files of record in a private Azure Blob container, reached with the managed identity."""
+
+    def setUp(self):
+        self.root, self.blob = Path(tempfile.mkdtemp()), FakeContainer()
+        self.files = F.AzureBlobFiles(self.root, "az://stdclabx1/dclab-files/ws1", F.JsonRecords(self.root), client=self.blob)
+
+    def test_a_write_reaches_the_container_and_a_missing_local_copy_is_fetched_and_checked(self):
+        key = "projects/p1/data/t.csv"
+        rec = self.files.put(key, b"a\n1\n")
+        self.assertEqual(rec["backend"], "azure")
+        self.assertEqual(self.blob.meta["ws1/" + key], ("text/csv", {"sha256": rec["sha256"]}))
+        (self.root / key).unlink()  # the worker on another replica, or a lost local copy
+        self.assertEqual(self.files.path(key).read_bytes(), b"a\n1\n")
+        self.blob.blobs["ws1/" + key] = b"a\n9\n"  # the blob was changed outside DCLab
+        (self.root / key).unlink()
+        with self.assertRaises(F.FileError):
+            self.files.path(key)
+        self.blob.blobs["ws1/" + key] = b"a\n1\n"
+        reads = self.blob.reads
+        with mock.patch.object(F, "MAX_BYTES", 2):  # a blob over the limit is refused before its bytes are read
+            self.assertFalse(self.files._fetch(key, self.root / key))
+        self.assertEqual(self.blob.reads, reads)
+        self.assertTrue(self.files.exists(key))
+        self.files.delete(key)
+        self.assertNotIn("ws1/" + key, self.blob.blobs)
+        self.assertFalse(self.files.exists(key))
+        self.files.delete(key)  # a second delete of a gone blob is harmless
+        self.assertNotIn("stdclabx1", json.dumps(self.files.records.get(key)))  # no account or URL in a record
+
+    def test_a_forgotten_project_removes_its_blobs(self):
+        self.files.put("projects/p1/data/a.csv", b"a\n1\n")
+        self.files.put("projects/p1/data/b.csv", b"b\n2\n")
+        self.files.put("projects/p2/data/c.csv", b"c\n3\n")
+        self.assertEqual(sorted(self.files.forget("projects/p1")), ["projects/p1/data/a.csv", "projects/p1/data/b.csv"])
+        self.assertEqual(sorted(self.blob.blobs), ["ws1/projects/p2/data/c.csv"])
+
+    def test_no_prefix_keeps_the_key_as_the_blob_name(self):
+        files = F.AzureBlobFiles(self.root, "az://stdclabx1/dclab-files", F.JsonRecords(self.root), client=self.blob)
+        files.put("drafts/d1/data/t.csv", b"a\n1\n")
+        self.assertIn("drafts/d1/data/t.csv", self.blob.blobs)
+
+    def test_the_container_is_named_by_one_setting_and_a_wrong_address_is_refused(self):
+        with mock.patch.dict("os.environ", {"DCLAB_FILES_URL": "az://stdclabx1/dclab-files/prefix"}):
+            opened = F.open_files(self.root)
+            self.assertIsInstance(opened, F.AzureBlobFiles)
+            self.assertEqual((opened.account_url, opened.container, opened.prefix),
+                             ("https://stdclabx1.blob.core.windows.net", "dclab-files", "prefix"))
+        with mock.patch.dict("os.environ", {"DCLAB_FILES_URL": "az://stdclabx1/dclab-files", "DCLAB_FILES_ENDPOINT": "https://stdclabx1.privatelink.blob.core.windows.net/"}):
+            self.assertEqual(F.open_files(self.root).account_url, "https://stdclabx1.privatelink.blob.core.windows.net")
+        for bad in ("az://", "az://Bad_Account/c", "az://acct", "az://acct/C", "az://acct/a", "az://acct/x--y",
+                    "https://acct.blob.core.windows.net/c", "az://acct/c/../x", "az://acct:key@x/c"):
+            with self.assertRaises(F.FileError, msg=bad):
+                F.AzureBlobFiles(self.root, bad, F.JsonRecords(self.root))
+        with mock.patch.dict("os.environ", {"DCLAB_FILES_URL": "gs://bucket/x"}):  # an address no backend serves is an error, not the folder
+            with self.assertRaises(F.FileError):
+                F.open_files(self.root)
+
+    def test_without_the_azure_packages_the_error_says_what_to_install(self):
+        files = F.AzureBlobFiles(self.root, "az://stdclabx1/dclab-files", F.JsonRecords(self.root))
+        with mock.patch.dict(sys.modules, {"azure": None, "azure.identity": None, "azure.storage": None, "azure.storage.blob": None}):
+            with self.assertRaises(F.FileError) as caught:
+                files._blobs()
+        self.assertIn("azure-storage-blob", str(caught.exception))
+
+    def test_readiness_asks_the_container_and_still_writes_to_the_folder(self):
+        from types import SimpleNamespace
+
+        from dclab_rnd.agentic.routers import core
+
+        home = Path(tempfile.mkdtemp())
+        s = SimpleNamespace(settings=SimpleNamespace(database_url="", files_url="az://stdclabx1/dclab-files/ws1"),
+                            store=SimpleNamespace(home=home), projects=None)
+        with mock.patch("dclab_rnd.storage.files.files_for", return_value=self.files):
+            self.assertEqual(core.readiness(s), {"files": True})
+            with mock.patch.object(FakeBlob, "exists", side_effect=PermissionError("AuthorizationPermissionMismatch")):
+                self.assertEqual(core.readiness(s), {"files": False})  # no role: not ready
+            s.store.home = home / "gone"  # the share is not mounted: not ready, whatever the container says
+            self.assertEqual(core.readiness(s), {"files": False})
+        self.assertEqual(self.blob.blobs, {})  # the probe writes nothing to the container
+
+    def test_one_client_per_container_and_process(self):
+        made = []
+
+        class Service:
+            def __init__(self, account_url, credential):
+                made.append(account_url)
+
+            def get_container_client(self, name):
+                return FakeContainer()
+
+        fake = mock.MagicMock(BlobServiceClient=Service)
+        identity = mock.MagicMock()
+        with mock.patch.dict(sys.modules, {"azure.storage.blob": fake, "azure.identity": identity}), \
+                mock.patch.dict(F._AZURE_CLIENTS, clear=True):
+            first = F.AzureBlobFiles(self.root, "az://stdclabx1/dclab-files/ws1", F.JsonRecords(self.root))._blobs()
+            second = F.AzureBlobFiles(self.root, "az://stdclabx1/dclab-files/ws2", F.JsonRecords(self.root))._blobs()
+            F.AzureBlobFiles(self.root, "az://stdclabx1/other-files", F.JsonRecords(self.root))._blobs()
+        self.assertIs(first, second)
+        self.assertEqual(len(made), 2)  # dclab-files once, other-files once
+        self.assertEqual(identity.DefaultAzureCredential.call_count, 2)
+
+    def test_the_migration_writes_where_the_server_would(self):
+        from dclab_rnd.storage import migrate
+
+        with mock.patch.dict("os.environ", {"DCLAB_FILES_URL": "az://stdclabx1/dclab-files/ws"}), \
+                mock.patch.object(F, "PgRecords", lambda wid, url: F.JsonRecords(self.root)):
+            self.assertIsInstance(migrate._storage(self.root, "w1", None), F.AzureBlobFiles)
+
+
 class ExportTests(unittest.TestCase):
     def test_an_exported_notebook_is_recorded_by_key_not_by_absolute_path(self):
         from dclab_rnd.expansion.runner import fast_profile

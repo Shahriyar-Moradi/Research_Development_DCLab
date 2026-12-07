@@ -75,14 +75,12 @@ def readiness(s: Services) -> dict[str, bool]:
     if s.settings.database_url:
         checks["database"] = db.reachable(s.settings.database_url) is None
     try:
-        if s.settings.files_url:
+        with tempfile.NamedTemporaryFile(dir=s.store.home, prefix=".ready-"):  # the workspace folder (a share in the cloud)
+            pass
+        if s.settings.files_url:  # and the bucket or container the files of record go to
             from ...storage.files import files_for
 
-            store = files_for(s.projects)
-            store._s3().head_bucket(Bucket=store.bucket)
-        else:
-            with tempfile.NamedTemporaryFile(dir=s.store.home, prefix=".ready-"):
-                pass
+            files_for(s.projects).ping()
         checks["files"] = True
     except Exception:  # noqa: BLE001 — not writable, not reachable, no credentials: not ready
         checks["files"] = False

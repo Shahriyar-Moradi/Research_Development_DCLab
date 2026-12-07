@@ -117,12 +117,10 @@ def _contains(a: Path, b: Path) -> bool:
 
 
 def _storage(target: Path, wid: str, url: str | None):
-    """The target's file storage, chosen as the server chooses it: the bucket DCLAB_FILES_URL names, or the folder."""
-    from .files import LocalFiles, PgRecords, S3Files
+    """The target's file storage, chosen as the server chooses it: the bucket or container DCLAB_FILES_URL names, or the folder."""
+    from . import files
 
-    records = PgRecords(wid, url)
-    bucket = os.environ.get("DCLAB_FILES_URL", "").strip()
-    return S3Files(target, bucket, records) if bucket.startswith("s3://") else LocalFiles(target, records)
+    return files.bucket_files(target, os.environ.get("DCLAB_FILES_URL", ""), files.PgRecords(wid, url))
 
 
 AUDIT_FIELDS = ("at", "kind", "actor", "who", "user_id", "project_id", "project_name", "draft_id", "move", "status", "detail")

@@ -6,13 +6,17 @@ or copied to another machine, still finds its files. The database (or ``.dclab_f
 one) records each file's key, size, SHA-256 and content type, and every read checks the hash: a table that changed
 on disk since it was recorded is refused, not modelled.
 
-Two implementations:
+Three implementations:
 
 - ``LocalFiles``: the workspace folder itself.
 - ``S3Files``: an S3-compatible bucket (``DCLAB_FILES_URL=s3://bucket/prefix``; ``DCLAB_FILES_ENDPOINT`` for MinIO and
   the like). The workspace folder is its local copy: a write goes to both, a read that finds no local copy, or one
   whose hash differs, fetches the object and checks it. boto3 is imported only here, and credentials come from its
   default chain (environment, profile, instance role): they are never passed in, logged or recorded.
+- ``AzureBlobFiles``: a private Azure Blob container (``DCLAB_FILES_URL=az://account/container/prefix``;
+  ``DCLAB_FILES_ENDPOINT`` for a private endpoint or another Azure cloud), the same local-copy rule as S3. The Azure
+  packages are imported only here, and the credential is ``DefaultAzureCredential``: the managed identity in Azure
+  Container Apps, ``az login`` on a laptop. No account key or connection string is ever read (deploy/azure, F1).
 
 A key is made of the same safe names as an upload (letters, digits, dot, dash, underscore; no ``..``), and a file is at
 most ``MAX_BYTES``, as every upload route already enforces.
@@ -263,6 +267,12 @@ class LocalFiles:
         self.records.put(record)
         return record
 
+    def ping(self) -> None:
+        """Raise unless the storage can be used: for the folder, nothing beyond it existing (the readiness probe
+        writes to the folder itself)."""
+        if not self.root.is_dir():
+            raise FileError("the workspace folder is missing")
+
     def _upload(self, key: str, path: Path, record: dict[str, Any]) -> None:
         """A local workspace is its own storage."""
 
@@ -336,6 +346,10 @@ class S3Files(LocalFiles):
     def _object(self, key: str) -> str:
         return f"{self.prefix}/{key}" if self.prefix else key
 
+    def ping(self) -> None:
+        """Raise unless the bucket answers with these credentials (the readiness probe)."""
+        self._s3().head_bucket(Bucket=self.bucket)
+
     def _upload(self, key: str, path: Path, record: dict[str, Any]) -> None:
         with path.open("rb") as body:
             self._s3().put_object(Bucket=self.bucket, Key=self._object(key), Body=body, ContentType=record["content_type"],
@@ -374,12 +388,128 @@ class S3Files(LocalFiles):
             pass
 
 
-def open_files(root: Path) -> LocalFiles:
-    """The file storage of the workspace in ``root``: S3 when DCLAB_FILES_URL names a bucket, the folder otherwise."""
-    url = os.environ.get("DCLAB_FILES_URL", "").strip()
+AZ_ACCOUNT = re.compile(r"[a-z0-9]{3,24}")  # Azure's own rules for a storage account's name
+AZ_CONTAINER = re.compile(r"[a-z0-9](?!.*--)[a-z0-9-]{1,61}[a-z0-9]")  # and a container's: no double dash, no dash at an end
+
+
+def check_url(url: str) -> tuple[str, str, str]:
+    """``az://account/container/prefix`` → (account, container, prefix), or a FileError that never repeats the address.
+    The server's start checks it (``Settings.problems``), so a wrong address stops it before any request."""
+    match = re.fullmatch(r"az://([^/]*)/([^/]*)/?(.*)", (url or "").strip())
+    if not match or not AZ_ACCOUNT.fullmatch(match.group(1)) or not AZ_CONTAINER.fullmatch(match.group(2)):
+        raise FileError("DCLAB_FILES_URL must look like az://account/container/prefix (lower-case account and container names)")
+    prefix = match.group(3).strip("/")
+    if prefix and any(p in ("", ".", "..") for p in prefix.split("/")):
+        raise FileError("the prefix in DCLAB_FILES_URL must be plain names separated by /")
+    return match.group(1), match.group(2), prefix
+
+
+_AZURE_CLIENTS: dict[tuple[str, str], Any] = {}  # one credential and connection pool per container and process
+_AZURE_LOCK = threading.Lock()
+READY_KEY = ".dclab-ready"  # never written: the probe asks whether it exists, which needs the same role as a read
+
+
+class AzureBlobFiles(S3Files):
+    """A private Azure Blob container, with the workspace folder as its local copy (F1 of deploy/azure/README.md).
+    The Azure packages are imported here only; the credential is DefaultAzureCredential, never a key."""
+
+    backend = "azure"
+
+    def __init__(self, root: Path, url: str, records: Records | None = None, client: Any = None):
+        LocalFiles.__init__(self, root, records)
+        self.account, self.container, self.prefix = check_url(url)
+        endpoint = (os.environ.get("DCLAB_FILES_ENDPOINT") or "").strip().rstrip("/")
+        self.account_url = endpoint or f"https://{self.account}.blob.core.windows.net"
+        self._client = client  # a ContainerClient (or a test's stand-in)
+
+    def _blobs(self) -> Any:
+        """The container's client, made once per process: a store is made per request (``files_for``), and a new
+        credential each time would ask the identity endpoint for a token per file."""
+        if self._client is None:
+            with _AZURE_LOCK:
+                client = _AZURE_CLIENTS.get((self.account_url, self.container))
+                if client is None:
+                    try:
+                        from azure.identity import DefaultAzureCredential
+                        from azure.storage.blob import BlobServiceClient
+                    except ImportError:
+                        raise FileError("Azure Blob file storage needs azure-identity and azure-storage-blob installed "
+                                        "(pip install azure-identity azure-storage-blob)") from None
+                    service = BlobServiceClient(account_url=self.account_url,
+                                                credential=DefaultAzureCredential(exclude_interactive_browser_credential=True))
+                    client = _AZURE_CLIENTS[(self.account_url, self.container)] = service.get_container_client(self.container)
+            self._client = client
+        return self._client
+
+    def ping(self) -> None:
+        """Raise unless the container answers with this identity (a missing role raises; a missing blob is fine)."""
+        self._blob(READY_KEY).exists()
+
+    def _blob(self, key: str) -> Any:
+        return self._blobs().get_blob_client(self._object(key))
+
+    @staticmethod
+    def _content(kind: str) -> Any:
+        try:
+            from azure.storage.blob import ContentSettings
+        except ImportError:  # only a test's stand-in client gets here: a real client needs the package
+            from types import SimpleNamespace
+
+            return SimpleNamespace(content_type=kind)
+        return ContentSettings(content_type=kind)
+
+    def _upload(self, key: str, path: Path, record: dict[str, Any]) -> None:
+        with path.open("rb") as body:
+            self._blob(key).upload_blob(body, overwrite=True, content_settings=self._content(record["content_type"]),
+                                        metadata={"sha256": record["sha256"]})
+
+    def _fetch(self, key: str, path: Path) -> bool:
+        try:
+            download = self._blob(key).download_blob()
+        except Exception:  # noqa: BLE001 — no blob, no access: the caller says the file is missing
+            return False
+        if int(getattr(download, "size", 0) or 0) > MAX_BYTES:
+            return False  # refused before the rest is read (the SDK's first request reads at most its first range, 32 MB)
+        body = download.readall()
+        if len(body) > MAX_BYTES:
+            return False
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_name(path.name + ".part")
+        temporary.write_bytes(body)
+        os.replace(temporary, path)
+        return True
+
+    def exists(self, key: str) -> bool:
+        if LocalFiles.exists(self, key):
+            return True
+        try:
+            return bool(self._blob(key).exists())
+        except Exception:  # noqa: BLE001
+            return False
+
+    def _remove(self, key: str) -> None:
+        try:
+            self._blob(key).delete_blob(delete_snapshots="include")
+        except Exception:  # noqa: BLE001 — a record without a blob is harmless; a blob without a record is never read
+            pass
+
+
+def bucket_files(root: Path, url: str, records: Records | None = None) -> LocalFiles:
+    """The storage an address names: s3:// or az://, the folder when it is empty. Any other address is an error, so a
+    typing mistake never quietly keeps the files of record in the folder."""
+    url = (url or "").strip()
+    if not url:
+        return LocalFiles(Path(root), records)
     if url.startswith("s3://"):
-        return S3Files(Path(root), url)
-    return LocalFiles(Path(root))
+        return S3Files(Path(root), url, records)
+    if url.startswith("az://"):
+        return AzureBlobFiles(Path(root), url, records)
+    raise FileError("DCLAB_FILES_URL must start with s3:// or az:// (or be empty for the workspace folder)")
+
+
+def open_files(root: Path) -> LocalFiles:
+    """The file storage of the workspace in ``root``: the bucket or container DCLAB_FILES_URL names, the folder otherwise."""
+    return bucket_files(Path(root), os.environ.get("DCLAB_FILES_URL", ""))
 
 
 def files_for(store: Any) -> LocalFiles:
@@ -392,4 +522,4 @@ def files_for(store: Any) -> LocalFiles:
     return open_files(Path(root))
 
 
-__all__ = ["FileError", "LocalFiles", "S3Files", "open_files", "files_for", "MAX_BYTES", "check_key", "sha256"]
+__all__ = ["FileError", "LocalFiles", "S3Files", "AzureBlobFiles", "bucket_files", "check_url", "open_files", "files_for", "MAX_BYTES", "check_key", "sha256"]

@@ -45,8 +45,10 @@ Files in this folder:
               ca-dclab-app   (uvicorn on 8765, 0–2 replicas)          ca-dclab-worker (no ingress, 1 replica)
               python -m dclab_rnd.agentic.server                       python -m dclab_rnd.worker
                  │      │        │                                        │      │
-                 │      │        └──── /workspace: Azure Files share ─────┘      │
-                 │      │              (stdclab<suffix>/dclab-workspace)         │
+                 │      │        ├──── /workspace: Azure Files share ─────┤      │
+                 │      │        │     (stdclab<suffix>/dclab-workspace)  │      │
+                 │      │        └──── files of record: Blob container ───┘      │
+                 │      │              (az://stdclab<suffix>/dclab-files, managed identity)
                  │      └── PostgreSQL 16 (Flexible Server B1ms, or Neon) ───────┘
                  │
                  ├── Anthropic API (the product's model; key in the secret store)
@@ -63,15 +65,17 @@ Files in this folder:
 | Image | Azure Container Registry, Basic | pulled with the identity's `AcrPull` role; no registry password |
 | Database | PostgreSQL Flexible Server 16, Burstable B1ms (paid), or Neon (free trial) | projects, drafts, sessions, accounts, jobs |
 | Shared folder | Azure Files share, mounted at `/workspace` in the app and the worker | DCLab's workspace folder (`DCLAB_AGENT_HOME`): uploads, tables, artifacts, logs |
-| Object storage | Blob container `dclab-files`, private | made now, used after follow-up F1 (DCLab cannot write to Azure Blob yet) |
+| Object storage | Blob container `dclab-files`, private, versioned | the files of record (tables, exports, artifacts): `DCLAB_FILES_URL=az://…`, reached with the managed identity |
 | Sign-in | Entra ID app registration, OpenID Connect | `DCLAB_AUTH=oidc`; groups decide roles |
 | Model | Anthropic API, called directly | `ANTHROPIC_API_KEY` in the secret store; no Azure AI service |
 | Logs | Log Analytics workspace | made by the Container Apps environment |
 
 **Why there is a file share and not only Blob.** DCLab keeps its working files in a folder. The app writes an upload
 there, and the worker reads it from there. Two containers can only share a folder through a mounted share. AWS uses
-EFS and Google Cloud a mounted bucket for the same reason (`deploy/README.md`). DCLab can also keep its files of
-record in a bucket (`DCLAB_FILES_URL`), but only in S3 today. So on Azure the share holds everything until F1 is built.
+EFS and Google Cloud a mounted bucket for the same reason (`deploy/README.md`). The files of record (every table,
+export and artifact recorded with its SHA-256) also go to the Blob container (`DCLAB_FILES_URL=az://…`, F1): it is
+versioned, reached with the managed identity, and a replica that lacks a local copy fetches it from there and checks
+its hash. The share is the working folder; the container is the durable copy.
 
 **The one key that is not a managed identity.** Container Apps mounts an Azure Files share with the storage
 account's key. The key is given once to the Container Apps environment (step 9.2), piped from Azure to Azure, never
@@ -90,7 +94,7 @@ is. **Partly** means it works with a setting or a workaround in this guide. **No
 | 3 | Settings by environment variables | **Met.** One typed settings object; secrets can also come from `NAME_FILE` files. | `dclab_rnd/settings.py`, `dclab_rnd/secret_files.py`, `.env.example` |
 | 4 | Health endpoint that checks the database | **Met.** `/healthz` = process up (liveness); `/readyz` = database answers and the workspace folder can be written (readiness), answers in 5 s, never shows data. Both pass the host check. | `dclab_rnd/agentic/routers/core.py`, `dclab_rnd/agentic/server.py` (`HostCheck`) |
 | 5 | Migrations safe when several copies start at once | **Met.** `python -m dclab_rnd.storage upgrade` takes a PostgreSQL advisory lock; the app and the worker both run it at start. | `dclab_rnd/storage/db.py` (`MIGRATION_LOCK`) |
-| 6 | Uploaded files in object storage (Azure Blob, `DefaultAzureCredential`) | **Not met.** File storage is a folder or S3 (`s3://`, boto3) only. No Azure Blob backend, no `azure-identity`. Workaround here: the Azure Files share at `/workspace`. | `dclab_rnd/storage/files.py` (`open_files`), `requirements/product.txt` |
+| 6 | Uploaded files in object storage (Azure Blob, `DefaultAzureCredential`) | **Met (F1, built 2026-12-07).** `DCLAB_FILES_URL=az://account/container/prefix` keeps every recorded file in a private Blob container, signed in with `DefaultAzureCredential` (the managed identity; never a key; one client per process). The workspace folder (the share) stays as the working copy, as on AWS. A wrong address stops the server at start; `/readyz` asks the container and writes to the folder. | `dclab_rnd/storage/files.py` (`AzureBlobFiles`, `bucket_files`), `dclab_rnd/settings.py` (`problems`), `requirements/product.txt`, `tests/test_file_storage.py` (`AzureBlobTests`) |
 | 7 | Logs to stdout/stderr | **Met.** `DCLAB_LOG_FORMAT=json` writes one JSON line per event to stderr with a request id; Container Apps sends both streams to Log Analytics. | `dclab_rnd/observe.py` |
 | 8 | Image runs as a non-root user | **Met.** User `dclab`, uid 10001; `.env` files never enter the image. | `Dockerfile`, `.dockerignore` |
 | 9 | Production refuses unsafe settings | **Partly.** The server refuses to start with: other host names but no sign-in; sign-in without PostgreSQL; an unknown `DCLAB_AUTH`; incomplete OIDC settings; a database schema behind the code; malformed numbers. It does **not** refuse a public host with `DCLAB_COOKIE_SECURE` off: this guide sets it to `1`. | `dclab_rnd/settings.py` (`problems`) |
@@ -104,7 +108,7 @@ is. **Partly** means it works with a setting or a workaround in this guide. **No
 
 | Id | What is missing | What it needs | Until then |
 |---|---|---|---|
-| **F1** | Azure Blob file storage | An `AzureBlobFiles` class beside `S3Files` in `dclab_rnd/storage/files.py` for `DCLAB_FILES_URL=az://<account>/<container>/<prefix>`, using `DefaultAzureCredential` (the managed identity in Azure, `az login` on a laptop); `azure-identity` and `azure-storage-blob` in `requirements/product.txt`; the same in `storage/migrate.py` and `storage/backup.py`; tests with a stand-in client. The share is still needed for the workspace folder, as on AWS. | Everything is on the Azure Files share. The share has no versioning: turn on share snapshots (section 16). |
+| ~~F1~~ | Azure Blob file storage | **Done 2026-12-07**: `AzureBlobFiles` in `dclab_rnd/storage/files.py`, used by the server, the worker and `storage migrate`. Tested with a stand-in client; the real SDK's client was built and its call signatures read offline, but no request has reached a real account yet: the first deployment is its first real test. | — |
 | **F2** | `$PORT` | `CMD` uses `--port ${PORT:-8765}`. Small, but `docker-compose.yml`, the AWS and GCP code and the health checks must agree. | `--target-port 8765`. |
 | **F3** | Proxy headers | Start uvicorn with `--proxy-headers --forwarded-allow-ips` set from a new setting (for example `DCLAB_TRUSTED_PROXIES`), off by default; only safe where the proxy is the only way in, as on Container Apps. | `DCLAB_OIDC_REDIRECT` set by hand. |
 | **F4** | Public base URL | One setting (for example `DCLAB_PUBLIC_URL`) used for the OIDC callback default, the MCP address and any link the server writes. | `DCLAB_OIDC_REDIRECT`; the MCP address on the intern page is wrong (`http://`). |
@@ -271,11 +275,13 @@ az storage account create --name "$ST" --resource-group "$RG" --location "$LOCAT
 az storage share-rm create --storage-account "$ST" --resource-group "$RG" \
   --name "$SHARE" --quota 100 --enabled-protocols SMB                    # [asks] the workspace folder
 az storage container-rm create --storage-account "$ST" --resource-group "$RG" \
-  --name "$BLOB_CONTAINER" --public-access off                           # [asks] for F1; private
+  --name "$BLOB_CONTAINER" --public-access off                           # [asks] the files of record; private
+az storage account blob-service-properties update --account-name "$ST" --resource-group "$RG" \
+  --enable-versioning true --enable-delete-retention true --delete-retention-days 14   # [asks] a changed or deleted blob can be recovered
 ```
 
-- `--allow-shared-key-access true` is needed because Container Apps mounts Azure Files with the account key. When F1
-  lands and the share is still needed, this stays on.
+- `--allow-shared-key-access true` is needed because Container Apps mounts Azure Files with the account key. DCLab
+  itself never uses a key: it reaches the Blob container with its managed identity.
 - `container-rm` and `share-rm` use the management plane (your Azure sign-in), so no key is ever handled here.
 - Turn on soft delete for shares (a deleted share can be recovered for 14 days) **[asks]**:
   `az storage account file-service-properties update --account-name "$ST" --resource-group "$RG" --enable-delete-retention true --delete-retention-days 14`
@@ -353,6 +359,7 @@ az containerapp create --name "$APP" --resource-group "$RG" --environment "$CAE"
     DCLAB_WORKER=external \
     DCLAB_LOG_FORMAT=json \
     DCLAB_AGENT_HOME=/workspace \
+    DCLAB_FILES_URL="az://$ST/$BLOB_CONTAINER/$ENV_NAME" \
     DCLAB_RESEARCH_DB=/tmp/research.sqlite3 \
   --output none                                                           # [asks; billed only while a replica runs]
 
@@ -371,6 +378,7 @@ az containerapp create --name "$WORKER" --resource-group "$RG" --environment "$C
     DCLAB_WORKER=external \
     DCLAB_LOG_FORMAT=json \
     DCLAB_AGENT_HOME=/workspace \
+    DCLAB_FILES_URL="az://$ST/$BLOB_CONTAINER/$ENV_NAME" \
     DCLAB_RESEARCH_DB=/tmp/research.sqlite3 \
   --output none                                                           # [asks; always on: about 60–90 USD a month at 2 vCPU]
 ```
@@ -384,6 +392,8 @@ Why these values:
   runs `DCLAB_WORKER_THREADS` (default 4) jobs at once. 2 vCPU / 4 GiB because it trains models; the consumption
   plan allows up to 4 vCPU / 8 GiB.
 - `DCLAB_WORKER=external` on both: the app only queues jobs, so a scaled-down app never kills a running job.
+- `DCLAB_FILES_URL=az://…`: the files of record go to the Blob container with the managed identity (F1). The
+  identity needs its role first (section 10): until it arrives, saving a table fails with a permission error.
 - `DCLAB_RESEARCH_DB` on the container's own disk: the research campaign's SQLite file must not live on a network
   share (the same rule as on Google Cloud).
 - `DCLAB_BLOCK_PROVIDERS=openai`: the owner's rule; Anthropic is the product's model.
@@ -440,8 +450,8 @@ for principal in "$APP_PRINCIPAL_ID" "$WORKER_PRINCIPAL_ID"; do
 done
 ```
 
-- `Storage Blob Data Contributor` is scoped to the one container, not the account. DCLab does not use it until F1;
-  assigning it now means F1 needs no new role. Skip it if you prefer to add it with F1.
+- `Storage Blob Data Contributor` is scoped to the one container, not the account. Both the app and the worker need
+  it: either may save or fetch a file of record.
 - No `Cognitive Services User`: there is no Azure AI service (section 8).
 
 Role assignments take **2 to 10 minutes** to reach the registry. Wait, then:
@@ -578,8 +588,22 @@ owner's own computer against the cloud database:
    az postgres flexible-server firewall-rule delete -g "$RG" --name "$PG" --rule-name "$SEED_FIREWALL_RULE" --yes
    ```
 
+**Your own user and the Blob container.** The apps reach the container with their identities. Your own `az login`
+user has no data role on it, so `az storage blob list --auth-mode login` and a `storage migrate` from your computer
+answer 403. Give yourself a role only while you need it, then take it away **[asks, both]**:
+
+```bash
+ME=$(az ad signed-in-user show --query id -o tsv)
+SCOPE="$(az storage account show -n "$ST" -g "$RG" --query id -o tsv)/blobServices/default/containers/$BLOB_CONTAINER"
+az role assignment create --assignee-object-id "$ME" --assignee-principal-type User \
+  --role "Storage Blob Data Contributor" --scope "$SCOPE"          # wait 2–10 minutes before using it
+# … the check or the migration …
+az role assignment delete --assignee "$ME" --role "Storage Blob Data Contributor" --scope "$SCOPE"
+```
+
 **Moving an existing workspace** (projects made on the Mac) is not part of a first deployment. It needs
-`python -m dclab_rnd.storage migrate SOURCE --to TARGET` with the share mounted on this computer, or F1. Plan it as
+`python -m dclab_rnd.storage migrate SOURCE --to TARGET` with `DCLAB_FILES_URL=az://…` set (the files of record reach
+the container) and the share mounted on this computer as TARGET (for the logs and the rest). Plan it as
 its own step with the owner.
 
 ## 14. Scheduled jobs and the worker
@@ -613,6 +637,7 @@ Tick every line before calling a deployment done:
 - [ ] Sign-in through Entra works for a member of the owners group; someone in no mapped group is refused.
 - [ ] A small upload on Home becomes a draft, and a stage run finishes (it is the worker that runs it: check its log).
 - [ ] After `az containerapp revision restart`, the uploaded file is still there (it is on the share, not the container).
+- [ ] The Blob container holds the project's table: `az storage blob list --account-name "$ST" -c "$BLOB_CONTAINER" --prefix "$ENV_NAME/" --auth-mode login -o table` **[read; needs the temporary data role for your own user, section 13]**.
 - [ ] The registry has no admin user: `az acr show -n "$ACR" --query adminUserEnabled` is `false`.
 - [ ] The storage account has no public blob access: `az storage account show -n "$ST" --query allowBlobPublicAccess` is `false`.
 - [ ] `git status` shows no `deploy-state.env`, no secrets file, no YAML from section 9.4.
@@ -641,7 +666,7 @@ default) keeps one active revision; older ones stay listed and inactive.
 **Change a secret** **[asks]**: `az containerapp secret set …` (as in 12.5), then restart the revision: a running
 replica keeps the old value until it restarts.
 
-**Share snapshots** (the workspace folder's backup until F1) **[asks]**:
+**Share snapshots** (the working folder; the files of record are versioned in Blob already) **[asks]**:
 `az storage share-rm snapshot --storage-account "$ST" -g "$RG" --name "$SHARE"`. Azure Backup can take them on a
 schedule (it costs a little).
 
@@ -662,6 +687,8 @@ for 14 days, not the database). Write it in the inventory's history.
 | App log: "DCLab cannot start: DCLAB_ALLOWED_HOSTS serves this server under other names, but without sign-in…" | `DCLAB_AUTH=none` with a host name | Set `DCLAB_AUTH=password` or `oidc` |
 | App log: "the database … does not answer" | Wrong URL, no `+psycopg`, missing `sslmode=require`, firewall without Azure services, Neon pooler address | Rewrite `$SECRETS_DIR/database-url`, `az containerapp secret set`, restart |
 | App log: "the database's schema is at …, this code needs …" | An older image against a newer schema (after a rollback) | Roll forward, or restore the database with the owner |
+| `/readyz` 503 with the files check failed, the share mounted fine; saving a table fails with `AuthorizationPermissionMismatch` (403); a file with no local copy is "missing" | The identity's `Storage Blob Data Contributor` has not arrived, or was given on another scope (the readiness probe asks the container too) | Section 10; wait 2–10 min; restart |
+| The server refuses to start: "DCLAB_FILES_URL must start with s3:// or az://" or "must look like az://account/container/prefix" | A typing mistake, or `$ST` was empty when the command ran | `az://<account>/<container>/<prefix>`, lower case |
 | `/readyz` 503 with the files check failed | The share is not mounted, or mounted as root | Section 9.4; check the `uid=10001` mount options |
 | Every request gets 400 "Invalid host header" | `DCLAB_ALLOWED_HOSTS` is still the placeholder, or a custom domain is not in it | Section 9.5; add every host name, comma separated |
 | Sign-in: 503 "Set DCLAB_OIDC_REDIRECT…" | The proxy makes the app see `http://` (F3) | Set `DCLAB_OIDC_REDIRECT` to the `https://` callback |
@@ -681,7 +708,7 @@ When a deployment is done, the person who ran it gives the owner:
 3. Where the secrets are: `$SECRETS_DIR` on which computer, which files; the Entra client secret's expiry date.
 4. The image tag running on each app, and the previous one for a rollback.
 5. What was made, with the cost of each part (section 16), and what is billed always (the worker, the database).
-6. What was **not** done, and why: for example F1 (files in Blob), MFA policy, custom domain, budget alert, a
+6. What was **not** done, and why: for example the MFA policy, custom domain, budget alert, a
    moved workspace.
 7. Anything temporary still open (a seed firewall rule, a second client secret) — there should be none.
 8. Every command marked [asks] that was run, with the owner's OK for it.

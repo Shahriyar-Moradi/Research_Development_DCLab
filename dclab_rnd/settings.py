@@ -35,12 +35,28 @@ def load_secret_files() -> list[str]:
     return secret_files.load(strict=True)
 
 
+class _NoRecords:
+    """Records for a storage built only to check its address: never read or written."""
+
+    def get(self, key):
+        return None
+
+    def put(self, record):
+        raise RuntimeError("not for use")
+
+    def delete(self, key):
+        raise RuntimeError("not for use")
+
+    def forget(self, prefix):
+        return []
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=None, extra="ignore", populate_by_name=True)
 
     agent_home: Path = Field(default_factory=lambda: default_home(), alias="DCLAB_AGENT_HOME", description="the workspace folder")
     database_url: str = Field("", alias="DCLAB_DATABASE_URL", description="PostgreSQL for projects, drafts and sessions; files when empty")
-    files_url: str = Field("", alias="DCLAB_FILES_URL", description="s3://bucket/prefix for tables and artifacts; the workspace folder when empty")
+    files_url: str = Field("", alias="DCLAB_FILES_URL", description="s3://bucket/prefix or az://account/container/prefix for tables and artifacts; the workspace folder when empty")
     ml_python: Path = Field(ROOT / ".venv/bin/python", alias="DCLAB_ML_PYTHON", description="the interpreter the research campaign runs experiments with")
     openai_model: str = Field("gpt-5.6-terra", alias="OPENAI_MODEL", description="the research campaign's default model")
     openai_key_set: bool = Field(False, description="whether OPENAI_API_KEY is set (the key itself is never kept here)")
@@ -136,6 +152,13 @@ class Settings(BaseSettings):
         for host in (h.strip() for h in self.allowed_hosts.split(",") if h.strip()):
             if "*" in host and not (host.startswith("*.") and "*" not in host[2:]):
                 out.append(f"DCLAB_ALLOWED_HOSTS: {host[:40]!r} — a wildcard is only allowed as *.domain")
+        if self.files_url.strip():  # never the folder by a typing mistake, never a broken address found at the first upload
+            from .storage import files as file_storage
+
+            try:
+                file_storage.bucket_files(self.agent_home, self.files_url, records=_NoRecords())
+            except file_storage.FileError as exc:
+                out.append(str(exc))
         if self.auth != "none" and not self.database_url:
             out.append("DCLAB_AUTH needs PostgreSQL: accounts and sessions live in the database (set DCLAB_DATABASE_URL)")
         if self.database_url:
