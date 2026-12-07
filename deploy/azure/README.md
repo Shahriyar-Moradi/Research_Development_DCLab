@@ -565,33 +565,37 @@ Check: open `$APP_URL`, choose "Sign in", sign in with a member of the owners gr
 **With Entra (section 12), nothing to seed:** the first person from the owners group becomes an owner at their first
 sign-in.
 
-**With password sign-in** (the first check in section 9, or if Entra is not used), the first owner is made from the
-owner's own computer against the cloud database:
+**With password sign-in** (the first check in section 9, or if Entra is not used), accounts are made **inside the
+worker**. The worker already has the database URL and the workspace folder, so nothing is opened to the internet, no
+firewall rule is needed, and the account lands in the server's own workspace by itself. This is how DCLab's first
+deployment made its accounts (2026-12-07).
 
-1. Flexible Server only: open the firewall for your address, temporarily **[asks]**:
+1. Make the first owner **[asks]**. The command connects to the running worker and asks for the password twice. It
+   is typed by the person who will use the account, never an argument; nothing shows while it is typed:
    ```bash
-   MYIP=$(curl -s https://api.ipify.org)
-   az postgres flexible-server firewall-rule create -g "$RG" --name "$PG" \
-     --rule-name seed-$(date +%Y%m%d) --start-ip-address "$MYIP" --end-ip-address "$MYIP"
+   az containerapp exec -n "$WORKER" -g "$RG" \
+     --command "python -m dclab_rnd.accounts add --username <you> --role owner"
    ```
-   Write the rule name into `SEED_FIREWALL_RULE`. (Neon accepts any address with the password.)
-2. Find the server's workspace id. The server records its workspace in the database at its first start (section
-   11 must have passed). The database URL is read from the file, never typed:
+   Success ends with `<you> is owner of workspace w…`. A password shorter than 10 characters is refused with "a
+   password has at least 10 characters", and no account is made: run the command again.
+2. More people the same way, with the role they need: `viewer` (looks only), `reviewer` (looks and approves),
+   `data_scientist` (builds and runs; spends model money), `owner` (everything, including accounts). Once an owner can
+   sign in, **Admin → Members** in the app does the same.
+3. Check who exists **[read]**:
    ```bash
-   export DCLAB_DATABASE_URL="$(cat "$SECRETS_DIR/database-url")"
-   DCLAB_AGENT_HOME="$(mktemp -d)" .venv/bin/python -m dclab_rnd.accounts workspaces          # [read]
+   az containerapp exec -n "$WORKER" -g "$RG" --command "python -m dclab_rnd.accounts list"
    ```
-3. Make the owner in that workspace. The password is asked for twice, never an argument:
-   ```bash
-   DCLAB_AGENT_HOME="$(mktemp -d)" .venv/bin/python -m dclab_rnd.accounts add \
-     --username <you> --email <you@company> --role owner --workspace <the id from step 2>     # [asks]
-   unset DCLAB_DATABASE_URL
-   ```
-   `--workspace` is required here: without it the command would make a new workspace for the empty temporary folder.
-4. Remove the firewall rule **[asks]** and empty `SEED_FIREWALL_RULE`:
-   ```bash
-   az postgres flexible-server firewall-rule delete -g "$RG" --name "$PG" --rule-name "$SEED_FIREWALL_RULE" --yes
-   ```
+
+Notes:
+- `az containerapp exec` needs a running replica. The worker always runs (min 1); the app may be scaled to zero, so
+  use the worker.
+- A demo account on a public address: give it `viewer`, and a password that is not easy to guess. Anyone on the
+  internet can reach the sign-in page.
+- **Without exec** (for example a worker that will not start): open the database firewall for your own address for a
+  few minutes, run `python -m dclab_rnd.accounts add … --workspace <id>` on your computer with
+  `DCLAB_DATABASE_URL` read from `$SECRETS_DIR/database-url` (`accounts workspaces` gives the id; `--workspace` is
+  required, or the command makes a new workspace), then delete the firewall rule **[asks, both]**:
+  `az postgres flexible-server firewall-rule create|delete -g "$RG" --name "$PG" --rule-name seed-$(date +%Y%m%d) …`.
 
 **Your own user and the Blob container.** The apps reach the container with their identities. Your own `az login`
 user has no data role on it, so `az storage blob list --auth-mode login` and a `storage migrate` from your computer
@@ -717,5 +721,5 @@ When a deployment is done, the person who ran it gives the owner:
 5. What was made, with the cost of each part (section 16), and what is billed always (the worker, the database).
 6. What was **not** done, and why: for example the MFA policy, custom domain, budget alert, a
    moved workspace.
-7. Anything temporary still open (a seed firewall rule, a second client secret) — there should be none.
+7. Anything temporary still open (a seed firewall rule, a temporary data role, a second client secret) — there should be none.
 8. Every command marked [asks] that was run, with the owner's OK for it.
