@@ -63,6 +63,11 @@ WRITE_ROUTES = {
     "POST /api/projects/{project_id}/twin": (EVENTS, ["job.started", "run.recorded"]),  # 25.6: a twin run of the project as a job
     "PATCH /api/drafts/{draft_id}": (EVENTS, ["draft.edited"]),
     "DELETE /api/drafts/{draft_id}": (NONE, "the deletion is audited (its tombstone) and what the draft left is removed from the record (19.10)"),
+    # the few-shot page (2026-12-07): the upload is an audited data import (data.uploaded, source "fewshot"); the start
+    # queues a job (job.started when the worker takes it); a deletion is audited (its tombstone) and removes the run's folder
+    "PUT /api/fewshot/runs": (EVENTS, ["data.uploaded"]),
+    "POST /api/fewshot/runs/{run_id}/start": (EVENTS, ["job.started"]),
+    "DELETE /api/fewshot/runs/{run_id}": (NONE, "the deletion is audited (its tombstone, move delete_fewshot_run) and the run's folder is removed"),
     "PUT /api/drafts/{draft_id}/data": (EVENTS, ["data.uploaded", "data.cleaned", "data.analysed", "run.recorded"]),  # a label file: no analysis of its own
     "POST /api/drafts/{draft_id}/data/sample": (EVENTS, ["data.uploaded"]),
     "POST /api/drafts/{draft_id}/data/from-draft": (EVENTS, ["data.uploaded"]),  # 21.3: another draft's table, brought here

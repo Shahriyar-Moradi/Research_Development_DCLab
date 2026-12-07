@@ -145,4 +145,7 @@ async def fewshot_delete(run_id: str, s: Services = Depends(services)):
         await asyncio.to_thread(service.delete, s.store.home, run_id)
     except KeyError:
         raise _missing() from None
+    from ... import audit
+
+    audit.record(s.audit, "deletion", "human", move="delete_fewshot_run", status="allowed", run={"id": run_id})  # its tombstone
     return {"deleted": run_id}

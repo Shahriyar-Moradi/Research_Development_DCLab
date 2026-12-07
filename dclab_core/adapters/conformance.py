@@ -22,6 +22,7 @@ CONTRACT_ADAPTERS: dict[str, str] = {
     "task_graph": LIBRARY + " (TP-01B structural task proposal; no TaskGraph field in the pinned host contracts)",
     "task_execution_plan": LIBRARY + " (TP-01B action proposal; host authorization and execution adoption are deferred)",
     "experience_event": "dclab_core.adapters.main_product_experience:events",
+    "fewshot_run": LIBRARY + " (the record of a few-shot run, kept beside its predictions; the main product has no few-shot run of its own)",
     "experience_session": LIBRARY + " (``experience.session_card`` over adapted events)",
     "run_record": "dclab_core.adapters.main_product_lineage:from_experiment",
     "decision_record": "dclab_core.adapters.main_product_ledger:from_semantic_answer",

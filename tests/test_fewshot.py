@@ -446,6 +446,9 @@ class RoutesTest(unittest.TestCase):
         self.assertEqual(self.client.delete(f"/api/fewshot/runs/{run_id}", headers=self.h).status_code, 200)
         self.assertEqual(self.client.get(f"/api/fewshot/runs/{run_id}").status_code, 404)
         self.assertFalse((self.home / "fewshot" / run_id).exists())
+        gone = [r for r in self.s.audit.query(50, 0)[1] if r.get("move") == "delete_fewshot_run"]
+        self.assertEqual(len(gone), 1)  # the deletion leaves its tombstone in the audit
+        self.assertIn(run_id, json.dumps(gone, default=str))
 
     def test_one_run_at_a_time_stop_and_a_crash(self):
         a, b = self.upload(churn(120))["run_id"], self.upload(churn(120, seed=1))["run_id"]
