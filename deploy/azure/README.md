@@ -375,6 +375,7 @@ az containerapp create --name "$WORKER" --resource-group "$RG" --environment "$C
     ANTHROPIC_API_KEY=secretref:anthropic-api-key \
     DCLAB_LLM_PROVIDER=anthropic \
     DCLAB_BLOCK_PROVIDERS=openai \
+    DCLAB_AUTH=password \
     DCLAB_WORKER=external \
     DCLAB_LOG_FORMAT=json \
     DCLAB_AGENT_HOME=/workspace \
@@ -396,6 +397,9 @@ Why these values:
   a monthly free grant): up to about 75 USD a month at 1 vCPU / 2 GiB and 150 USD at 2 vCPU / 4 GiB when busy. Azure
   bills a replica much less while it is idle, but a worker that polls the database may not count as idle.
 - `DCLAB_WORKER=external` on both: the app only queues jobs, so a scaled-down app never kills a running job.
+- `DCLAB_AUTH=password` on the worker too. It serves no page and signs nobody in: the value tells it that this is a
+  server with accounts, so it checks a job's person again before running it (a removed member's queued job fails) and
+  runs the jobs of every workspace. It stays `password` when section 12 moves the app to Entra ID.
 - `DCLAB_FILES_URL=az://…`: the files of record go to the Blob container with the managed identity (F1). The
   identity needs its role first (section 10): until it arrives, saving a table fails with a permission error.
 - `DCLAB_RESEARCH_DB` on the container's own disk: the research campaign's SQLite file must not live on a network
