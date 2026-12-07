@@ -494,6 +494,7 @@
     "admin-login-a1-a2",
     "agent-metrics-ledger",
     "analyse-category-combinations",
+    "azure-f1-blob-files",
     "bench-b1-b3",
     "bench-b5-versions",
     "bench-b6-compare",
@@ -736,15 +737,15 @@
     "username-login",
     "watch-b4"
   ],
-  "total": 7824,
-  "train": 6271,
+  "total": 7833,
+  "train": 6280,
   "val": 1553,
   "by_task": {
-    "fix_finding": 4873,
-    "judge_measurement": 1044,
-    "plan_package": 726,
-    "retrospective": 715,
-    "review_change": 466
+    "fix_finding": 4877,
+    "judge_measurement": 1046,
+    "plan_package": 727,
+    "retrospective": 716,
+    "review_change": 467
   },
   "val_packages": [
     "0.1",
