@@ -105,6 +105,7 @@
     team: { label: 'Team threads', crumbs: ['Project'] },
     workspace: { label: 'Team workspace', crumbs: ['Workspace'] },
     intern: { label: 'Autonomous Agent', crumbs: ['Workspace'] },
+    fewshot: { label: 'Few-shot prediction', crumbs: ['Workspace'] },  // 2026-12-07: the GLiNER table model on an uploaded table
     compute: { label: 'Compute & jobs', crumbs: ['Workspace'] },
     evidence: { label: 'Evidence library', crumbs: ['Knowledge'] },
     // dclab:closed-begin  (the research pages: the full edition's; a page left out is never offered or shown)
@@ -127,6 +128,7 @@
       { id: 'projects', label: 'Projects', icon: 'folder' },
       { id: 'intern', label: 'Agent', icon: 'intern', count: '' },
       { id: 'workspace', label: 'Team workspace', icon: 'users', count: '' },  // 2026-11-21: the teams across projects (a project's own: its Teams tab)
+      { id: 'fewshot', label: 'Few-shot prediction', icon: 'target' },  // 2026-12-07: upload a table, predict a column from a few labelled rows
     ] },
     { group: 'Project tools', more: true, items: [
       { id: 'project', label: 'Workflow', icon: 'graph' },

@@ -409,6 +409,25 @@ def _team_delivery_settle(s: Any, payload: dict[str, Any], reason: str, job: dic
     delivery.settle(s, payload, reason, job)
 
 
+# ---------------------------------------------------------------------- few-shot prediction: the GLiNER table model on an uploaded table (2026-12-07)
+
+def _fewshot_run(s: Any, payload: dict[str, Any]) -> None:
+    from ..fewshot import service
+
+    home, run_id = s.store.home, payload["run_id"]
+    try:
+        service.execute(home, run_id, checkpoint=checkpoint, progress=progress)
+    except Exception as exc:  # the reason a person reads on the page; a stop is settled by the worker
+        service.settle(home, run_id, "failed", str(exc))
+        raise
+
+
+def _fewshot_settle(s: Any, payload: dict[str, Any], reason: str, job: dict[str, Any]) -> None:
+    from ..fewshot import service
+
+    service.settle(s.store.home, payload["run_id"], reason, TEXT.get(reason, "The run ended before it finished"))
+
+
 def register() -> None:
     handler("stage", _stage_run, _stage_settle)
     handler("pipeline", _pipeline_run, _pipeline_settle)
@@ -421,6 +440,7 @@ def register() -> None:
     handler("retrain", _retrain_run, _retrain_settle)  # 34.11
     handler("collect_next", _collect_next_run, _collect_next_settle)  # 34.14
     handler("team_delivery", _team_delivery_run, _team_delivery_settle)  # W4: keyed by the outbox row's id
+    handler("fewshot", _fewshot_run, _fewshot_settle)  # one at a time for the server: a GPU training
     from ..extensions import available
 
     if available("twin"):  # the closed parts' jobs exist only in the full edition

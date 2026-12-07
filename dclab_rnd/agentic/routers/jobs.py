@@ -18,7 +18,7 @@ from ..api_models import Doc, Router
 from ..services import BUSY, Services, services
 
 router = Router()
-KINDS = ("stage", "pipeline", "synthetic", "intern")
+KINDS = ("stage", "pipeline", "synthetic", "intern", "fewshot")
 
 
 FREE_TEXT = ("text", "prompt")  # a person's message, a description sent to a model: kept out of responses, as a session's messages are

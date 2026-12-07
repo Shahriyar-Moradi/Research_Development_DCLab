@@ -1,0 +1,12 @@
+# The Python that runs the DCLab GLiNER table model for the few-shot section (dclab_rnd/fewshot/runner.py).
+# It is a separate environment from the product's (the product has no torch): the server starts it as a subprocess.
+# Install (Python 3.12):  python -m venv .venv-fewshot && .venv-fewshot/bin/pip install -r requirements/fewshot.txt
+# Then point the server at it:  DCLAB_FEWSHOT_PYTHON=/path/to/.venv-fewshot/bin/python
+# Versions as measured in training_records/training_bundle/round1/.venv-train (2026-12-07).
+gliner2==2.1.0
+peft==0.21.2
+torch==2.14.1
+transformers==5.24.1
+huggingface_hub==2.5.0
+safetensors==0.8.0
+accelerate==1.15.0

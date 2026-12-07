@@ -1,0 +1,132 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "check_rows": {
+      "default": 0,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "columns": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "columns_read": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "device": {
+      "default": "",
+      "maxLength": 40,
+      "type": "string"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "maxLength": 600,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "k": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "kind": {
+      "anyOf": [
+        {
+          "enum": [
+            "two_values",
+            "one_value",
+            "above_middle"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "labelled_rows": {
+      "default": 0,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "model": {
+      "default": "",
+      "maxLength": 300,
+      "type": "string"
+    },
+    "rows": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "run_id": {
+      "maxLength": 80,
+      "minLength": 1,
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "dclab_core.fewshot_run.v1",
+      "default": "dclab_core.fewshot_run.v1",
+      "type": "string"
+    },
+    "scores": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "type": "object"
+    },
+    "seconds": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "type": "object"
+    },
+    "seed": {
+      "default": 0,
+      "type": "integer"
+    },
+    "settings": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "type": "object"
+    },
+    "status": {
+      "enum": [
+        "ready",
+        "running",
+        "done",
+        "failed",
+        "stopped"
+      ],
+      "type": "string"
+    },
+    "unknown_rows": {
+      "default": 0,
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "run_id",
+    "status",
+    "rows",
+    "columns",
+    "columns_read"
+  ],
+  "type": "object"
+}

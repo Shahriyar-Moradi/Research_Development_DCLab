@@ -4,6 +4,14 @@ The library's version (`pyproject.toml` and `dclab_core.__version__`, kept equal
 installs changes. Each contract keeps its own version (`dclab_core.problem_brief.v1`, ...): a contract's shape changes
 only with its version, and its frozen schema is in `schemas/baseline/`. A host pins the library version it tested.
 
+## 0.176.0 (2026-12-07)
+
+- `fewshot` (the few-shot section): `frame_question` (a column as a yes/no question: two values, "is it X?", or "above
+  the middle value?"; refusals with the reason and values to pick), `answers`, `choose_rows` (k labelled rows with both
+  answers, the check rows, the rows to predict) and `FewshotRun` v1 (a run's counts, settings, model, scores and
+  seconds; never a cell value). `table_text`: a row as the text the DCLab GLiNER table model reads, equal to the
+  published model's `table_text.py`. New contract; no existing contract changed.
+
 ## 0.175.0 (2026-12-01)
 
 - `rights` (Training Round 1, lean D1 of the training-data factory): `SourceRights` v1, a training source's class

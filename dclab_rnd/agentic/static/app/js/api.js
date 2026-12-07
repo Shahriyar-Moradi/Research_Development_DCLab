@@ -78,6 +78,12 @@
    *  @property {*=} pack
    *  @property {*=} intent
    */
+  /** @typedef {Object} FewshotStart
+   *  @property {string} target
+   *  @property {(string|null)=} yes_value
+   *  @property {number=} k
+   *  @property {number=} seed
+   */
   /** @typedef {Object} Fixes
    *  @property {*=} fixes
    *  @property {*=} findings
@@ -552,6 +558,13 @@
     experienceSession: ["GET", "/experience/sessions/{visit}", ["visit"], ["model_text"]],
     experienceUi: ["POST", "/experience/ui", [], []],
     giveFeedback: ["POST", "/feedback", [], []],
+    fewshotRuns: ["GET", "/fewshot/runs", [], []],
+    fewshotUpload: ["PUT", "/fewshot/runs", [], ["filename"]],
+    fewshotDelete: ["DELETE", "/fewshot/runs/{run_id}", ["run_id"], []],
+    fewshotRun: ["GET", "/fewshot/runs/{run_id}", ["run_id"], []],
+    fewshotPredictions: ["GET", "/fewshot/runs/{run_id}/predictions.csv", ["run_id"], []],
+    fewshotStart: ["POST", "/fewshot/runs/{run_id}/start", ["run_id"], []],
+    fewshotStatus: ["GET", "/fewshot/status", [], []],
     internStatus: ["GET", "/intern", [], []],
     internList: ["GET", "/intern/sessions", [], []],
     internStart: ["POST", "/intern/sessions", [], ["wait"]],
@@ -1269,6 +1282,49 @@
    *  @returns {Promise<Page>} */
   client.giveFeedback = (...args) => call('giveFeedback', args);
   client.path.giveFeedback = (...args) => build('giveFeedback', args).path;
+  /** GET /api/fewshot/runs: Fewshot Runs
+   *  @param {{headers?: Object}} [opts]
+   *  @returns {Promise<Array<Doc>>} */
+  client.fewshotRuns = (...args) => call('fewshotRuns', args);
+  client.path.fewshotRuns = (...args) => build('fewshotRuns', args).path;
+  client.href.fewshotRuns = (...args) => '/api' + build('fewshotRuns', args).path;
+  /** PUT /api/fewshot/runs: Fewshot Upload
+   *  @param {{query?: {filename?: *}, body: Blob, headers?: Object}} [opts]
+   *  @returns {Promise<Doc>} */
+  client.fewshotUpload = (...args) => call('fewshotUpload', args);
+  client.path.fewshotUpload = (...args) => build('fewshotUpload', args).path;
+  /** DELETE /api/fewshot/runs/{run_id}: Fewshot Delete
+   *  @param {string} run_id
+   *  @param {{headers?: Object}} [opts]
+   *  @returns {Promise<Doc>} */
+  client.fewshotDelete = (...args) => call('fewshotDelete', args);
+  client.path.fewshotDelete = (...args) => build('fewshotDelete', args).path;
+  /** GET /api/fewshot/runs/{run_id}: Fewshot Run
+   *  @param {string} run_id
+   *  @param {{headers?: Object}} [opts]
+   *  @returns {Promise<Doc>} */
+  client.fewshotRun = (...args) => call('fewshotRun', args);
+  client.path.fewshotRun = (...args) => build('fewshotRun', args).path;
+  client.href.fewshotRun = (...args) => '/api' + build('fewshotRun', args).path;
+  /** GET /api/fewshot/runs/{run_id}/predictions.csv: Fewshot Predictions
+   *  @param {string} run_id
+   *  @param {{headers?: Object}} [opts]
+   *  @returns {Promise<*>} */
+  client.fewshotPredictions = (...args) => call('fewshotPredictions', args);
+  client.path.fewshotPredictions = (...args) => build('fewshotPredictions', args).path;
+  client.href.fewshotPredictions = (...args) => '/api' + build('fewshotPredictions', args).path;
+  /** POST /api/fewshot/runs/{run_id}/start: Fewshot Start
+   *  @param {string} run_id
+   *  @param {{body: FewshotStart, headers?: Object}} [opts]
+   *  @returns {Promise<Doc>} */
+  client.fewshotStart = (...args) => call('fewshotStart', args);
+  client.path.fewshotStart = (...args) => build('fewshotStart', args).path;
+  /** GET /api/fewshot/status: Fewshot Status
+   *  @param {{headers?: Object}} [opts]
+   *  @returns {Promise<Doc>} */
+  client.fewshotStatus = (...args) => call('fewshotStatus', args);
+  client.path.fewshotStatus = (...args) => build('fewshotStatus', args).path;
+  client.href.fewshotStatus = (...args) => '/api' + build('fewshotStatus', args).path;
   /** GET /api/intern: Intern Status
    *  @param {{headers?: Object}} [opts]
    *  @returns {Promise<InternStatus>} */

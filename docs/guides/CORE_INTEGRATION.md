@@ -1874,3 +1874,35 @@ Added in `dclab-core` 0.174.0 (2026-11-24):
 - **Host responsibility:** `dclab_core` has no text-citation dependency of its own, so the host passes its own
   `unsaid(text, sources) -> list[str]` function to `validate` (in this repository, `dclab_rnd.cited.unsaid`), and
   appends only the computed `Evidence` items — never a role's free text — to what the Lead is allowed to cite.
+
+## Few-shot prediction on a table (2026-12-07, dclab-core 0.176.0)
+
+A person uploads a table, names the column to predict and how many labelled rows the model may learn from; the DCLab
+GLiNER table model is tuned on those rows and answers for the others. `dclab_core` holds the parts that must not depend
+on a model; the model itself runs in the host.
+
+- **`dclab_core.table_text`**: a row as the text the model reads (`fit_bands`, `to_text`), the training lines for the
+  k rows (`tune_lines`) and the measured tuning settings (`TUNING_SETTINGS`). It is the same file as the published
+  model's `table_text.py` (a test keeps the two equal), so text made here is text the model was trained on.
+- **`dclab_core.fewshot`**:
+  - `frame_question(column, yes_value=None) -> Framing`: the column as a yes/no question. Two values are used as they
+    are; with more values the person names one ("is it X?"); a number becomes "above its middle value?". It raises
+    `FramingError` with the reason (and `options`, values to pick) for a column with one value, an identifier, or
+    fewer than two rows of either answer.
+  - `answers(column, framing)`: each row's answer, missing where the row has no value (a row to predict).
+  - `choose_rows(answer, k, seed) -> Rows`: the k rows to learn from (both answers among them, never a row without
+    an answer), the check rows a score is computed on (at most `CHECK_ROWS`), and the rows to predict.
+  - `FewshotRun` (`dclab_core.fewshot_run.v1`): the record of a run: counts, the question's kind, k, the model, the
+    device, the scores and the seconds. Never a cell value.
+- **Where the calls go in the main product.** Nothing is wired there (the main product has no GLiNER runtime yet).
+  When it gets one: call `frame_question` and `choose_rows` in the request handler, so a refusal is said before any
+  work is queued; build the model's input with `table_text` in the worker; run the model in a process of its own and
+  kill it on stop; keep a `FewshotRun` beside the predictions. In this repository that is `dclab_rnd/fewshot/`
+  (`service.py`, the host; `runner.py`, the script the GLiNER Python runs, which imports nothing of DCLab) and the
+  job kind `fewshot`.
+- **Host responsibility.** The score shown is one table and one choice of rows: say so wherever it is shown, and show
+  a simple yardstick fitted on the same rows beside it (here a random forest). The uploaded table is the person's
+  data: it stays in the workspace, is not sent anywhere and is not training data.
+- **Licence.** The default model, `ShahriarAILab/dclab-gliner-tables-v1`, was trained partly on tables with
+  non-commercial, GPL or share-alike terms. It is fine for testing; before it is sold to customers, switch the host's
+  model setting to a licence-clean model or take legal advice.

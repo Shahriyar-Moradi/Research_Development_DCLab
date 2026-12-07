@@ -467,3 +467,4 @@ import dclab_core.model_version  # noqa: E402,F401  (trained versions with their
 import dclab_core.rights  # noqa: E402,F401  (a training source's class, licence, allowed use and weight: Training Round 1, 2026-12-01)
 import dclab_core.loop_record  # noqa: E402,F401  (the learning loop's own record and its replay, 31.17)
 import dclab_core.lesson  # noqa: E402,F401  (a lesson with the kind of gap it shows, 31.5)
+import dclab_core.fewshot  # noqa: E402,F401  (a few-shot run on an uploaded table: the GLiNER section, 2026-12-07)

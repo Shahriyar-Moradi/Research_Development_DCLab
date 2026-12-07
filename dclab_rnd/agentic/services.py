@@ -30,7 +30,8 @@ BUSY = {"stage": "This project is already running a stage", "intern": "This sess
         "twin": "A twin run of this project is already running", "improve": "This project is already being improved", "students": "The students are already being retrained", "collect": "The collector is already gathering real tables",
         "data_value": "This project's learning curve is already being drawn",  # 34.13: a second request while one is queued
         "retrain": "A challenger is already being compared with this project's model",  # 34.11
-        "collect_next": "This project's column groups are already being weighed"}  # 34.14
+        "collect_next": "This project's column groups are already being weighed",  # 34.14
+        "fewshot": "Another few-shot run is in progress in this workspace (one at a time); wait for it, or stop it"}
 
 
 class Services:
@@ -278,6 +279,17 @@ class Services:
                 raise HTTPException(409, BUSY["pipeline"])
             pipeline.set_asset(self.drafts, payload["draft_id"], payload["asset_id"], status="queued", error=None)
             self.drafts.emit(payload["draft_id"], "pipeline", {"asset": payload["asset_id"], "step": "queued", "text": "Trying again"})
+        elif job["kind"] == "fewshot":
+            from ..fewshot import service as fewshot
+
+            if self.job_store.active("fewshot", "fewshot") is not None:
+                raise HTTPException(409, BUSY["fewshot"])
+            try:
+                fewshot.retry(self.store.home, payload["run_id"])  # "running" again: the page follows it, Delete waits
+            except KeyError:
+                raise HTTPException(404, "This few-shot run was deleted") from None
+            except ValueError as e:
+                raise HTTPException(409, str(e)) from None
         return None
 
     def undo_retry(self, job: dict[str, Any], before: Any) -> None:

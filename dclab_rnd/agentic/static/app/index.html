@@ -2016,6 +2016,43 @@ Evidence: dclab_core/replicas/campaign_uplift.py · seed 7">Continue this exampl
     </div>
   </div>
 </section>
+<section class="view" id="view-fewshot" hidden>
+  <header class="vh">
+    <div class="vh-text">
+      <div class="eyebrow">Workspace</div>
+      <h1>Few-shot prediction</h1>
+      <p class="lede">Upload a table, pick the column to predict, and the DCLab GLiNER table model learns it from a few rows whose answer is known, then answers for the other rows.</p>
+    </div>
+  </header>
+  <div id="fs-status"></div>
+  <div class="panel">
+    <div class="panel-head"><div class="panel-title"><h2>1. Your table</h2></div></div>
+    <div class="panel-body stack">
+      <div class="drop" id="fs-drop"><svg viewBox="0 0 24 24" aria-hidden="true" data-style="width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.6"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><b>Drop a file, or choose one</b><span>CSV, TSV, Excel, Parquet, JSON or JSON lines, up to 200 MB. The file stays in this workspace: it is not sent anywhere and is not used for training.</span><label class="btn sm" for="fs-file">Choose a file</label><input type="file" id="fs-file" class="sr-only" accept=".csv,.tsv,.txt,.parquet,.xlsx,.xls,.json,.jsonl,.ndjson"></div>
+      <div id="fs-table"></div>
+    </div>
+  </div>
+  <div class="panel" id="fs-ask" hidden>
+    <div class="panel-head"><div class="panel-title"><h2>2. The question</h2></div></div>
+    <div class="panel-body stack">
+      <div class="field"><label for="fs-target">Column to predict</label><select id="fs-target"></select></div>
+      <div class="field" id="fs-yes-box" hidden><label for="fs-yes">Which value is "yes"?</label><select id="fs-yes"></select></div>
+      <p class="small muted" id="fs-how"></p>
+      <div class="field"><label for="fs-k">Rows the model learns from</label><select id="fs-k"></select></div>
+      <div class="row"><button type="button" class="btn primary" id="fs-run">Learn and predict</button><span class="small muted" id="fs-time">About 2 minutes on this machine.</span></div>
+      <div id="fs-refused"></div>
+    </div>
+  </div>
+  <div class="panel" id="fs-result" hidden>
+    <div class="panel-head"><div class="panel-title"><h2>3. Result <span class="pill outline" id="fs-state"></span></h2></div>
+      <div class="row"><button type="button" class="btn sm" id="fs-stop" hidden>Stop</button><a class="btn sm" id="fs-csv" hidden>Download all predictions (CSV)</a></div></div>
+    <div class="panel-body stack" id="fs-out"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><div class="panel-title"><h2>Earlier runs <span class="pill outline" id="fs-count"></span></h2></div></div>
+    <div class="panel-body" id="fs-runs"></div>
+  </div>
+</section>
 <section class="view" id="view-compute" hidden>
   <header class="vh">
     <div class="vh-text">
@@ -3228,6 +3265,7 @@ df["job_rate"] = df.groupby("job")["target"].transform("mean")</pre>
 <script src="/static/app/js/views/team.js"></script>
 <script src="/static/app/js/views/workspace.js"></script>
 <script src="/static/app/js/views/intern.js"></script>
+<script src="/static/app/js/views/fewshot.js"></script>
 <script src="/static/app/js/views/compute.js"></script>
 <script src="/static/app/js/views/evidence.js"></script>
 <script src="/static/app/js/views/lab.js"></script>
