@@ -9,7 +9,8 @@
   "seed": 42
  },
  "tune": {
-  "num_epochs": 6
+  "num_epochs": 10,
+  "task_lr": 0.0003
  },
- "note": "added 2026-12-06 17:50, before any score of the big1 round; tune is rewritten by exp.py pick-tune before it runs"
+ "note": "tune = BC3's, chosen by exp.pick_tune (2026-12-06T17:02:43Z)"
 }

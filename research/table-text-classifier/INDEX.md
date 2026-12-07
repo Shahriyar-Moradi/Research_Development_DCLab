@@ -17,7 +17,7 @@ No champion yet. The first measured result recorded in this track becomes the ba
 | [.gitkeep](experiments/.gitkeep) | 0 | 0 | 0 | [.gitkeep](experiments/.gitkeep) |
 | [collect](experiments/collect) | 2 | 0 | 2 | [collect](experiments/collect) |
 | [stage1](experiments/stage1) | 3 | 0 | 3 | [stage1](experiments/stage1) |
-| [stage2](experiments/stage2) | 6 | 2 | 14 | [COLAB_GUIDE.md](experiments/stage2/COLAB_GUIDE.md) |
+| [stage2](experiments/stage2) | 6 | 2 | 19 | [COLAB_GUIDE.md](experiments/stage2/COLAB_GUIDE.md) |
 
 ## Notebooks
 

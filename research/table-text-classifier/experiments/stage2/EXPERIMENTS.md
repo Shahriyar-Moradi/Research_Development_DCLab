@@ -705,3 +705,88 @@ Non-commercial and GPL tables left out (568 of 622 training tables offered).
 Reading: S_H1 − S_y5k = what hints plus episodes give; S_H2 − S_P2 = what hints give with the task mix fixed;
 S_P2 − S_y5k = what the extra tasks give without hints. M_H3 (invented tables) is not built yet: it is dropped first
 if time is short (plan).
+
+### H0 result (2026-12-06 21:00)
+H0 vs B1e10: 0.724 → 0.725, gain +0.0009 (95 % −0.018 to +0.023), better on 25/55 → **drop**. Log loss worse (0.81 →
+1.00). A model that never saw hints does not learn to use them from 50 rows of tuning (the pre-registered reading:
+the episodic pre-training of S_H1 is the real test). pick-tune chose BC3 (0.7404) for the small retrains.
+
+### S_y5k (Mac yardstick) result (2026-12-06 23:44)
+S_y5k 0.714 on 55 tables (BC3 0.740 on the same rows, −0.026): the reference for S_H1, S_H2 and S_P2. Pre-training
+5,000 rows took 3,256 s on the Mac; S_H1's hint pre-training runs at about 5.4 s a step (about 71 min).
+
+### big1: the format rule (fixed 2026-12-07 01:05, before S_H1's score; the owner asleep, acting on the approved plan)
+- S_H1 passes the keep rule against S_y5k (gain ≥ 0.01, better on > 27 of 55, 95 % lower bound > 0) → big1 trains on
+  `big1_hint` on Colab (A100 or G4 only), after a 50-step probe that sets batch 8 or 16 and the number of parts that fit
+  in the units (each part is a whole checkpoint; parts not reached are dropped, never squeezed).
+- S_H1 fails → no Colab unit is spent overnight; the result and the choices go to the owner in the morning.
+- Bundles built (`exp.py colab-bundle ... --parts 4`): big1_hint (650,000 rows, 1.0 GB) and big1_plain (733 MB); the
+  hint bundle is on Drive at `dclab_stage2b/big1/`, all 9 SHA-256s checked there. Note: dev.jsonl holds stage 2's
+  plain dev rows, so big1_hint's "best" copy is chosen on plain text; the final copy of the last part is the one scored.
+
+### S_H1 result (2026-12-07 04:05): the hint bet fails
+S_H1 vs S_y5k: 0.714 → **0.654**, gain −0.060 (95 % −0.097 to −0.022), better on 19/55 → **drop, clearly worse**.
+Log loss 0.86 → 2.37: the probabilities are badly off (recall 0.75, precision 0.48).
+Diagnosis (CPU, same check rows): the counting rule alone 0.732; S_H1 0.660; their rank correlation per table median
+0.60. So the model does read the hints, but combines them worse than adding them up, and loses what the plain
+yardstick knew. 5,000 hint rows over 393 tables were not enough to learn to weigh noisy counts.
+Decision by the rule fixed at 01:05: **no Colab unit spent; big1 does not start overnight.** S_H2 and S_P2 keep running
+(S_P2 tells whether the extra tasks help without hints).
+
+### S_H2 result (2026-12-07 ~09:30)
+S_H2 vs S_y5k: 0.714 → **0.640**, gain −0.074 (95 % −0.111 to −0.038), better on 12/55 → **drop, worse than S_H1**.
+More tasks with hints did not fix the hint format.
+
+### S_P2 result (2026-12-07 ~12:20, 53 of 55 tables) and the owner's decision to train big1_plain
+S_P2 vs S_y5k: 0.712 → 0.719, gain +0.0075 (95 % −0.0087 to +0.0230), better on 29/53 → **drop** by the keep rule.
+By the rule fixed at 01:05 big1 would not start. **The owner decided (12:30) to train big1_plain on Colab anyway**:
+the Colab units end on 2026-12-08 and are lost if unused, and the direction of S_P2 is positive. Recorded as an
+exception to the rule, not as a pass.
+
+### big1_plain: what counts, fixed 2026-12-07 12:40, before the run
+- The run: `big1_plain` bundle (650,000 plain rows, 805 tables, tasks target/class/column; no table with a
+  non-commercial, GPL or share-alike licence; no selection, dev or test table), full fine-tuning from GLiNER2.5-Decide
+  (base), 4 parts on the Colab A100, batch 8. Tuned on the Mac with the current best tuning settings (10 passes,
+  head lr 3e-4) and scored on the 55 selection tables at k = 50 against `cross` with the same tuning (BC3, 0.740).
+- **Better**: gain ≥ max(0.01, 2 × noise), better on more than half the tables, bootstrap 2.5 % bound > 0 → big1
+  replaces cross as the best model and as the public model (licence-clean).
+- **About equal**: within ±0.01 → big1 replaces the public model (licence-clean, Apache-2.0 without the data notice
+  caveat), but no improvement is claimed.
+- **Worse**: more than 0.01 below → cross stays; big1 is recorded and kept.
+- The 31 test tables stay sealed; the owner's request (12:35) to move evaluation tables into training is answered in
+  the next note.
+- Expected (written before the run): 0.73 to 0.75.
+- Changed before the run (12:55, the owner asked for the best settings): batch 8 → 16 (A100 80 GB; big0 peaked at 23 GB
+  at 8; faster per row). Learning rates unchanged: encoder 1e-5 (the usual value for DeBERTa-v3-large at batch 16-32),
+  head 1e-4. Not measured here: no run compared pre-training learning rates or batch sizes (S_lr2 and S_b32 never ran,
+  the runtime was lost on 2026-12-07). Each of the 4 parts restarts its warm-up and linear decay (a warm restart).
+
+### big1_plain started (2026-12-07 12:52, Colab G4)
+- GPU: no A100 was available ("No backend with GPU available"; a later A100 request fell back to an L4, which was
+  deleted unused). The owner allowed G4 (12:45): NVIDIA RTX PRO 6000 Blackwell Server Edition, 96 GB.
+- Probe (50 steps of part 0, batch 16, full fine-tuning): bundle SHA-256s match, 0.44 s a step, peak GPU 37.7 GB,
+  peak RAM 4.8 GB. Libraries: gliner2 2.1.0, torch 2.14.1+cu130, transformers 5.24.1, peft 0.21.2, accelerate 1.15.0.
+- Run: part 0 started 08:52:56 UTC from the base, 10,156 steps a part at about 3.6 steps a second (about 47 min a
+  part, about 3.3 h for the 4 parts). Log and GPU state mirrored to `Drive/dclab_stage2b/big1/out_parts/` every 2 min.
+
+### big1_plain: parts 0 and 1 done; which copy counts (fixed 2026-12-07 15:00, before any copy is scored)
+- Dev loss (the same dev rows for every part; lower is better): part 0 12.81 → best **11.96** (step 8,883) → end 12.15;
+  part 1 12.77, 13.51, 12.63, 13.25, 12.78, best 12.50, end 12.86. Part 1 started from part 0's end and never came
+  back to part 0's best. No error, no skipped batch; 3.4 steps a second.
+- Reading (not measured): each part restarts its learning rate to 1e-5, and a full fine-tune at that rate drifts
+  before it settles. The restart was chosen before the run and no run compared learning rates.
+- The run is left to finish (parts 2 and 3): the Colab units end on 2026-12-08, and stopping now would throw away
+  part 2's first 22 minutes for a change no test supports.
+- **Which copy is "big1" for the rule fixed at 12:40: the saved copy with the lowest dev loss over all parts** (today
+  part 0's best, 11.96). It is tuned and scored first. The last part's final copy is scored too and reported as a
+  second look, not as the result. Choosing between copies by their scores on the 55 tables is not allowed.
+
+### big1_plain: ended after part 2 (2026-12-07 16:25)
+
+- Colab ended the G4 runtime for inactivity at about 15:23 Mac time, 7 % into part 3. Nothing of part 3 was saved.
+- Saved on Drive, each with DONE and SHA256SUMS: parts 0, 1 and 2 (`whole_best`, `whole_final`).
+- Best dev loss by part: 11.96, 12.50, 12.61. Training past part 0 made the dev loss worse each time.
+- Part 3 is not rerun: by the rule fixed before any score, the copy judged is part 0's best (11.96). The "last part's
+  final copy" second look is now part 2's `whole_final`.
+- Next: copy part 0's best and part 2's final home (SHA-256), then score them on the 55 tables when the owner allows
+  Mac GPU work again (the owner stopped new Mac GPU jobs on 2026-12-07 15:23).

@@ -192,3 +192,19 @@ Rerun the script at the end of each day; it copies only what changed.
 4. Run k = 10 for the winners and the yardstick only.
 5. Build big1 from the winners within the units left (about 120 when Day 2's 11 recipes end).
 6. End the runtime.
+
+## 2026-12-07: big1_plain on G4
+
+- 12:05–12:40: A100 refused twice ("No backend with GPU available"); one G4 request hung 12 min in "Allocating
+  runtime". At 12:47 an A100 request was answered with an L4 ("The selected GPU type was not available"); deleted
+  unused. G4 connected at once at 12:48 (RTX PRO 6000 Blackwell, 96 GB).
+- Lesson: Colab may silently give a weaker GPU than asked. Read the status bar and run `nvidia-smi` before any work;
+  `colab_big1.sh` also refuses anything but A100/H100/G4/RTX PRO 6000.
+- Probe: 0.44 s a step at batch 16, 37.7 GB peak. Training: about 3.6 steps a second, 4 parts × 10,156 steps.
+- Watch from the Mac: `Drive/dclab_stage2b/big1/out_parts/` (`big1_train.log`, `gpu.txt`, `full_part$i/DONE`).
+- When `=== ALL PARTS DONE` shows: run cell 7 (`runtime.unassign()`).
+
+- 2026-12-07 ~15:23 Mac time: the G4 runtime was ended by Colab for inactivity during part 3 (a Pro idle timeout,
+  although cells were running in the background with `setsid nohup`). Lesson: a run of many hours needs the tab
+  active (a cell in the foreground printing, or the person present); background processes do not count as activity.
+  The runtime is gone, so nothing is being paid; cell 7 is not needed.

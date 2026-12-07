@@ -166,6 +166,11 @@ Each lesson names the training it came from. Add new ones at the end of their gr
   GPU type was not available"): look at the GPU before starting anything, and refuse a machine the reference runs did
   not use. What saved the work: results written to Drive per table, not kept on `/content`.
 
+- **L44 (T16).** Writing counts from the labelled rows into the text ("yes 7 of 9") made a 5,000-row pre-trained
+  model clearly worse (−0.060), though the counts alone score 0.732. The model followed the counts (rank correlation
+  0.6) but weighed them worse than a sum, and its probabilities broke (log loss 2.4). A signal that simple code can
+  add up should be added by code (a hybrid), not handed to the text model to learn from a few thousand rows.
+
 ## Details
 
 ### T1. Small decision classifiers (m1 students, m2 workflow, m3 ML decisions, m6 step-by-step)

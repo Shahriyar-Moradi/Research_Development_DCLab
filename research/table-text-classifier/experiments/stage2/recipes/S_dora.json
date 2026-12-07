@@ -10,7 +10,8 @@
   "seed": 42
  },
  "tune": {
-  "num_epochs": 6
+  "num_epochs": 10,
+  "task_lr": 0.0003
  },
- "note": "tune = B1e6 until pick-tune writes the chosen tuning; added 2026-12-06 04:09, before any small retrain score"
+ "note": "tune = BC3's, chosen by exp.pick_tune (2026-12-06T17:02:43Z)"
 }

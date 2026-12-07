@@ -11,7 +11,8 @@
   "seed": 42
  },
  "tune": {
-  "num_epochs": 6
+  "num_epochs": 10,
+  "task_lr": 0.0003
  },
- "note": "tune = B1e6 until Day 1 picks the best tuning; fixed before this recipe runs"
+ "note": "tune = BC3's, chosen by exp.pick_tune (2026-12-06T17:02:43Z)"
 }

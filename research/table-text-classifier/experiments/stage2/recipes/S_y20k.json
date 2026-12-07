@@ -8,7 +8,8 @@
   "seed": 42
  },
  "tune": {
-  "num_epochs": 6
+  "num_epochs": 10,
+  "task_lr": 0.0003
  },
- "note": "tune = whatever pick-tune chose for every small retrain (Day 1's rule); added 2026-12-06 08:40, before Day 2's scores"
+ "note": "tune = BC3's, chosen by exp.pick_tune (2026-12-06T17:02:43Z)"
 }

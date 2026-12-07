@@ -292,6 +292,11 @@
    "version": "dclab_core.expert_trace.v1"
   },
   {
+   "contract": "fewshot_run",
+   "reads": [],
+   "version": "dclab_core.fewshot_run.v1"
+  },
+  {
    "contract": "fit_verdict",
    "reads": [],
    "version": "dclab_core.fit_verdict.v1"
@@ -803,7 +808,7 @@
    "what": "A solved project from its problem to its report, one row per project: the card, the map, the routes, the stages run and the report's kept sentences, never a row of its table; only projects whose consent allows training, and none at all below the builder's minimum of projects (30.19)."
   }
  ],
- "dclab_core": "0.175.0",
+ "dclab_core": "0.176.0",
  "decision_points": [
   {
    "about": "Which tool does the agent call next?",
@@ -3457,6 +3462,7 @@
   },
   {
    "emitted_by": [
+    "dclab_rnd/agentic/web/src/views/fewshot.html",
     "dclab_rnd/agentic/web/src/views/home.html"
    ],
    "example": "python -m dclab_rnd.experience search --kind ui.upload_finished",
@@ -3473,6 +3479,7 @@
   },
   {
    "emitted_by": [
+    "dclab_rnd/agentic/web/src/views/fewshot.html",
     "dclab_rnd/agentic/web/src/views/home.html"
    ],
    "example": "python -m dclab_rnd.experience search --kind ui.upload_started",
