@@ -35,7 +35,6 @@ ANSWERS = {"target": "Churn", "prediction_moment": "At the start of each month, 
 SHOTS = [
     ("01-home", "home", None, {"draft": False}),
     ("02-home-chat", "home", "#home-chat", {"draft": True, "crop": 1300}),
-    ("03-home-team", "home", "#home-team-board", {"draft": True, "panel": True}),
     ("04-new-project", "new", None, {}),
     ("05-workflow", "project", None, {}),
     ("06-solution", "solution", None, {}),

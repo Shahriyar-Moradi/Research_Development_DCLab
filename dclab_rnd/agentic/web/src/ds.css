@@ -75,6 +75,7 @@ html:not([data-mode="ds"]) .ds-only { display: none !important; }
   --ts-font-display: var(--ts-font-body);
   --ds-serif: var(--ts-font-body);
   --ds-col: 760px;                 /* clean Claude-width reading column */
+  --ds-chat-col: 980px;            /* the open chat's column: wider than the start page's (the owner, 2026-12-06) */
 }
 @media (prefers-color-scheme: dark) {
   :root[data-mode="ds"]:not([data-ts-theme="light"]) {
@@ -349,9 +350,8 @@ html:not([data-mode="ds"]) .ds-only { display: none !important; }
 [data-mode="ds"]:has(#view-home:not([hidden]) #home-chat:not([hidden])) .content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 0; background: var(--ds-page); }
 [data-mode="ds"] #view-home:has(#home-chat:not([hidden])) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 [data-mode="ds"] #view-home:has(#home-chat:not([hidden])) > [data-pane="overview"] { flex: 1 1 auto; min-height: 0; height: 100%; overflow: hidden; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
-[data-mode="ds"] #view-home:has(#home-chat:not([hidden])) > [data-pane="overview"] > :not(#home-lanes):not(.ds-rail):not(#home-team) { display: none !important; }
+[data-mode="ds"] #view-home:has(#home-chat:not([hidden])) > [data-pane="overview"] > :not(#home-lanes):not(.ds-rail) { display: none !important; }
 /* The team (28.8) stays with the chat, as a narrow card above it: the walk that builds a draft step by step (2026-11-20). */
-[data-mode="ds"] #view-home #home-team:not([hidden]) { max-width: var(--ds-col); width: 100%; margin: 0 auto 12px; }
 [data-mode="ds"] #view-home:has(#home-chat:not([hidden])) #home-lanes { grid-column: 1; grid-row: 1; flex: 1 1 auto; min-height: 0; height: 100%; overflow: hidden; margin-top: 0; max-width: none; }
 /* With a chat open, the header shrinks to the project switcher alone (2026-11-20: which project the chat is about stays one click away). */
 [data-mode="ds"] #view-home:has(#home-chat:not([hidden])) > .vh { flex: none; margin: 6px auto 2px; min-height: 0; }
@@ -359,15 +359,17 @@ html:not([data-mode="ds"]) .ds-only { display: none !important; }
 [data-mode="ds"] #view-home:has(#home-chat:not([hidden])) > .vh:not(:has(.ps-wrap:not([hidden]))) { display: none !important; }
 [data-mode="ds"] #view-home:has(#home-chat:not([hidden])) [data-f="home.composer"] { display: none !important; }
 [data-mode="ds"] #view-home:has(#home-chat:not([hidden])) #home-pro-deck { display: none !important; }
+/* the open chat reads one step larger than the rest of the app (the owner, 2026-12-06): 1.07 x 1.07; every size inside follows */
+[data-mode="ds"] #home-chat { --font-scale: 1.145; }
 [data-mode="ds"] #home-chat { border: 0; background: none; display: flex; flex-direction: column; height: 100%; min-height: 0; width: 100%; overflow: hidden; border-radius: 0; }
 [data-mode="ds"] #home-chat > #home-intent[hidden], [data-mode="ds"] #home-chat > #home-brief[hidden] { display: none !important; }
-[data-mode="ds"] #home-chat > #home-intent { flex: none; max-width: 740px; width: calc(100% - 40px); margin: 12px auto 0; padding: 6px 12px; gap: 6px; border: 1px solid var(--ts-border); border-radius: 999px; background: var(--ts-surface); font-size: calc(12px * var(--font-scale, 1)); }
+[data-mode="ds"] #home-chat > #home-intent { flex: none; max-width: var(--ds-chat-col); width: calc(100% - 40px); margin: 12px auto 0; padding: 6px 12px; gap: 6px; border: 1px solid var(--ts-border); border-radius: 999px; background: var(--ts-surface); font-size: calc(12px * var(--font-scale, 1)); }
 [data-mode="ds"] #home-chat > #home-intent #home-intent-change { display: none; }
 [data-mode="ds"] #home-chat > #home-planner:not([hidden]),
-[data-mode="ds"] #home-chat > #home-inspect:not([hidden]) { flex: none; max-height: 36vh; max-width: 740px; width: calc(100% - 40px); overflow-y: auto; margin: 10px auto 0; }
+[data-mode="ds"] #home-chat > #home-inspect:not([hidden]) { flex: none; max-height: 36vh; max-width: var(--ds-chat-col); width: calc(100% - 40px); overflow-y: auto; margin: 10px auto 0; }
 [data-mode="ds"] #home-chat > .panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 26px 20px 22px; scrollbar-width: thin; border-top: 0; }
 [data-mode="ds"] #home-chat > .panel-body > .thread,
-[data-mode="ds"] #home-chat > .panel-body > .ds-plan-artifact { max-width: 740px; margin-left: auto; margin-right: auto; width: 100%; }
+[data-mode="ds"] #home-chat > .panel-body > .ds-plan-artifact { max-width: var(--ds-chat-col); margin-left: auto; margin-right: auto; width: 100%; }
 [data-mode="ds"] .ds-plan-artifact { margin-top: 22px; padding: 14px 16px; border-radius: 16px; background: var(--ts-surface); border: 1px solid var(--ts-border);
   box-shadow: var(--ts-shadow-card); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 [data-mode="ds"] .ds-plan-artifact[hidden] { display: none; }
@@ -380,7 +382,7 @@ html:not([data-mode="ds"]) .ds-only { display: none !important; }
 [data-mode="ds"] .ds-plan-art-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 [data-mode="ds"] #home-chat > .panel-foot { border-top: 0; padding: 6px 20px; background: none; }
 [data-mode="ds"] #home-chat > .panel-foot:last-child { position: static; flex: none; margin-top: 0; padding: 6px 20px 14px; background: linear-gradient(to top, var(--ds-page) 82%, transparent); }
-[data-mode="ds"] #home-chat > .panel-foot:last-child .composer { max-width: 760px; margin: 0 auto; border-radius: 20px; border: 1px solid var(--ts-border-strong); background: var(--ts-surface);
+[data-mode="ds"] #home-chat > .panel-foot:last-child .composer { max-width: calc(var(--ds-chat-col) + 20px); margin: 0 auto; border-radius: 20px; border: 1px solid var(--ts-border-strong); background: var(--ts-surface);
   box-shadow: 0 6px 24px rgba(28, 25, 23, .07), 0 1px 3px rgba(28, 25, 23, .04); }
 [data-mode="ds"] #home-chat > .panel-foot:last-child .composer:focus-within { border-color: var(--ts-accent); box-shadow: 0 8px 30px rgba(188, 86, 49, .10), 0 0 0 3px var(--ts-accent-soft); }
 [data-mode="ds"] #home-chat > .panel-foot:last-child .composer-field-head { display: none; }

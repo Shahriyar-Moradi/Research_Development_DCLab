@@ -158,20 +158,9 @@ made, because anything written after that moment must stay out of the model.
 
 ### The team
 
-![The team's walk on a draft](images/user-guide/03-home-team.jpg)
-
-**Walk with the team** hands the draft to the understanding team: the coordinator and the critic. They check the problem,
-the data, the links between tables and the solution's workflow, step by step. The walk stops only to ask you something:
-
-- a question;
-- a confirmation;
-- leave to build.
-
-In the screenshot, every state has passed (problem, map, data, links, meet, analysis, workflow), and the team asks
-**Approve: build** with Yes and No.
-
-> If you click it right after creating a draft, it may answer that the agent is still answering: wait a few seconds and
-> click again.
+Home no longer shows a Team panel (removed on 2026-12-06). When the understanding team's walk waits on you (a
+question, a confirmation, or leave to build), its pause shows in the **Planner** (the Planner button in the chat box), and you answer it
+there.
 
 ### New project (the wizard)
 
