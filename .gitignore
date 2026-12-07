@@ -119,3 +119,5 @@ research/llm-fine-tuning/experiments/decisions/challenge_v1/*
 research/llm-fine-tuning/experiments/decisions/challenge_v1/decisions/*/*
 !research/llm-fine-tuning/experiments/decisions/challenge_v1/decisions/*/gliner.jsonl
 research/llm-fine-tuning/experiments/decisions/challenge_v1/models/*.joblib
+# Azure deployment inventory (deploy/azure/README.md): names only, but per account and never shared
+deploy/azure/deploy-state.env

@@ -4,6 +4,10 @@ The same image as `make up` (package 12.1), on **AWS** (`deploy/aws`) or **Googl
 **staging** and a **production** environment built from one module. The code is OpenTofu/Terraform. Nothing in this
 repository applies it: a person runs `plan`, reads it, and runs `apply`. Nothing here has been applied to any account yet.
 
+**Azure** (`deploy/azure`) is a separate, step-by-step guide with the Azure CLI (Container Apps, Container Registry,
+PostgreSQL Flexible Server or Neon, Azure Files, Entra ID), with its own inventory file and an app-readiness check:
+read `deploy/azure/README.md`. It has no OpenTofu code and has not been run against an account either.
+
 | | AWS | Google Cloud |
 |---|---|---|
 | App, 2+ instances, TLS | ECS Fargate behind an ALB (TLS 1.2/1.3, ACM certificate), health check `/readyz` | Cloud Run behind a global HTTPS load balancer (managed certificate, TLS 1.2+), reachable only through it |
