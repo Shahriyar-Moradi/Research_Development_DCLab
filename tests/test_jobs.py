@@ -235,6 +235,42 @@ class WorkerTests(unittest.TestCase):
         self.assertTrue(issubclass(Stopped, BaseException) and not issubclass(Stopped, Exception))
 
 
+class SystemJobTests(unittest.TestCase):
+    """2026-12-08: with sign-in on, the jobs the server schedules for itself (no person) failed every night with
+    "missing an authenticated initiating principal". They run as the system; any other job without a person still fails."""
+
+    def setUp(self):
+        env = mock.patch.dict(os.environ, {"DCLAB_AUTH": "password"})
+        env.start()
+        self.addCleanup(env.stop)
+        self.jobs = FileJobs(Path(tempfile.mkdtemp()) / "jobs.json")
+        self.ran = []
+        saved = {k: jw.HANDLERS.get(k) for k in ("students", "t-anon")}
+        for kind in saved:
+            jw.handler(kind, lambda env, payload, kind=kind: self.ran.append(kind), lambda *a: None)
+        self.addCleanup(lambda: [jw.HANDLERS.pop(k, None) if v is None else jw.HANDLERS.__setitem__(k, v) for k, v in saved.items()])
+        self.worker = Worker(self.jobs, None, threads=1, poll=0.05, beat=0.05).start()
+        self.addCleanup(self.worker.stop, 1.0)
+
+    def ended(self, job_id):
+        return wait_for(lambda: (j := self.jobs.get(job_id))["status"] not in ("queued", "running") and j)
+
+    def test_the_servers_own_jobs_run_and_a_job_without_a_person_still_fails(self):
+        own = self.jobs.enqueue("students", "loop", {}, by="agent")
+        self.worker.notify()
+        self.assertEqual(self.ended(own["id"])["status"], "done", self.jobs.get(own["id"]).get("error"))
+        self.assertEqual(self.ran, ["students"])
+        for kind, key, payload, by in (("t-anon", "x", {}, "agent"),  # not one of the server's own kinds
+                                       ("students", "loop", {"project_id": "p1"}, "agent"),  # names a project: a person's
+                                       ("students", "loop", {}, "human")):  # queued by a person, who must be there
+            job = self.jobs.enqueue(kind, key, payload, by=by)
+            self.worker.notify()
+            done = self.ended(job["id"])
+            self.assertEqual(done["status"], "failed", (kind, payload, by))
+            self.assertIn("missing an authenticated initiating principal", done["error"])
+        self.assertEqual(self.ran, ["students"])
+
+
 class ServerTests(unittest.TestCase):
     """The server's jobs: Stop on the Compute page, and recovery after a server that died mid-run."""
 

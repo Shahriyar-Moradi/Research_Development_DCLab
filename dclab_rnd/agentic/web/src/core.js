@@ -1550,7 +1550,20 @@
     const parts = String(text || '').replace(/@.*/, '').split(/[\s._-]+/).filter(Boolean);
     return (parts.length > 1 ? parts[0][0] + parts[1][0] : (parts[0] || '?').slice(0, 2)).toUpperCase();
   }
+  /* The Data science sidebar's account line was the demo's fixed "Shahriyar · Workspace Owner": every signed-in person,
+     a viewer too, saw the owner's name and role (2026-12-08). It now names who is signed in and their role. */
+  function paintDsAccount(auth) {
+    const box = $('.ds-account');
+    if (!box || !auth) return;
+    const signedIn = auth.mode !== 'none';
+    const who = signedIn ? String(auth.name || auth.username || auth.email || 'You') : 'Owner';
+    const role = signedIn ? String(auth.role_label || auth.role || '') : 'This machine · no sign-in';
+    const name = $('.ds-account-name', box), pic = $('.avatar', box);
+    if (name) { name.textContent = who; const small = document.createElement('small'); small.textContent = role; name.appendChild(small); }
+    if (pic) pic.textContent = signedIn ? initials(who) : 'OW';
+  }
   function paintAccount(auth) {
+    paintDsAccount(auth);
     const ws = $('.ws-switch'), avatar = $('.top-avatar');
     if (!ws || !avatar || !auth) return;
     if (auth.mode === 'none') {

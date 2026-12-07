@@ -111,6 +111,20 @@ def progress(**values: Any) -> None:
         control.progress(values)
 
 
+#: the jobs the server schedules for itself (no person starts them): the students' loop, the nightly collector and the
+#: store's conductor. They run in the workspace as the system; every other job is a person's and is checked again.
+SYSTEM_KINDS = frozenset({("students", "loop"), ("collect", "nightly"), ("store", "conduct")})
+
+
+def system_job(job: dict[str, Any]) -> bool:
+    """A job the server queued for itself: one of ``SYSTEM_KINDS``, queued by the agent, with no person and no project,
+    draft or session. With sign-in on, these ran into the person check and failed every night (2026-12-08): no person
+    is there to check, and a job a person queued always carries them (``JobStore.enqueue`` records ``current()``)."""
+    payload = job.get("payload") or {}
+    return ((job.get("kind"), job.get("key")) in SYSTEM_KINDS and job.get("by") == "agent" and not job.get("user")
+            and not any(payload.get(k) for k in ("project_id", "draft_id", "session_id", "problem_id")))
+
+
 def _acting(env: Any, job: dict[str, Any]):
     import contextlib
 
@@ -256,7 +270,7 @@ class Worker:
                     from .. import experience
                     from ..memory.scope import auth_enabled, revalidate_job_scope
 
-                    if auth_enabled():  # A3: the person is checked again now (a revoked member's queued job fails closed)
+                    if auth_enabled() and not system_job(job):  # A3: the person is checked again now (a revoked member's queued job fails closed)
                         revalidate_job_scope(self.env, job)
                     experience.record("job.started", "system", {"kind": job["kind"], "key": str(job.get("key") or "")[:120]})
                     h.run(self.env, job.get("payload") or {})

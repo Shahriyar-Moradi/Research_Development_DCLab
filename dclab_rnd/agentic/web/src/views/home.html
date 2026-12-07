@@ -114,7 +114,7 @@
           </div>
         </div>
         <div class="panel" id="home-bring" hidden data-f="home.bring">
-          <div class="panel-head"><div class="panel-title"><h2>Bring the data</h2><span class="sub">DCLab turns it into a table, cleans it and describes it while you keep talking. Nothing about the outcome is looked at yet.</span></div></div>
+          <div class="panel-head"><div class="panel-title"><h2>Bring the data</h2><span class="sub">DCLab turns it into a table, cleans it and describes it while you keep talking. Nothing about the outcome is looked at yet.</span></div><button type="button" class="btn sm ghost" data-bring-close="1" aria-label="Close Bring the data" data-style="margin-left:auto">Close</button></div>
           <div class="tabs" data-tabs="hsrc" role="tablist">
             <button type="button" class="tab" data-tab="upload" role="tab" aria-selected="true">Upload</button>
             <button type="button" class="tab" data-tab="samples" role="tab" aria-selected="false">Studied samples <span class="pill" id="home-sample-count">16</span></button>
@@ -645,6 +645,8 @@ DC.view('home', {
     function showDraftPanels(on) {
       $('#home-solution', el).hidden = !on;
       $('#home-chat', el).hidden = !on;
+      const bring = $('#home-bring', el);  // a card left open inside the chat closes with it, so Connect data opens it in one click
+      if (!on && $('#home-chat', el).contains(bring)) { bring.hidden = true; $('#home-connect', el).setAttribute('aria-expanded', 'false'); }
       $('#home-understand', el).hidden = !on;
       if (!on) { $('#home-twin', el).hidden = true; $('#home-lanes', el).className = 'stack'; }
     }
@@ -1916,7 +1918,7 @@ DC.view('home', {
           + `<dt>Labels</dt><dd>${esc({ column: 'a column marks the cases', file: 'a file lists the known cases', none: 'nothing is labelled' }[c.labels] || 'not said')}</dd>`
           + `<dt>Outcome</dt><dd>${esc(c.outcome || 'not named')}</dd><dt>Moment</dt><dd>${esc(c.moment || 'not said')}</dd></dl>`
           + (c.ready ? '' : `<div class="callout warn small">${esc((c.blocking || [])[0] || 'Something is still open.')}</div>`) + '</div>' : '';
-        body = `<p>${esc(m.text)}</p>${card}<div class="stack tight" data-map-box="1"></div><div class="row"><button type="button" class="btn primary sm" data-build="1">Build this chat as a project</button><button type="button" class="btn sm" data-open-bring="1">Add data first</button></div>`;
+        body = `<p>${esc(m.text)}</p>${card}<div class="stack tight" data-map-box="1"></div><div class="row"><button type="button" class="btn primary sm" data-build="1">Build this chat as a project</button><button type="button" class="btn sm" data-open-bring="1">${Object.keys(S.assets || {}).length ? 'Add more data' : 'Add data first'}</button></div>`;  // "first" only when nothing is attached (2026-12-08)
       } else if (m.kind === 'synthetic_way') {
         const offer = esc(JSON.stringify(m.offer || {}));
         body = `<p>${esc(m.text)}</p><div class="row"><button type="button" class="btn primary sm" data-syn-ai='${offer}'>1 · Build it with AI</button><button type="button" class="btn sm" data-syn-describe="1">2 · I'll describe it, then approve</button></div>`;
@@ -2618,7 +2620,20 @@ DC.view('home', {
     });
 
     /* ---------- bring the data ---------- */
+    /* With a chat open, the start page's column is hidden (ds.css), and with it this card: every way to bring data from the
+       chat (Attach data, Upload a sample, Connect a source, Simulate data) opened a card no one could see (2026-12-08). The
+       card now sits inside the open chat, above the composer, and goes back to the start page when the chat closes. */
+    const bringHome = (() => { const c = $('#home-bring', el); return { parent: c.parentElement, next: c.nextSibling }; })();
+    function placeBring() {
+      const card = $('#home-bring', el), chat = $('#home-chat', el);
+      if (!chat.hidden) {
+        const foot = chat.querySelector(':scope > .panel-foot:last-child');
+        if (card.parentElement !== chat || card.nextElementSibling !== foot) chat.insertBefore(card, foot);
+      } else if (card.parentElement !== bringHome.parent) bringHome.parent.insertBefore(card, bringHome.next);
+    }
+    function closeBring() { $('#home-bring', el).hidden = true; $('#home-connect', el).setAttribute('aria-expanded', 'false'); }
     function openBring(tab) {
+      placeBring();
       const card = $('#home-bring', el);
       card.hidden = false; $('#home-connect', el).setAttribute('aria-expanded', 'true');
       if (tab && tab !== '1') { const b = $(`[data-tabs="hsrc"] [data-tab="${tab}"]`, el); if (b) b.click(); }
@@ -2631,6 +2646,7 @@ DC.view('home', {
       if (e.target.closest('#ds-rail-build')) { build(); return; }
       const mp = e.target.closest('[data-map-act]'); if (mp) { mapAct(mp); return; }
       const ob = e.target.closest('[data-open-bring]'); if (ob) { openBring(ob.dataset.openBring); return; }
+      if (e.target.closest('[data-bring-close]')) { closeBring(); return; }
       const b = e.target.closest('[data-build]'); if (b) { build(); return; }
       const fo = e.target.closest('[data-follow]'); if (fo) { DC.state.internSession = fo.dataset.follow; if (fo.dataset.project) DC.state.projectId = fo.dataset.project; location.hash = 'intern'; return; }
       const op = e.target.closest('[data-open-project]'); if (op) { DC.state.projectId = op.dataset.openProject; location.hash = 'project'; return; }

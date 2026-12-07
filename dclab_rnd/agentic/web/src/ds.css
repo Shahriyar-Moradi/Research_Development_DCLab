@@ -365,6 +365,8 @@ html:not([data-mode="ds"]) .ds-only { display: none !important; }
 [data-mode="ds"] #home-chat > #home-intent[hidden], [data-mode="ds"] #home-chat > #home-brief[hidden] { display: none !important; }
 [data-mode="ds"] #home-chat > #home-intent { flex: none; max-width: var(--ds-chat-col); width: calc(100% - 40px); margin: 12px auto 0; padding: 6px 12px; gap: 6px; border: 1px solid var(--ts-border); border-radius: 999px; background: var(--ts-surface); font-size: calc(12px * var(--font-scale, 1)); }
 [data-mode="ds"] #home-chat > #home-intent #home-intent-change { display: none; }
+/* Bring the data, opened from the chat (2026-12-08): inside the chat, above the composer, scrolling on its own */
+[data-mode="ds"] #home-chat > #home-bring:not([hidden]) { flex: none; max-height: 48vh; max-width: var(--ds-chat-col); width: calc(100% - 40px); overflow-y: auto; margin: 10px auto 0; }
 [data-mode="ds"] #home-chat > #home-planner:not([hidden]),
 [data-mode="ds"] #home-chat > #home-inspect:not([hidden]) { flex: none; max-height: 36vh; max-width: var(--ds-chat-col); width: calc(100% - 40px); overflow-y: auto; margin: 10px auto 0; }
 [data-mode="ds"] #home-chat > .panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 26px 20px 22px; scrollbar-width: thin; border-top: 0; }
