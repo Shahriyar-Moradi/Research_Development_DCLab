@@ -1008,3 +1008,11 @@ mark { background: var(--warn-soft); color: inherit; padding: 0 2px; border-radi
   font-family: var(--font-ui); font-size: calc(12px * var(--font-scale, 1)); font-weight: 500; line-height: 1.4;
 }
 .dc-tip[hidden] { display: none !important; }
+
+/* The owner's pages and every way to them, hidden from a member who is not the owner (2026-12-07; core.js OWNER_ONLY_VIEWS).
+   The server refuses their routes anyway: this only keeps doors that would not open out of sight. */
+html[data-owner="no"] [data-nav="admin"],
+html[data-owner="no"] a[href="#admin"],
+html[data-owner="no"] a[href^="#admin/"],
+html[data-owner="no"] #ds-role option[value="admin"],
+html[data-owner="no"] .ds-set-note:has(#ds-settings-admin) { display: none !important; }

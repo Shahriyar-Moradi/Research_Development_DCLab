@@ -7010,6 +7010,14 @@ mark { background: var(--warn-soft); color: inherit; padding: 0 2px; border-radi
 }
 .dc-tip[hidden] { display: none !important; }
 
+/* The owner's pages and every way to them, hidden from a member who is not the owner (2026-12-07; core.js OWNER_ONLY_VIEWS).
+   The server refuses their routes anyway: this only keeps doors that would not open out of sight. */
+html[data-owner="no"] [data-nav="admin"],
+html[data-owner="no"] a[href="#admin"],
+html[data-owner="no"] a[href^="#admin/"],
+html[data-owner="no"] #ds-role option[value="admin"],
+html[data-owner="no"] .ds-set-note:has(#ds-settings-admin) { display: none !important; }
+
 /* ===== look.css ===== */
 /* The product's components drawn the TripsSource design kit's way (kit/, Tripssource_UI/TripsSource-Design-Kit.pdf).
    Loaded last in app.css. The page's markup, words and behaviour are the product's own and unchanged: these rules give
@@ -8847,6 +8855,22 @@ html:not([data-mode="ds"]) .ds-only { display: none !important; }
   .tm-act { flex-wrap: wrap; }
   .tm-stream { max-height: none; }
 }
+
+/* ---------- Sign-in (the owner, 2026-12-07): the same look as the app behind it ----------
+   The warm page, one white card with the app's soft shadow, the welcome side as a soft warm well
+   (not the dark ink panel of the Developer look), green checks, the green primary button. */
+[data-mode="ds"] .signin { background: var(--ds-page); }
+[data-mode="ds"] .signin-wrap { border-radius: 20px; border: 0; box-shadow: var(--ts-shadow-card), 0 24px 60px -28px rgb(70 50 25 / .18); background: var(--ts-surface); }
+[data-mode="ds"] .signin-hero { background: var(--ts-surface-sunken); color: var(--ts-text); gap: 22px; }
+[data-mode="ds"] .signin-hero h2 { color: var(--ts-text); font-family: var(--ts-font-display); font-weight: 650; font-size: calc(30px * var(--font-scale, 1)); letter-spacing: -.02em; line-height: 1.15; }
+[data-mode="ds"] .signin-hero .brand-name { color: var(--ts-text); }
+[data-mode="ds"] .signin-points li { opacity: 1; color: var(--ts-text-secondary); }
+[data-mode="ds"] .signin-points li::before { color: var(--ts-brand-deep); }
+[data-mode="ds"] .signin-hero .xs { opacity: 1; color: var(--ts-text-muted); }
+[data-mode="ds"] .signin-card h1 { font-family: var(--ts-font-display); font-weight: 650; font-size: calc(30px * var(--font-scale, 1)); letter-spacing: -.02em; }
+[data-mode="ds"] .signin-card .btn.primary { height: 46px; border-radius: 12px; }
+[data-mode="ds"] .signin-card input { border-radius: 12px; }
+@media (max-width: 760px) { [data-mode="ds"] .signin-wrap { box-shadow: var(--ts-shadow-card); } }
 
 /* ===== worked-cases.css ===== */
 .wc-page { margin:0; background:#f5f5ef; color:#192c27; font:16px/1.6 Inter, system-ui, sans-serif; }

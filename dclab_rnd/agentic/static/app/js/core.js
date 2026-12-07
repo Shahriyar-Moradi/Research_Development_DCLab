@@ -157,6 +157,10 @@
     */
   ];
   const HIDDEN_VIEWS = new Set(['evidence', 'lab', 'benchmark', 'policy']);  // the hidden Library: not offered in search either
+  /* The owner's pages (2026-12-07: "for demo user remove admin, all things related to admin; only me, the owner, has all"). The
+     server already refuses their routes to every other role (accounts/guard.py "admin"); with sign-in on, a member who is not
+     the owner does not see them at all: not in the menu, the search, the tours, "View as" or a link (html[data-owner="no"]). */
+  const OWNER_ONLY_VIEWS = new Set(['admin']);
 
   /* A project's pages as five tabs, each with a page picker (v6). A tab remembers the page last opened in it. */
   const PROJECT_GROUPS = [
@@ -701,7 +705,7 @@
 
   /* ---------------- router ---------------- */
   const VIEWS = {};
-  const state = { view: 'home', role: 'developer', bp: false, tour: null, step: 0, panes: {} };
+  const state = { view: 'home', role: 'developer', bp: false, tour: null, step: 0, panes: {}, owner: true };
   function view(name, def) { VIEWS[name] = Object.assign({ inited: false }, def); }
   function parseHash() {
     const [v, p] = (location.hash || '').replace(/^#/, '').split('/');
@@ -710,6 +714,10 @@
   }
   function currentHash() { return parseHash().view; }
   function show(name, paneId) {
+    if (!state.owner && OWNER_ONLY_VIEWS.has(name)) {  // an owner's page asked for by a member: Home instead
+      name = 'home'; paneId = undefined;
+      if (location.hash !== '#home') history.replaceState(null, '', '#home');
+    }
     const changed = state.view !== name;
     state.view = name;
     if (changed || paneId) ui.note('ui.page_viewed', { view: name, pane: paneId || '', route: '#' + name + (paneId ? '/' + paneId : '') });
@@ -754,6 +762,7 @@
     admin: 'Admin view: policies, budgets and approvals are editable.',
   };
   function setRole(role) {
+    if (role === 'admin' && !state.owner) role = 'developer';  // the Admin lens is the owner's
     state.role = role;
     document.body.dataset.role = role;
     const rs = $('#role-select'); if (rs) rs.value = role;
@@ -770,7 +779,7 @@
   function openToursModal() {
     modal.open({
       eyebrow: '<span class="eyebrow accent">Guided tours</span>', title: 'Walk through the product', hideConfirm: true, cancel: 'Close',
-      html: `<p>Each tour opens the pages in order and points at the part that matters. Use the bar at the bottom to move.</p><div class="stack tight">${Object.entries(TOURS).map(([k, t]) => `<button type="button" class="list-item panel" data-tour-start="${k}" data-style="border-radius:10px"><div class="li-main"><span class="li-title">${esc(t.name)}</span><span class="li-sub">${esc(t.blurb)}</span></div><span class="pill outline">${t.steps.length} steps</span></button>`).join('')}</div>`,
+      html: `<p>Each tour opens the pages in order and points at the part that matters. Use the bar at the bottom to move.</p><div class="stack tight">${Object.entries(TOURS).filter(([, t]) => state.owner || t.role !== 'admin').map(([k, t]) => `<button type="button" class="list-item panel" data-tour-start="${k}" data-style="border-radius:10px"><div class="li-main"><span class="li-title">${esc(t.name)}</span><span class="li-sub">${esc(t.blurb)}</span></div><span class="pill outline">${t.steps.length} steps</span></button>`).join('')}</div>`,
     });
   }
   const dsFrame = {
@@ -868,7 +877,7 @@
   /* ---------------- tours ---------------- */
   const TOURS = DEMO.tours || {};
   function startTour(key) {
-    if (!TOURS[key]) return;
+    if (!TOURS[key] || (!state.owner && TOURS[key].role === 'admin')) return;
     state.tour = key; state.step = 0;
     if (TOURS[key].role) setRole(TOURS[key].role);
     gotoStep();
@@ -906,10 +915,10 @@
   let palItems = [], palIndex = 0;
   function paletteSource(q) {
     const items = [];
-    Object.entries(VIEW_META).filter(([id]) => !HIDDEN_VIEWS.has(id)).forEach(([id, m]) => items.push({ group: 'Go to', label: m.label, hint: (m.crumbs || []).join(' / '), run: () => { location.hash = id; } }));
+    Object.entries(VIEW_META).filter(([id]) => !HIDDEN_VIEWS.has(id) && (state.owner || !OWNER_ONLY_VIEWS.has(id))).forEach(([id, m]) => items.push({ group: 'Go to', label: m.label, hint: (m.crumbs || []).join(' / '), run: () => { location.hash = id; } }));
     $$('.view > .pane').forEach((p, i, all) => {
       const v = p.closest('.view').id.replace(/^view-/, ''), m = VIEW_META[v];
-      if (!m || HIDDEN_VIEWS.has(v) || p === all.find(x => x.closest('.view') === p.closest('.view'))) return;
+      if (!m || HIDDEN_VIEWS.has(v) || (!state.owner && OWNER_ONLY_VIEWS.has(v)) || p === all.find(x => x.closest('.view') === p.closest('.view'))) return;
       items.push({ group: 'Sections', label: `${m.label} › ${p.dataset.label || p.dataset.pane}`, hint: (m.crumbs || []).join(' / '), run: () => { location.hash = v + '/' + p.dataset.pane; } });
     });
     const first = items.length;
@@ -925,7 +934,7 @@
     // dclab:closed-end
     items.push({ group: 'Actions', label: 'View as business', hint: 'role', run: () => setRole('business') });
     items.push({ group: 'Actions', label: 'View as developer', hint: 'role', run: () => setRole('developer') });
-    Object.entries(TOURS).forEach(([k, t]) => items.push({ group: 'Tours', label: 'Start the ' + t.name.toLowerCase(), hint: t.steps.length + ' steps', run: () => startTour(k) }));
+    Object.entries(TOURS).filter(([, t]) => state.owner || t.role !== 'admin').forEach(([k, t]) => items.push({ group: 'Tours', label: 'Start the ' + t.name.toLowerCase(), hint: t.steps.length + ' steps', run: () => startTour(k) }));
     RECORDS.forEach(r => items.push({ group: 'Evidence', label: `${r.id} · ${r.title}`, hint: TYPE_LABEL[r.type] || r.type, run: () => openRecord(r.id) }));
     const ql = q.trim().toLowerCase();
     if (!ql) return items.filter(i => i.group !== 'Evidence' && i.group !== 'Sections').concat(items.filter(i => i.group === 'Evidence').slice(0, 6));
@@ -1467,6 +1476,8 @@
     wireSignIn();
     const auth = server.config && server.config.auth;
     if (auth && auth.mode !== 'none' && !auth.signed_in) { showSignIn(auth.mode); return; }  // nothing of the workspace before sign-in
+    state.owner = !auth || auth.mode === 'none' || auth.role === 'owner';  // no sign-in: the machine's one person is its owner
+    document.documentElement.dataset.owner = state.owner ? 'yes' : 'no';
     paintAccount(auth);
     let bpOn = false;
     try { bpOn = localStorage.getItem('dclab-demo-bp') === '1'; } catch (e) { /* ignore */ }
@@ -1493,6 +1504,7 @@
 
   /* ---------------- accounts (package 10.2, part C): the sign-in screen, the workspace switcher, the avatar ---------------- */
   function showSignIn(mode, note) {
+    document.documentElement.dataset.mode = 'ds';  // the sign-in screen wears the same Data science look as the app behind it
     document.querySelector('.app').hidden = true;
     const box = $('#signin');
     box.hidden = false;

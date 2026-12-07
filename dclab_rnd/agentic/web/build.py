@@ -32,7 +32,9 @@ VIEWS = ["home", "projects", "dashboard", "new", "project", "solution", "noteboo
 VIEWS = [v for v in VIEWS if (SRC / "views" / f"{v}.html").is_file()]  # the open edition leaves some pages out
 DATA = [("records.js", "DEMO_RECORDS", "records.json"), ("review.js", "DEMO_REVIEW", "copilot_review.json"),
         ("sft.js", "DEMO_SFT", "sft.json")]
-HEAD = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+# data-mode="ds" from the first paint: the app is always drawn in the Data science look (core.js), so the page opens in it
+# rather than flashing the Developer look while the sign-in check is still on its way (2026-12-07)
+HEAD = ('<!doctype html>\n<html lang="en" data-mode="ds">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
         '<meta name="color-scheme" content="light dark">\n')
 # app.css, in this order: the TripsSource design kit (kit/, copied unchanged), the product's design system on its tokens
