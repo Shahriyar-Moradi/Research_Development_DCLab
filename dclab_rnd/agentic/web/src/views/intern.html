@@ -271,7 +271,7 @@ df["is_weekend"] = weekday >= 5`)}<pre class="term" data-style="margin-top:6px">
     const short = (t, n = 120) => { t = String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
     const grab = (text, key) => { const m = new RegExp('"' + key + '":\\s*(\\d+|"[^"]*")').exec(text || ''); return m ? m[1].replace(/^"|"$/g, '') : null; };
 
-    function realUser(text, iso) { return `<div class="msg user"><span class="avatar">SM</span><div class="msg-body"><span class="who">You <span>${esc(when(iso))}</span></span><div class="bubble">${esc(text)}</div></div></div>`; }
+    function realUser(text, iso) { return `<div class="msg user"><span class="avatar">${esc(DC.myInitials())}</span><div class="msg-body"><span class="who">You <span>${esc(when(iso))}</span></span><div class="bubble">${esc(text)}</div></div></div>`; }
     /* One line for a tool call: what it was asked, or what came back. The full arguments and result are in its body. */
     function shortSum(st) {
       const a = st.arguments || {}, r = st.summary || '';

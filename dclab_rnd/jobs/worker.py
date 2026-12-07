@@ -119,7 +119,8 @@ SYSTEM_KINDS = frozenset({("students", "loop"), ("collect", "nightly"), ("store"
 def system_job(job: dict[str, Any]) -> bool:
     """A job the server queued for itself: one of ``SYSTEM_KINDS``, queued by the agent, with no person and no project,
     draft or session. With sign-in on, these ran into the person check and failed every night (2026-12-08): no person
-    is there to check, and a job a person queued always carries them (``JobStore.enqueue`` records ``current()``)."""
+    is there to check, and a job a person queued always carries them (``JobStore.enqueue`` records ``current()``).
+    A retry records nobody, so retrying one of these by hand is refused (``Services.prepare_retry``)."""
     payload = job.get("payload") or {}
     return ((job.get("kind"), job.get("key")) in SYSTEM_KINDS and job.get("by") == "agent" and not job.get("user")
             and not any(payload.get(k) for k in ("project_id", "draft_id", "session_id", "problem_id")))

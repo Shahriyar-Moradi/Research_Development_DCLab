@@ -499,6 +499,8 @@ def sweep_due(services: Any, now: Optional[float] = None) -> Optional[dict[str, 
     """The job, queued when a run is due (one at a time: a queued or running one holds the key)."""
     from .jobs import ActiveJob
 
+    if getattr(services, "primary", True) is False:  # one collector for the server: never one per account's workspace
+        return None
     if not due(HOME, now):
         return None
     try:

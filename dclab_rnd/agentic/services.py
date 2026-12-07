@@ -258,6 +258,11 @@ class Services:
     def prepare_retry(self, job: dict[str, Any]) -> Any:
         """Before a job is queued again: the same checks a new request passes, and its domain put back to "queued".
         Returns what ``undo_retry`` needs when the retry then loses the key to another job."""
+        from ..jobs.worker import system_job
+        from ..memory.scope import auth_enabled
+
+        if auth_enabled() and system_job(job):  # a retry records no person, so it would run unchecked
+            raise HTTPException(409, "The server runs this job on its own schedule, so it is not retried by hand")
         payload = job.get("payload") or {}
         if job["kind"] == "stage":
             p = self.project(payload["project_id"])

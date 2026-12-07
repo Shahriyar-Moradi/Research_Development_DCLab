@@ -718,7 +718,7 @@ DC.view('home', {
       $('#home-thread', el).innerHTML = '';
       // Data science puts the start box away once a chat is open, so the person's first sentence is the first bubble (the owner,
       // 2026-11-02: "no user prompt in the chat"); Developer keeps it in the start box and hides this one
-      if (draft.problem) $('#home-thread', el).insertAdjacentHTML('beforeend', `<div class="msg user ds-only ds-first"><span class="avatar">SM</span><div class="msg-body"><div class="who">You</div><div class="bubble">${esc(draft.problem)}</div></div></div>`);
+      if (draft.problem) $('#home-thread', el).insertAdjacentHTML('beforeend', `<div class="msg user ds-only ds-first"><span class="avatar">${esc(DC.myInitials())}</span><div class="msg-body"><div class="who">You</div><div class="bubble">${esc(draft.problem)}</div></div></div>`);
       $('#home-task', el).value = draft.problem;
       syncTaskUI();
       $('#home-chat-sub', el).textContent = draft.project_id
@@ -1871,7 +1871,7 @@ DC.view('home', {
       if (live) live.remove();
       if (m.role === 'user') {
         $$('.ask-card:not([data-done])', thread).forEach(card => { card.dataset.done = '1'; $$('.ask-option', card).forEach(b => { b.disabled = true; if (b.dataset.answer === m.text) b.setAttribute('aria-pressed', 'true'); }); });
-        thread.insertAdjacentHTML('beforeend', `<div class="msg user"><span class="avatar">SM</span><div class="msg-body"><div class="who">You <span>${esc((m.at || '').slice(11, 16))}</span></div><div class="bubble">${esc(m.text)}</div></div></div>`);
+        thread.insertAdjacentHTML('beforeend', `<div class="msg user"><span class="avatar">${esc(DC.myInitials())}</span><div class="msg-body"><div class="who">You <span>${esc((m.at || '').slice(11, 16))}</span></div><div class="bubble">${esc(m.text)}</div></div></div>`);
         return scrollThread();
       }
       let body = '';
@@ -2632,6 +2632,7 @@ DC.view('home', {
       } else if (card.parentElement !== bringHome.parent) bringHome.parent.insertBefore(card, bringHome.next);
     }
     function closeBring() { $('#home-bring', el).hidden = true; $('#home-connect', el).setAttribute('aria-expanded', 'false'); }
+    function brought() { closeBring(); $('#home-chat', el).scrollIntoView({ behavior: 'smooth', block: 'start' }); }  // data is on its way: back to the chat
     function openBring(tab) {
       placeBring();
       const card = $('#home-bring', el);
@@ -2658,7 +2659,7 @@ DC.view('home', {
         const kind = c.dataset.connect, X = DC.connectors;
         if (kind === 'kaggle') { X.kaggleSearch($('#home-kaggle-q', el).value, $('#home-kaggle-list', el)); return; }
         try { await ensureDraft({ data: true }); } catch (err) { draftFailed(err); return; }
-        const started = () => $('#home-chat', el).scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const started = () => brought();
         if (kind === 'hf') X.importHF(S.draft.id, { dataset: $('#home-hf-id', el).value.trim(), revision: $('#home-hf-rev', el).value.trim(), split: $('#home-hf-split', el).value.trim(), config: $('#home-hf-cfg', el).value.trim() }).then(started).catch(err => { if (err.message !== 'no dataset') toast(err.message, { ok: false }); });
         if (kind === 'database') X.database(S.draft.id, started);
         if (kind === 'cloud') X.cloud(S.draft.id, started);
@@ -2666,7 +2667,7 @@ DC.view('home', {
       }
       const k = e.target.closest('[data-kaggle-ref]');
       if (k) {
-        try { await ensureDraft({ data: true }); await DC.connectors.importKaggle(S.draft.id, k.dataset.kaggleRef); k.disabled = true; k.textContent = 'Importing…'; $('#home-chat', el).scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        try { await ensureDraft({ data: true }); await DC.connectors.importKaggle(S.draft.id, k.dataset.kaggleRef); k.disabled = true; k.textContent = 'Importing…'; brought(); }
         catch (err) { if (err.message !== 'no problem') toast(err.message, { ok: false }); }
       }
     });
@@ -2714,7 +2715,7 @@ DC.view('home', {
     $('#home-samples', el).addEventListener('click', async e => {
       const tr = e.target.closest('tr[data-sample]'); if (!tr || e.target.closest('[data-record]')) return;
       try { await ensureDraft({ data: true }); } catch (err) { draftFailed(err); return; }
-      try { await DC.client.sample(S.draft.id, { body: { key: tr.dataset.sample } }); $('#home-chat', el).scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      try { await DC.client.sample(S.draft.id, { body: { key: tr.dataset.sample } }); brought(); }
       catch (err) { toast(err.message, { ok: false }); }
     });
     DC.synthetic.setup($('#home-syn-template-field', el));
@@ -2722,7 +2723,7 @@ DC.view('home', {
       try { await ensureDraft({ data: true }); } catch (e) { draftFailed(e); return; }
       try {
         await DC.client.syntheticData(S.draft.id, { body: { prompt: $('#home-syn-prompt', el).value || S.draft.problem, rows: Number($('#home-syn-rows', el).value), template: DC.synthetic.chosen($('#home-syn-template-field', el)) } });
-        $('#home-chat', el).scrollIntoView({ behavior: 'smooth', block: 'start' });
+        brought();
       } catch (err) { toast(err.message, { ok: false }); }
     });
 

@@ -1550,6 +1550,10 @@
     const parts = String(text || '').replace(/@.*/, '').split(/[\s._-]+/).filter(Boolean);
     return (parts.length > 1 ? parts[0][0] + parts[1][0] : (parts[0] || '?').slice(0, 2)).toUpperCase();
   }
+  function myInitials() {
+    const auth = server.config && server.config.auth;
+    return auth && auth.mode !== 'none' ? initials(auth.name || auth.username || auth.email || 'You') : 'OW';
+  }
   /* The Data science sidebar's account line was the demo's fixed "Shahriyar · Workspace Owner": every signed-in person,
      a viewer too, saw the owner's name and role (2026-12-08). It now names who is signed in and their role. */
   function paintDsAccount(auth) {
@@ -1560,7 +1564,7 @@
     const role = signedIn ? String(auth.role_label || auth.role || '') : 'This machine · no sign-in';
     const name = $('.ds-account-name', box), pic = $('.avatar', box);
     if (name) { name.textContent = who; const small = document.createElement('small'); small.textContent = role; name.appendChild(small); }
-    if (pic) pic.textContent = signedIn ? initials(who) : 'OW';
+    if (pic) pic.textContent = myInitials();
   }
   function paintAccount(auth) {
     paintDsAccount(auth);
@@ -1879,7 +1883,7 @@
     },
   };
 
-  window.DC = { ui, tooltip, wfFlow, decisionForm, states, projectSwitch, loading, showSignIn, explanation, synthetic, loadRecords, setNavCount, currentProject, markSample, connectors, setProjectLabel, graph, api, stream, poll, config, applyDataStyles, selectPane, reveal, $, $$, esc, fmt, pct, int, icon, chip, chips, linkIds, openRecord, toast, drawer, modal, charts, binormal, Phi, PhiInv, highlightPy, codeBlock, view, hydrate, Decisions, decideButtons, FEATURES, FMAP, STATUS_LABEL, RECORDS, REC, state, setRole, setBlueprint, startTour, applyBlueprintAttrs, copyText, TYPE_LABEL, TYPE_CLS };
+  window.DC = { myInitials, ui, tooltip, wfFlow, decisionForm, states, projectSwitch, loading, showSignIn, explanation, synthetic, loadRecords, setNavCount, currentProject, markSample, connectors, setProjectLabel, graph, api, stream, poll, config, applyDataStyles, selectPane, reveal, $, $$, esc, fmt, pct, int, icon, chip, chips, linkIds, openRecord, toast, drawer, modal, charts, binormal, Phi, PhiInv, highlightPy, codeBlock, view, hydrate, Decisions, decideButtons, FEATURES, FMAP, STATUS_LABEL, RECORDS, REC, state, setRole, setBlueprint, startTour, applyBlueprintAttrs, copyText, TYPE_LABEL, TYPE_CLS };
   const start = () => config().catch(() => null).then(boot);  // the server says first whether someone must sign in
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else setTimeout(start, 0);
 })();

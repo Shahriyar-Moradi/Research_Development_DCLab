@@ -5,6 +5,7 @@ import os
 import sys
 import tempfile
 import threading
+import types
 import time
 import unittest
 from pathlib import Path
@@ -269,6 +270,26 @@ class SystemJobTests(unittest.TestCase):
             self.assertEqual(done["status"], "failed", (kind, payload, by))
             self.assertIn("missing an authenticated initiating principal", done["error"])
         self.assertEqual(self.ran, ["students"])
+
+    def test_a_person_cannot_retry_a_server_job_past_the_check(self):
+        from fastapi import HTTPException
+
+        from dclab_rnd.agentic.services import Services
+
+        job = self.jobs.enqueue("collect", "nightly", {}, by="agent")
+        with self.assertRaises(HTTPException) as refused:
+            Services.prepare_retry(types.SimpleNamespace(), job)
+        self.assertEqual(refused.exception.status_code, 409)
+
+    def test_only_the_servers_own_workspace_queues_the_collector(self):
+        from dclab_rnd import collector
+
+        queued = []
+        queue_job = lambda *a, **k: queued.append(a) or {"id": "j"}
+        with mock.patch.object(collector, "due", return_value=True):
+            self.assertIsNone(collector.sweep_due(types.SimpleNamespace(primary=False, queue_job=queue_job)))
+            collector.sweep_due(types.SimpleNamespace(primary=True, queue_job=queue_job))
+        self.assertEqual(len(queued), 1)
 
 
 class ServerTests(unittest.TestCase):
