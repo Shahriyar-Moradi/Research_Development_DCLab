@@ -62,7 +62,11 @@ def outline_of(text: str) -> tuple[Optional[str], str]:
     """The need and the outline below its heading; (None, "") when the reply is not an outline."""
     need = checks.need_of(text)
     found = OUTLINE.search(str(text or ""))
-    body = str(text)[found.end():].strip() if found else ""
+    if found:
+        body = str(text)[found.end():].strip()
+    else:  # HAB-072: 3 of 16 outlines came without their heading, the lines right under the need: read so, not wasted
+        body = checks.without_need_line(text)
+        body = body if re.search(r"^\W*decision\s*:", body, re.I | re.M) else ""
     return (need, body) if need and body else (None, "")
 
 

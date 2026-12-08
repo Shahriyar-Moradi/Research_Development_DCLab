@@ -248,6 +248,16 @@ class ParallelTests(unittest.TestCase):
         self.assertEqual(out["calls"], ["architect_outline", "architect"])
         self.assertEqual(writers.asked, [])
 
+    def test_an_outline_without_its_heading_is_read(self):
+        """HAB-072: Haiku wrote the outline's lines right under the need line, without "## Outline" (3 of 16)."""
+        bare = OUTLINE.replace("## Outline\n", "")
+        self.assertEqual(parallel.outline_of(bare)[0], "full")
+        self.assertIn("Chosen option", parallel.outline_of(bare)[1])
+        self.assertEqual(parallel.outline_of("Need: full\n\nI am not sure what you mean."), (None, ""))
+        with switched():
+            out = nodata.solve(GYM, gateway=Gateway(Writers(outline=bare)))
+        self.assertEqual(out["calls"][:2], ["architect_outline", "architect_parts:3"])
+
     def test_switched_off_one_request_writes_the_whole_answer_as_before(self):
         writers = Writers()
 
