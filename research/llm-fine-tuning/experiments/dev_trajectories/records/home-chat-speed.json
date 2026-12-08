@@ -1,0 +1,174 @@
+{
+ "package": "home-chat-speed",
+ "title": "Home chat speed: show the work while it happens, drop unneeded model calls, try the blueprint in parallel, and make the numbers checker right before anything else",
+ "date": "2026-12-08",
+ "request": "The owner saw Home take a long time on big answers (71 s for a no-data blueprint, the answer seeming to come in two processings) and asked to make it fast: answer fast, move work to the background, run things in parallel. After the parallel experiment the owner said: do not sacrifice the quality, fix all, make quality the main goal.",
+ "spec": "Measure first; show words and cards the moment they exist; remove model calls that are not needed; try the blueprint as an outline plus parts written at once and keep it only if it wins on the same 16 people; never trade quality for speed: a right sum is never failed or deleted, an invented number never passes as checked.",
+ "plan": [
+  "Part 0: timing on every model request (started_at, first token, thinking tokens, the turn id) and make home-speed to read it",
+  "Part 1: the lead agent and the architect stream; a card is shown when ready; the spinner stays until the turn ends",
+  "Part 2: no table tools when no table is attached; the closing words after a blueprint written by code, not a model call",
+  "Part 3: the blueprint as an outline and three parts at once behind DCLAB_NO_DATA_PARALLEL, measured against one request (HAB-071 to 073)",
+  "Quality: replay the numbers checker over the kept answers, fix every way it failed a right sum, add concrete number rules to the architect prompt, three adversarial reviews"
+ ],
+ "decisions": [
+  {
+   "decision": "no job queue or background worker for Home turns",
+   "why": "the records showed 99.5% of the 71 s is model calls in a chain; code work is 0.3 s"
+  },
+  {
+   "decision": "the parallel blueprint stays off",
+   "why": "on Haiku it was about 10 s faster (49 to 50 s against 59 to 66 s) but cost 50 to 70% more and was accepted less often in HAB-073 (13 of 16 against 15); on Qwen faster but accepted 13 against 15"
+  },
+  {
+   "decision": "no shortcut that skips the rewrite when only the numbers check fails",
+   "why": "it would delete sentences instead of fixing them; the owner put quality first"
+  },
+  {
+   "decision": "fix the checker, not loosen the rules",
+   "why": "a replay over 54 kept Haiku answers showed the old checker deleted right sentences (a chain with its working, a minus sign, 100% as the whole, a share written as 0.05); the rest of the deletions were real rule breaks (time windows nobody gave, illustrations with invented numbers, results without their sum), which the prompt now names"
+  },
+  {
+   "decision": "kinds (count, share, money, either) only ever refuse a % where the value cannot be a share",
+   "why": "the second review closed 180 × 1.5% = 270%; stricter kinds then failed right sums such as 50,000 / 30 × 1.5% = 25 and 24 × 3.75% = 90% (third review)"
+  }
+ ],
+ "change": "dclab_rnd/models/gateway.py and draft/case_home.py (timing, Part 0), scripts/home_speed.py, agents/case_agent.py (offered(state), close_by_code, solution_closing, Part 2), nodata/parallel.py with prompts no_data_skeleton.md and no_data_section.md (Part 3, off), agent_eval/harness_ablation (arm blueprint_parallel, switch_refusal, --allow-claude-arms), nodata/economics.py (the numbers checker: chains of any length cut into sums by _runs, a working's numbers sourced or the sum's own steps, kinds, the whole only as the start of a subtraction, a sum to 100% a source, the text's own copy of each sum, bold around numbers, a bracket around one number, a minus after a currency mark, a result of zero refused, a person's share written as a decimal, bounded matching), nodata/checks.py (strip_unsaid reads each sum's whole through economics.masked), prompts/no_data_architect.md (three concrete number rules), tests/test_nodata_v2.py, tests/test_nodata_parallel.py, tests/test_harness_ablation.py, tests/test_nodata_product.py.",
+ "findings": [
+  {
+   "verdict": "confirmed",
+   "id": "S1",
+   "source": "self",
+   "severity": "behaviour",
+   "defect": "a live run meant for Qwen went to Claude Haiku",
+   "scenario": "harness ablation with --arm-model qwen/qwen3.8-flash",
+   "cause": ".env sets DCLAB_MODEL, the one-model switch, which wins over --arm-model",
+   "fix": "switch_refusal refuses the run unless the switch is blank or the arms are allowed to be Claude",
+   "test": "SwitchRefusalTests"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "S2",
+   "source": "self",
+   "severity": "behaviour",
+   "defect": "3 of 16 outlines were thrown away",
+   "scenario": "HAB-072: the outline came without its heading",
+   "cause": "outline_of looked only under '## Outline'",
+   "fix": "read the lines under the need when they hold 'Decision:'",
+   "test": "test_nodata_parallel"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R1",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "failed parts were scored, a partial repair deleted headings, errors were lost, one client was shared across threads",
+   "scenario": "a part request fails or its repair rewrites one heading",
+   "cause": "Part 3 first version",
+   "fix": "Written.failures, merged repair, own client per part",
+   "test": "test_nodata_parallel"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "N1",
+   "source": "self",
+   "severity": "behaviour",
+   "defect": "right sums with their working were called wrong and their sentences deleted",
+   "scenario": "180 × 1.5% − 4 = 2.70 − 4 = −1.30 (HAB-072)",
+   "cause": "the sum was read only up to the first result; the minus sign was not read; 100% counted as a number nobody gave",
+   "fix": "CHAIN, signed numbers, the whole",
+   "test": "test_a_sum_with_its_working_a_negative_result_and_the_whole_are_read_right"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "N2",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "an invented number could pass through a chain's working, and 100% leaked as a claim",
+   "scenario": "180 × 1.5% − 4 = 2.70 − 104 + 100 = −1.30, and churn costs 104",
+   "cause": "the working was checked only for its value",
+   "fix": "a working's numbers must be sourced or a step of the sum",
+   "test": "same test"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "N3",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "100% was a free operand anywhere; a share matched a count of the same digits; a split sum was kept in rebuilt text so its sentence was deleted; a sum to 100% did not make 100% a source; bold mid-chain and a bracket before a unit word broke right sums",
+   "scenario": "100% + 100% = 200%; 180 × 1.5% = 270%; 100% − 1.5% churn = 98.5% × 50,000 = 49,250",
+   "cause": "second review of the first fix",
+   "fix": "_operands, kinds, original slices, keep_whole, _BOLD, _bare lookbehind",
+   "test": "test_the_whole_a_shares_kind_and_the_text_as_written_the_second_review"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "N4",
+   "source": "self",
+   "severity": "behaviour",
+   "defect": "a person's 5% written as 0.05 deleted the sentence",
+   "scenario": "0.05 × 10,000 = 500 conversions (HAB-072 ND-10)",
+   "cause": "0.05 is not the same written number as 5%",
+   "fix": "_sourced accepts an unsigned decimal equal to a share the person gave",
+   "test": "same test"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "N5",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "kinds too strict, and chains of three steps or a restated value not read",
+   "scenario": "50,000 / 30 × 1.5% = 25; 24 × 3.75% = 90%; €0.50 × 1.5% = €0.0075; 4 / 180 = 0.022 = 2.2%; 50,000 × (2.70 − 4) = 50,000 × −1.30 = −65,000",
+   "cause": "third review",
+   "fix": "looser kinds with MONEY, CHAIN with up to 8 steps cut by _runs, a bracket around one number, a minus after a currency mark, a zero result refused",
+   "test": "test_longer_chains_rates_and_money_the_third_review"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "N6",
+   "source": "reviewer",
+   "severity": "behaviour",
+   "defect": "a working approved its own invented numbers, and a coarsely rounded result drifted through the next sum",
+   "scenario": "180 × 1.5% − 4 = 2.70 − (104) + (100) = −1.30; 4 × 1.5% = 0.1 × 50,000 = 5,000 (truly 3,000)",
+   "cause": "a working's numbers were checked against steps that included its own; a checked result was carried on at its rounded value",
+   "fix": "each working is checked against the steps before it; every checked result keeps its exact value and a later sum more than 2% off it is wrong",
+   "test": "test_a_working_never_approves_itself_and_a_rounded_result_never_drifts_the_fourth_review"
+  }
+ ],
+ "measurements": [
+  {
+   "name": "Home turn timing from the records (draft 000711a0d5eb, turn 3)",
+   "gate": "no gate: the baseline",
+   "fixed_before_run": true,
+   "result": "71.2 s: lead agent 8.1 + 1.8, architect 55.3, closing 5.6, code 0.3",
+   "verdict": "not scored"
+  },
+  {
+   "name": "parallel blueprint against one request, 16 people (HAB-071 Qwen, HAB-072 and HAB-073 Haiku)",
+   "gate": "keep the winner on quality, then time and cost",
+   "fixed_before_run": true,
+   "result": "parallel lost, so it stays off. Qwen: solo 194 s, EUR 0.106, accepted 15; parallel 141 s, EUR 0.136, 13. Haiku HAB-073: solo 59 s, EUR 0.094, 15; parallel 50 s, EUR 0.161, 13",
+   "verdict": "fail"
+  },
+  {
+   "name": "replay of the numbers checker over 54 kept Haiku answers (HAB-072, HAB-073), old against new",
+   "gate": "fewer right sentences deleted, nothing invented newly passing",
+   "fixed_before_run": true,
+   "result": "sentences deleted 71 to 58; sums called wrong 2 to 0; sums verified 155 to 168; no sentence deleted by the new checker that the old kept",
+   "verdict": "pass"
+  }
+ ],
+ "outcome": "Home shows its work as it happens and makes two model requests fewer on a blueprint turn; the parallel blueprint is measured and off; the numbers checker no longer fails or deletes the right sums found in real answers, and four adversarial reviews closed every way found for an invented number to pass.",
+ "lessons": [
+  "measure where the time goes before moving work to the background: here 99.5% was model calls",
+  "a speed shortcut that deletes content is a quality loss; fix the checker that causes the rewrite",
+  "replay a checker over real kept answers: it finds the false failures that made-up test sentences miss",
+  "every tightening of a checker needs the opposite test: right sums a model plausibly writes must still pass"
+ ],
+ "risks": [
+  "the remaining deletions are real rule breaks; whether the new prompt rules reduce them is measured only by the live run",
+  "a fraction the person said in words ('around a third' as 1/3) is still not a source",
+  "the kinds are a heuristic: a share of a count above one whole must be written as a count"
+ ],
+ "commits": []
+}

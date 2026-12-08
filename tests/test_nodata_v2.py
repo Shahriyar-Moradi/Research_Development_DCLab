@@ -5,6 +5,7 @@ import os
 import re
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -120,6 +121,100 @@ class NumbersTests(unittest.TestCase):
         for text in ("90 / 2,400 = **3.75%**", "2,400 members × €45 = €108,000", "3.75% (90 / 2,400)", "۹۰ / ۲٬۴۰۰ = ۳٫۷۵٪", "90 / 2,400 = 3.75٪"):
             self.assertEqual(len(economics.verify(text, [GYM])["verified"]), 1, text)
             self.assertEqual(economics.unsaid(text, [GYM]), [], text)
+
+    def test_a_sum_with_its_working_a_negative_result_and_the_whole_are_read_right(self):
+        """HAB-072/073 (2026-12-08): right sums were failed and then deleted from the answer. A chain with its working was
+        read as "180 × 1.5% − 4 = 2.70" and called wrong, a minus sign was not read, and 100% (the whole) counted as a
+        number nobody gave. Each sent the answer back to be written again, and code removed the right sentence after."""
+        fraud = "50,000 card payments a month, about 1.5% are fraud, a fraud costs us 180, and a manual review costs 4."
+        right = ("Reviewing at random loses money: 180 × 1.5% − 4 = 2.70 − 4 = −1.30 per payment, and 50,000 × −1.30 = −65,000 "
+                 "a month. Approving everything is right 100% − 1.5% = 98.5% of the time and catches nothing.")
+        self.assertEqual(economics.unsaid(right, [fraud]), [])
+        self.assertEqual(len(economics.verify(right, [fraud])["verified"]), 3)
+        self.assertEqual(checks.strip_unsaid(right, [fraud]), (right, []))
+        for wrong in ("180 × 1.5% − 4 = 3.70 − 4 = −1.30", "100% − 1.5% = 97%", "180 × 1.5% − 4 = 2.70 − 4 = −2.30"):
+            found = economics.verify(wrong, [fraud])  # wrong arithmetic, or working with a number that is no step of the sum
+            self.assertEqual((found["verified"], len(found["wrong"]) + len(found["unsourced"])), ([], 1), wrong)
+            self.assertTrue(economics.unsaid(wrong, [fraud]), wrong)
+        self.assertEqual(economics.unsaid("100% of buyers will stay.", [fraud]), ["100%"])  # the whole as a claim is still a claim
+        # the review of 2026-12-08: never a number laundered through the working of a chain, or 100% through a checked sum
+        for invented in ("180 × 1.5% − 4 = 2.70 − 104 + 100 = −1.30, and churn costs 104 a month.",
+                         "180 × 1.5% = 27% × 10 = 2.70; we expect 27% of customers to stay.",
+                         "Approving all is right 100% − 1.5% = 98.5% of the time. 100% of buyers will stay."):
+            self.assertTrue(economics.unsaid(invented, [fraud]), invented)
+        for right in ("50,000 × 1.5% = 750 × 180 = 135,000", "(180 × 1.5% − 4) = −1.30", "(50,000 × 1.5%) = 750",
+                      "50,000 × (1.5% × (180 - 4)) = 132,000"):
+            self.assertEqual(economics.unsaid(right, [fraud]), [], right)
+        clock = time.monotonic()
+        economics.verify("1 × " * 14 + "1", [fraud])
+        self.assertLess(time.monotonic() - clock, 1.0)  # no exponential matching on a long line of operators
+        visits = "A home visit costs 80. About 12% of our 1,600 discharged patients are readmitted."
+        self.assertEqual(economics.unsaid("Visits pay if 80 / (12% × 1,600) = 80 / 192 = 41.7% of them prevent one.", [visits]), [])
+        self.assertEqual(len(economics.verify("80 / (12% × 1,600) = 50%", [visits])["wrong"]), 1)
+        self.assertEqual(economics.unsaid("Not theirs: 45 × −2 = −90.", [fraud]), ["45", "90"])  # a small count is no claim (cited)
+
+    def test_the_whole_a_shares_kind_and_the_text_as_written_the_second_review(self):
+        """The second review of 2026-12-08: 100% passed as an operand anywhere, a share matched a count of the same digits,
+        a sum split in two was kept in a form the text did not hold (so the right sentence was deleted), a sum coming to
+        100% did not make 100% a source, and bold or a bracket before a unit word broke a right sum."""
+        fraud = "50,000 card payments a month, about 1.5% are fraud, a fraud costs us 180, and a manual review costs 4."
+        for invented in ("100% + 100% = 200%", "50,000 + 100% = 50,001", "180 × 1.5% = 270%",
+                         "180 × 1.5% − 4 = 270% − 4 = −1.30"):
+            self.assertTrue(economics.unsaid(invented, [fraud]), invented)
+            self.assertEqual(economics.verify(invented, [fraud])["verified"], [], invented)
+        spend = fraud + " Card spend is 60% online and 40% in shops."
+        for right in ("100% − 1.5% ≈ 98.5% × 50,000 = 49,250", "100% − 1.5% churn = 98.5% × 50,000 = 49,250",
+                      "100% − 1.5%=98.5% × 50,000 = 49,250", "100% − 1.5% = **98.5%** × 50,000 = 49,250",
+                      "60% + 40% = 100% of spend. We cover 100% of spend.", "(180 − 4) taxes × 1.5% = 2.64",
+                      "(100% − 1.5%) × 50,000 = 49,250"):
+            self.assertEqual(economics.unsaid(right, [spend]), [], right)
+            self.assertEqual(checks.strip_unsaid(right, [spend])[1], [], right)  # a right sum is never deleted
+        clock = time.monotonic()
+        economics.verify("1 × " * 60 + "1 = 1", [fraud])
+        self.assertLess(time.monotonic() - clock, 1.0)
+        # HAB-072: the person's 5% written as 0.05 is still theirs; a fraction they never gave is not
+        leads = "10,000 leads a month, 5% convert, a call costs $15 and a sale is worth $900."
+        self.assertEqual(economics.unsaid("If the 5% holds, that is 0.05 × 10,000 = 500 conversions a month.", [leads]), [])
+        self.assertEqual(economics.unsaid("Per call 0.05 × 900 = 45, and 45 − 15 = $30 net.", [leads]), [])
+        self.assertEqual(economics.unsaid("0.06 × 10,000 = 600 conversions.", [leads]), ["0.06", "600"])
+
+    def test_longer_chains_rates_and_money_the_third_review(self):
+        """The third review of 2026-12-08: the kinds were too strict (a rate times a share, a share over many months, money
+        under one), and a chain of three steps or one restating its value ("= 0.022 = 2.2%") was not read: each failed a
+        right sum and deleted its sentence. Nothing invented may pass by the same doors."""
+        fraud = "50,000 card payments a month, about 1.5% are fraud, a fraud costs us 180, and a manual review costs 4. A month has 30 days."
+        gym = "2,400 members; 90 left last month. We plan over 24 months. A call costs €10."
+        sms = "An SMS costs €0.50 and 1.5% respond."
+        visits = "A home visit costs 80. About 12% of our 1,600 yearly patients over 12 months are readmitted. 7% are frail; 3 teams."
+        loses = "Each review loses 180 × 1.5% − 4 = 2.70 − 4 = −1.30. "
+        for source, right in ((fraud, "Per day: 50,000 / 30 × 1.5% = 25 frauds"), (visits, "1,600 / 12 × 12% = 16 readmissions a month"),
+                              (visits, "1,600 / 3 × 7% = 533.33 × 7% = 37.33"), (gym, "90 / 2,400 = 3.75%; 24 × 3.75% = 90%"),
+                              (sms, "€0.50 × 1.5% = €0.0075"), (fraud, "4 / 180 = 0.022 = 2.2%"), (gym, "90 / 2,400 = 0.0375 = 3.75%"),
+                              (fraud, "Net: 50,000 × (1.5% × 180 − 4) = 50,000 × (2.70 − 4) = 50,000 × −1.30 = −65,000."),
+                              (fraud, loses + "So 50,000 × (−1.30) = −65,000."), (fraud, loses + "So 50,000 × −1.30 = €−65,000.")):
+            self.assertEqual(economics.unsaid(right, [source]), [], right)
+            self.assertEqual(checks.strip_unsaid(right, [source])[1], [], right)
+        for source, invented in ((sms, "€0.50 × 1.5% = 0.75%. 0.75% of members respond."), (fraud, "4 / 50,000 = 0%. Fraud falls to 0%."),
+                                 (fraud, "−0.015 × 50,000 = −750"), (fraud, "50,000 × 1.5% = 750 = 800 × 180 = 144,000"),
+                                 (fraud, loses + "So 50,000 × (−1.30) = −64,000.")):
+            self.assertTrue(economics.unsaid(invented, [source]), invented)
+
+    def test_a_working_never_approves_itself_and_a_rounded_result_never_drifts_the_fourth_review(self):
+        """The fourth review of 2026-12-08: a working's own bracket made its invented number a step ("2.70 − (104)"), and a
+        coarsely rounded result was carried into the next sum as if exact ("4 × 1.5% = 0.1 × 50,000 = 5,000", truly 3,000)."""
+        members = "We have 50,000 members, 1.5% churn a month, a call costs €4 and a kept member is worth €180."
+        fraud = "50,000 card payments a month, about 1.5% are fraud, a fraud costs us 180, and a manual review costs 4."
+        for invented in ("180 × 1.5% − 4 = 2.70 − (104) + (100) = −1.30, and churn costs 104 a month.",
+                         "180 × 1.5% − 4 = 2.70 − 104 × 4 / 4 + 100 × 4 / 4 = −1.30, and churn costs 104 a month.",
+                         "50,000 × 1.5% = (999) − (249) = 750 members. We can save 249 of them.",
+                         "50,000 × 1.5% = 750 = 1,000 × 4 / 4 − 250 × 4 / 4 = 750 × 180 = 135,000. So 250 saved.",
+                         "4 × 1.5% = 0.1 × 50,000 = 5,000 members leave.", "4 × 1.5% = 0.1. Then 0.1 × 50,000 = 5,000 members leave."):
+            self.assertTrue(economics.unsaid(invented, [members]), invented)
+        self.assertEqual(economics.unsaid("4 / 180 = 0.02 × 50,000 = 1,000 calls must work.", [fraud]), ["1,000"])
+        for right in ("4 / 180 = 2.2% = 0.022", "4 / 180 = 2.2%, so 2.2% × 50,000 = 1,100 payments.",
+                      "50,000 × (180 × 1.5% − 4) = 50,000 × (2.70 − 4) = 50,000 × −1.30 = −65,000"):
+            self.assertEqual(economics.unsaid(right, [fraud]), [], right)
+            self.assertEqual(checks.strip_unsaid(right, [fraud])[1], [], right)
 
     def test_the_number_of_a_list_item_states_nothing(self):
         plan = "\n".join(f"{i}. Do the next thing." for i in range(1, 14))

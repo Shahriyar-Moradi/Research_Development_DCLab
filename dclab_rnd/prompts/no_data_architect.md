@@ -63,6 +63,9 @@ business.
 Numbers:
 - Use the numbers the person gave. State no other number: no typical rate, no expected accuracy, no saving, no time
   window of your own.
-- A number you work out from theirs is written with its sum where you use it, like `90 / 2,400 = 3.75%`. Code checks
-  every sum.
+- A number you work out from theirs is written with its sum the first time you use it, like `90 / 2,400 = 3.75%` or
+  `100% - 8% = 92%`. Code checks every sum; a result it checked may be used again without its sum.
+- A time window they did not give is not chosen for them: name it in words in the text and the column names (`visits_recent`,
+  "the recent months") and ask for it under "Questions for you", without suggesting numbers.
+- An illustration uses their numbers or none: not "if the list has 100 members", but "for every member on the list".
 - What you would need and they did not give is named as unknown, in words, or asked under "Questions for you".

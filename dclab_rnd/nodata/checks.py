@@ -182,11 +182,12 @@ def strip_unsaid(text: str, sources: Iterable[str]) -> tuple[str, list[str]]:
     removed: list[str] = []
     text = str(text or "")
     for _ in range(6):
-        allowed = [*sources, *economics.verify(text, sources)["verified"]]
+        found = economics.verify(text, sources)
+        allowed = [*sources, *found["verified"]]
         kept: list[str] = []
         changed = False
         for line in text.split("\n"):
-            bad = cited.unsaid(economics.unmarked(line), allowed)
+            bad = cited.unsaid(economics.masked(line, found), allowed)
             if not bad:
                 kept.append(line)
                 continue
@@ -201,8 +202,8 @@ def strip_unsaid(text: str, sources: Iterable[str]) -> tuple[str, list[str]]:
                 removed.append(stripped.strip())  # a list item goes whole: half of one would mislead
             else:
                 parts = re.split(r"(?<=[.!?])\s+", line)
-                good = [p for p in parts if not cited.unsaid(economics.unmarked(p), allowed)]
-                removed += [p.strip() for p in parts if cited.unsaid(economics.unmarked(p), allowed)]
+                good = [p for p in parts if not cited.unsaid(economics.masked(p, found), allowed)]
+                removed += [p.strip() for p in parts if cited.unsaid(economics.masked(p, found), allowed)]
                 if good:
                     kept.append(" ".join(good))
         text = "\n".join(kept)
