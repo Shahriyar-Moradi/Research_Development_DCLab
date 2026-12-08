@@ -37,6 +37,16 @@ class Script:
         return {"content": text, "tool_calls": calls, "assistant_message": msg}
 
 
+class Streams(Script):
+    """A scripted model that streams: its words reach ``on_text`` in pieces, the reply is the same."""
+
+    def stream(self, messages, tools=None, *args, on_text=None, **kwargs):
+        out = self.complete(messages, tools, *args, **kwargs)
+        for at in range(0, len(out["content"]), 20):
+            on_text(out["content"][at:at + 20])
+        return out
+
+
 class Models:
     def __init__(self, script):
         self.script = script
@@ -165,6 +175,178 @@ class CaseHomeTests(unittest.TestCase):
         self.assertEqual(len({s.get("since") for s in status}), 1)  # one start time for the whole turn
         self.assertEqual(getattr(script, "note_for_test", None), "kept")
         self.assertEqual(len(script.seen), 2)
+
+    def _shown(self, draft_id):
+        events = self.store.events(draft_id)
+        tokens = [e["data"] for e in events if e["kind"] == "token"]
+        chats = [e["data"] for e in events if e["kind"] == "chat" and e["data"].get("role") == "agent"]
+        return events, tokens, chats
+
+    def test_the_agents_words_reach_the_page_while_they_are_written_and_the_checked_message_takes_their_place(self):
+        """2026-12-08, the owner: a turn of 71 seconds showed a spinner until its end. The lead agent's words are sent as they
+        are written, the replies of one turn as paragraphs of one bubble; the message code checked takes the bubble's id, so
+        the page replaces the draft with it. The steps are said as before."""
+        script = Streams(("I will check the table first.", [("read_table", {})]), ("Nothing is attached yet.", []))
+        home = CaseHome(self.store, Models(script))
+        d = self.store.create("why did my sales fall?")
+
+        def two_replies(state, client, words):
+            first = client.stream([{"role": "user", "content": words}], on_text=state.on_text)
+            client.stream([{"role": "user", "content": words}, first["assistant_message"]], on_text=state.on_text)
+            return {"text": "I will check the table first.\n\nNothing is attached yet, so tell me where the sales are kept."}
+
+        with mock.patch.object(A, "turn", two_replies):
+            home.reply(d["id"], "why did my sales fall?")
+        events, tokens, chats = self._shown(d["id"])
+        self.assertEqual(len({t["id"] for t in tokens}), 1)
+        self.assertFalse(any(t.get("drop") for t in tokens))
+        self.assertEqual("".join(t["delta"] for t in tokens), "I will check the table first.\n\nNothing is attached yet.")
+        self.assertEqual((chats[-1]["id"], chats[-1]["by"]), (tokens[0]["id"], "case_agent"))  # the checked words replace the draft
+        self.assertIn("tell me where the sales are kept", chats[-1]["text"])
+        kinds = [e["kind"] for e in events]
+        self.assertLess(kinds.index("token"), len(kinds) - 1 - kinds[::-1].index("chat"))  # shown before the message was said
+        steps = [e["data"].get("step") for e in events if e["kind"] == "status" and e["data"].get("thinking")]
+        self.assertEqual(steps, ["Reading your message", "Step 1 · Checking for a table (none attached yet)", "Step 2 · Thinking about what it found"])
+        self.assertIs([e["data"] for e in events if e["kind"] == "status"][-1]["thinking"], False)
+
+    def test_a_whole_turn_is_streamed_through_the_agents_own_loop(self):
+        words = "Tell me what leaving means for your shop: an order cancelled, or a customer who never comes back?"
+        script = Streams((words, []))
+        home = CaseHome(self.store, Models(script))
+        d = self.store.create("my customers leave")
+        home.reply(d["id"], "my customers leave")
+        _, tokens, chats = self._shown(d["id"])
+        self.assertTrue(tokens and "".join(t.get("delta", "") for t in tokens).startswith("Tell me what leaving means"))
+        said = [c for c in chats if c.get("by") == "case_agent" and c.get("kind") == "text"]
+        self.assertEqual(said[-1]["id"], tokens[0]["id"])
+
+    def test_a_model_that_cannot_stream_answers_whole_and_a_failed_turn_drops_its_draft(self):
+        home = CaseHome(self.store, Models(Script(("Done.", []))))
+        d = self.store.create("why did my sales fall?")
+        with mock.patch.object(A, "turn", lambda state, client, words: {"text": client.stream([{"role": "user", "content": words}], on_text=state.on_text)["content"]}):
+            home.reply(d["id"], "why did my sales fall?")
+        _, tokens, chats = self._shown(d["id"])
+        # nothing to show while it is written: the reply is handed over in one piece, and the message takes its place
+        self.assertEqual(([t.get("delta") for t in tokens], chats[-1]["text"], chats[-1]["id"]), (["Done."], "Done.", tokens[0]["id"]))
+
+        def fails(state, client, words):
+            client.stream([{"role": "user", "content": words}], on_text=state.on_text)
+            raise RuntimeError("Provider: the model could not be reached")
+
+        home = CaseHome(self.store, Models(Streams(("I will look at the sales by month and tell you.", []))))
+        d = self.store.create("why did my sales fall?")
+        with mock.patch.object(A, "turn", fails):
+            home.reply(d["id"], "why did my sales fall?")
+        _, tokens, chats = self._shown(d["id"])
+        self.assertTrue(tokens[-1].get("drop"))  # the half-written reply goes: what is said is that the model was not reached
+        self.assertIn("could not be reached", chats[-1]["text"])
+        self.assertNotEqual(chats[-1]["id"], tokens[0]["id"])
+
+    def test_a_card_is_drawn_when_its_tool_finishes_and_never_twice(self):
+        """The no-data solution was ready six seconds before the turn's end and was held until then. It fills on the page
+        while it is written (a draft, its heading said in the step line), and the checked card takes its place the moment
+        the tool ends, marked ``more`` so the page keeps saying the turn goes on."""
+        home = CaseHome(self.store, Models(Streams()))
+        d = self.store.create("I have no data; who will leave?")
+
+        def designs(state, client, words):
+            bubble = state.live_card()
+            bubble.write("## The problem\nWho leaves, each month.\n\n## Data to record\n| column | meaning |\n")
+            card = {"kind": "no_data_solution", "solution": {"version": "nodata_v2", "text": "the checked solution"}}
+            state.cards.append(card)
+            state.show_card(card, bubble)
+            bubble.drop()  # as the tool does: nothing to drop once the card took the draft's place
+            return {"text": "The card above holds the plan.", "cards": list(state.cards)}
+
+        with mock.patch.object(A, "turn", designs):
+            home.reply(d["id"], "I have no data; who will leave?")
+        events, tokens, chats = self._shown(d["id"])
+        self.assertTrue(all(t.get("kind") == "no_data_solution" for t in tokens) and not any(t.get("drop") for t in tokens))
+        cards = [c for c in chats if c.get("kind") == "no_data_solution"]
+        self.assertEqual(len(cards), 1)  # once: not again when the turn is saved
+        self.assertEqual((cards[0]["id"], cards[0]["more"]), (tokens[0]["id"], True))
+        self.assertEqual(self.store.get(d["id"])["no_data_solution"]["text"], "the checked solution")
+        self.assertEqual([c.get("kind") for c in chats][-2:], ["no_data_solution", "text"])
+        self.assertNotIn("more", chats[-1])
+        steps = [e["data"].get("step") for e in events if e["kind"] == "status" and e["data"].get("thinking")]
+        self.assertIn("Designing the solution · writing: Data to record", steps)
+        self.assertFalse(any(str(step).endswith("writing: | column | meaning |") for step in steps))
+        self.assertIs([e["data"] for e in events if e["kind"] == "status"][-1]["thinking"], False)
+
+    def test_a_heading_is_said_when_its_line_is_whole_and_a_repair_is_said(self):
+        from dclab_rnd.draft.case_home import _LiveCard
+
+        d, said = self.store.create("no data"), []
+        card = _LiveCard(self.store, d["id"], said.append)
+        for piece in ("## The pro", "blem\nWho leaves.\n## Da", "ta to record\n| a |\n"):
+            card.write(piece)
+        card.reset()
+        card.write("## The problem\n")
+        self.assertEqual(said, ["Designing the solution · writing: The problem", "Designing the solution · writing: Data to record",
+                                "Designing the solution · fixing what the checks found", "Designing the solution · writing: The problem"])
+        tokens = [e["data"] for e in self.store.events(d["id"]) if e["kind"] == "token"]
+        self.assertTrue(any(t.get("reset") for t in tokens))
+
+    def test_what_a_transport_takes_out_of_a_reply_leaves_the_page_too(self):
+        """The review of 2026-12-08: a model that writes its tool calls as text streamed their JSON into the bubble, and the
+        transport took them out of the reply only afterwards. The bubble then shows the reply as returned, under the
+        turn's earlier words; a reply that streamed as it was returned changes nothing."""
+        from dclab_rnd.draft.live import Live
+
+        d = self.store.create("x")
+        live = Live(self.store, d["id"])
+        live.write("I will read the table first.")
+        live.settle("I will read the table first.")  # as streamed: nothing to put right
+        live.gap()
+        live.write('Reading. <tool_call>{"name": "case_read_table"}</tool_call>')
+        live.settle("Reading.")
+        live.gap()
+        live.write("Done.")
+        live.flush(True)
+        tokens = [e["data"] for e in self.store.events(d["id"]) if e["kind"] == "token"]
+        shown = ""
+        for t in tokens:
+            shown = (("" if t.get("reset") else shown) + t.get("delta", ""))
+        self.assertEqual(sum(1 for t in tokens if t.get("reset")), 1)
+        self.assertEqual(shown, "I will read the table first.\n\nReading.\n\nDone.")
+        self.assertNotIn("tool_call", shown)
+
+    def test_a_stream_cut_midway_is_asked_again_whole_and_the_switch_sends_requests_whole(self):
+        """A stream cut after its first words is not sent again by the gateway (the words were heard), where a request sent
+        whole would have been retried: the step asks once more, whole, and the bubble shows that reply."""
+        class CutOnce(Streams):
+            cut = False
+
+            def stream(self, messages, tools=None, *args, on_text=None, **kwargs):
+                if not self.cut:
+                    self.cut = True
+                    on_text("The sales fell bec")
+                    error = RuntimeError("Provider: the connection was reset")
+                    error.transient = True
+                    raise error
+                return super().stream(messages, tools, *args, on_text=on_text, **kwargs)
+
+        def one_reply(state, client, words):
+            return {"text": client.stream([{"role": "user", "content": words}], on_text=state.on_text)["content"]}
+
+        script = CutOnce(("The sales fell because fewer orders came in.", []))
+        home = CaseHome(self.store, Models(script))
+        d = self.store.create("why did my sales fall?")
+        with mock.patch.object(A, "turn", one_reply):
+            home.reply(d["id"], "why did my sales fall?")
+        _, tokens, chats = self._shown(d["id"])
+        shown = ""
+        for t in tokens:
+            shown = ("" if t.get("reset") else shown) + t.get("delta", "")
+        self.assertEqual((shown, chats[-1]["text"], chats[-1]["id"]), ("The sales fell because fewer orders came in.",) * 2 + (tokens[0]["id"],))
+        self.assertEqual(len(script.seen), 1)  # one request answered: the cut one never reached the script's replies
+
+        home = CaseHome(self.store, Models(Streams(("Tell me more.", []))))
+        d = self.store.create("why did my sales fall?")
+        with mock.patch.dict(os.environ, {"DCLAB_HOME_STREAM": "0"}), mock.patch.object(
+                A, "turn", lambda state, client, words: {"text": "Tell me more.", "streams": state.on_text is not None, "card": state.live_card is not None}):
+            home.reply(d["id"], "why did my sales fall?")
+        self.assertEqual(self._shown(d["id"])[1], [])
 
     def test_a_step_names_the_table_only_when_there_is_one(self):
         """2026-12-06: the page said "Looking at your table" in a chat with no table, while the tool answered "No table has

@@ -2461,6 +2461,7 @@
    "emitted_by": [
     "dclab_rnd/agent_eval/journeys/__init__.py",
     "dclab_rnd/experience/hooks.py",
+    "dclab_rnd/experience/speed.py",
     "dclab_rnd/orchestra/walk.py"
    ],
    "example": "python -m dclab_rnd.experience search --kind model.request",

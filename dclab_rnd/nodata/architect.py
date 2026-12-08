@@ -30,16 +30,41 @@ def _said(out: Any) -> str:
     return str((out or {}).get("content") or "").strip()
 
 
-def write(client: Any, words: str, sums: Sequence[Mapping[str, str]] = ()) -> tuple[str, list[dict[str, str]]]:
+def _ask(client: Any, messages: list[dict[str, Any]], live: Any = None) -> str:
+    """One request. With ``live`` (the page's card, 2026-12-08) and a client that streams, the words go to it while they
+    are written; the request, its limit and what is kept of it are the same."""
+    if live is None or not hasattr(client, "stream"):
+        return _said(client.complete(messages, None, max_tokens=MAX_TOKENS))
+    heard: list[int] = []
+
+    def relay(delta: str) -> None:
+        heard.append(1)
+        live.write(delta)
+    try:
+        out = client.stream(messages, None, max_tokens=MAX_TOKENS, on_text=relay)
+    except RuntimeError as error:
+        if not (heard and getattr(error, "transient", False)):
+            raise
+        # a stream cut after its first words is not sent again by the gateway: asked once more, whole, as before streaming
+        out = client.complete(messages, None, max_tokens=MAX_TOKENS)
+    text = _said(out)
+    if hasattr(live, "settle"):
+        live.settle(text)  # the card shows the answer as returned (what a transport takes out of the text leaves the page too)
+    return text
+
+
+def write(client: Any, words: str, sums: Sequence[Mapping[str, str]] = (), live: Any = None) -> tuple[str, list[dict[str, str]]]:
     """The architect's answer and the messages that produced it (kept for one repair)."""
     messages = [{"role": "system", "content": prompts.text(PROMPT)}, {"role": "user", "content": opening(words, sums)}]
-    return _said(client.complete(messages, None, max_tokens=MAX_TOKENS)), messages
+    return _ask(client, messages, live), messages
 
 
-def repair(client: Any, messages: Sequence[Mapping[str, str]], draft: str, failed: Sequence[Mapping[str, Any]]) -> str:
+def repair(client: Any, messages: Sequence[Mapping[str, str]], draft: str, failed: Sequence[Mapping[str, Any]], live: Any = None) -> str:
     """The answer written again after code's checks: once, never more. An empty rewrite keeps the draft."""
     note = ("[DCLab's checks, not the person] The answer above does not pass these checks:\n"
             + "\n".join(f"- {c['detail']}" for c in failed if c.get("detail"))
             + "\nWrite the whole answer again, with the same headings, so that every check passes. Change nothing else.")
-    again = _said(client.complete([*messages, {"role": "assistant", "content": draft}, {"role": "user", "content": note}], None, max_tokens=MAX_TOKENS))
+    if live is not None:
+        live.reset()  # the page's draft is written again from its start
+    again = _ask(client, [*messages, {"role": "assistant", "content": draft}, {"role": "user", "content": note}], live)
     return again or draft

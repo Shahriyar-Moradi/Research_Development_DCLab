@@ -303,6 +303,36 @@ class SolveTests(unittest.TestCase):
         self.assertEqual([c["check"] for c in checks.failed(out["checks"])], ["inputs known in time"])
         self.assertIn("Not passed (inputs known in time)", nodata.markdown(out))  # what still fails is shown, never hidden
 
+    def test_the_answer_goes_to_the_page_while_it_is_written_and_a_repair_starts_it_again(self):
+        """2026-12-08: the architect's one call took 55 seconds behind a spinner. Its words go to the page's card as they are
+        written; the repair after the checks empties the card and writes it again. The requests are the same ones."""
+        class Streaming(Client):
+            def stream(self, messages, tools=None, max_tokens=None, on_text=None):
+                out = self.complete(messages, tools)
+                for at in range(0, len(out["content"]), 40):
+                    on_text(out["content"][at:at + 40])
+                return out
+
+        class Card:
+            def __init__(self):
+                self.text, self.resets = "", 0
+
+            def write(self, delta):
+                self.text += delta
+
+            def reset(self):
+                self.text, self.resets = "", self.resets + 1
+
+        bad = GOOD.replace("| after | not used |", "| after | input |")
+        writer, card, whole = Streaming(bad, GOOD), Card(), Card()
+        with live():
+            out = nodata.solve(GYM, gateway=Gateway(no_data_architect=writer), live=card)
+            same = nodata.solve(GYM, gateway=Gateway(no_data_architect=Client(bad, GOOD)))
+            nodata.solve(GYM, gateway=Gateway(no_data_architect=Client(GOOD)), live=whole)  # a client that cannot stream answers whole
+        self.assertEqual((card.resets, card.text.strip(), out["repaired"]), (1, GOOD.strip(), True))
+        self.assertEqual((out["text"], out["calls"], writer.seen), (same["text"], same["calls"], Client(bad, GOOD).seen or writer.seen))
+        self.assertEqual((whole.text, whole.resets), ("", 0))
+
     def test_a_number_nobody_gave_is_removed_by_code_and_shown_as_removed(self):
         invented = GOOD.replace("not a warning.", "not a warning. Gyms usually lose 30% a year.")
         with live():

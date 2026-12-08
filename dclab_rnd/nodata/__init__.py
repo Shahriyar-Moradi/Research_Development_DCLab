@@ -74,7 +74,7 @@ def _planned(words: str, table: list[dict[str, str]]) -> dict[str, Any]:
 
 
 def solve(words: str, *, gateway: Any = None, draft_id: Optional[str] = None, project_id: Optional[str] = None, cap_eur: float = CAP_EUR,
-          second_reader: bool = False, on_error: str = "rules") -> dict[str, Any]:
+          second_reader: bool = False, on_error: str = "rules", live: Any = None) -> dict[str, Any]:
     """The solution for a person with no table to share. ``gateway`` is the caller's (never the process's own): without
     one, or with live models blocked, the rules answer. A model request that fails never loses the person their answer:
     the rules answer in its place, or the draft stands when the failure came later (``on_error="raise"`` lets a test
@@ -93,7 +93,7 @@ def solve(words: str, *, gateway: Any = None, draft_id: Optional[str] = None, pr
     calls = ["architect"]
     errors: list[str] = []
     try:
-        text, messages = architect.write(client, words, code_sums)
+        text, messages = architect.write(client, words, code_sums, live=live)
     except Exception as error:  # noqa: BLE001 - the person is answered by the rules; the failure is kept
         if on_error == "raise":
             raise
@@ -107,7 +107,7 @@ def solve(words: str, *, gateway: Any = None, draft_id: Optional[str] = None, pr
     if checks.failed(found) and _spent(client) - before < cap_eur:
         calls.append("architect_repair")
         try:
-            again = architect.repair(client, messages, text, checks.failed(found))
+            again = architect.repair(client, messages, text, checks.failed(found), live=live)
         except Exception as error:  # noqa: BLE001 - the draft stands
             again, _ = text, errors.append(type(error).__name__)
         # the rewrite is kept only when it fails no more checks than the draft did: "Sorry, here it is" is not an answer

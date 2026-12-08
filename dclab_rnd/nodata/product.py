@@ -56,10 +56,10 @@ def for_product(solution: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def solve_for_product(words: str, *, gateway: Any = None, draft_id: Optional[str] = None, project_id: Optional[str] = None,
-                      cap_eur: float = 0.12) -> dict[str, Any]:
+                      cap_eur: float = 0.12, live: Any = None) -> dict[str, Any]:
     """The answer for a person with no table. A model writes it when one serves; otherwise the first design's rules
     answer a prediction (its own card, unchanged), and any other need gets a plain note."""
-    solution = solve(words, gateway=gateway, draft_id=draft_id, project_id=project_id, cap_eur=cap_eur)
+    solution = solve(words, gateway=gateway, draft_id=draft_id, project_id=project_id, cap_eur=cap_eur, live=live)
     if solution.get("mode") == "architect":
         return for_product(solution)
     from dclab_rnd.draft import no_data

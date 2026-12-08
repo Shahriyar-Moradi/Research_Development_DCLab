@@ -983,6 +983,13 @@ def register(app: FastAPI, drafts: DraftStore, projects, models, jobs: dict[str,
             return
         if answering(draft_id) or ((draft_id + ":agent") in jobs and not jobs[draft_id + ":agent"].done()):
             return
+        # 2026-12-08: what the cut turn was writing on the page (a reply's words, the no-data card's draft) was never
+        # checked and no message took its place: it goes, or every later page would show it under "writing"
+        tokens = [e.get("data") or {} for e in history if e.get("kind") == "token"]
+        gone = {t.get("id") for t in tokens if t.get("drop")} | {(e.get("data") or {}).get("id") for e in history if e.get("kind") == "chat"}
+        for live in dict.fromkeys(t.get("id") for t in tokens):
+            if live and live not in gone:
+                drafts.emit(draft_id, "token", {"id": live, "drop": True})
         drafts.emit(draft_id, "status", {"thinking": False, "note": "The last answer was cut off before it finished (the server stopped). Send your message again."})
 
     @router.get("/api/drafts/{draft_id}/events", response_class=StreamingResponse, responses={200: {"content": {"text/event-stream": {}}, "description": "The draft's events, as server-sent events"}})

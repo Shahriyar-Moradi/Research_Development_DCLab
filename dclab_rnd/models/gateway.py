@@ -21,6 +21,7 @@ import copy
 import json
 import os
 import threading
+from datetime import datetime, timezone
 import time
 from pathlib import Path
 from typing import Any, Callable, Iterator, Optional
@@ -42,6 +43,8 @@ BACKOFF = _number("DCLAB_MODEL_BACKOFF", 1.5)  # seconds, doubled after each att
 # A call owns its cleanup before reserve() can acquire money. Context-local ownership also handles a deadline
 # interrupting reserve's return/handoff, without releasing another concurrent call's reservation.
 _RESERVATION_CLEANUPS: contextvars.ContextVar[Any] = contextvars.ContextVar("model_reservation_cleanups", default=None)
+# 2026-12-08: when the request in flight began and when its first word came (a streamed one), kept with its exchange
+_TIMING: contextvars.ContextVar[Any] = contextvars.ContextVar("model_request_timing", default=None)
 _BUDGET_UPDATE_DEPTH: contextvars.ContextVar[int] = contextvars.ContextVar("model_budget_update_depth", default=0)
 _DEFERRED_DEADLINE: contextvars.ContextVar[bool] = contextvars.ContextVar("model_deferred_deadline", default=False)
 
@@ -660,6 +663,9 @@ class Bound:
 
         def relay(delta: str) -> None:
             heard.set()
+            timing = _TIMING.get()
+            if timing is not None and "first_token_s" not in timing:  # the wait before the first word: the thinking, mostly
+                timing["first_token_s"] = round(time.monotonic() - timing["mono"], 3)
             if on_text:
                 on_text(delta)
         send = getattr(self._transport, "stream", None)
@@ -674,7 +680,24 @@ class Bound:
 
         with observe.span(name="model_stream"):  # 23.11: a streamed request is a span of its own: two streams of one turn are two spans, not the turn's
             out = self._call(lambda: send(messages, tools, max_tokens, on_text=relay), messages, can_retry=lambda: not heard.is_set(),
-                             max_tokens=max_tokens, tools=tools)
+                             max_tokens=max_tokens, tools=tools, streamed=True)
+            more = more_room(max_tokens) if empty_cut(out) and not heard.is_set() else None
+            if more:  # as complete(): the thinking used the whole limit and no word came, so nothing was heard: asked once more with room
+                first = out
+                said = {"limit": max_tokens, "again_with": more, "first_output_tokens": (first.get("usage") or {}).get("output_tokens")}
+
+                def again() -> dict[str, Any]:
+                    answer = send(messages, tools, more, on_text=relay)
+                    if isinstance(answer, dict):
+                        answer["retried_after_empty"] = said
+                    return answer
+
+                try:
+                    out = self._call(again, messages, can_retry=lambda: not heard.is_set(), max_tokens=more, tools=tools, streamed=True)
+                except RuntimeError as error:  # a cap refuses the larger request: the caller gets the empty answer it had
+                    if not str(error).startswith("BudgetExceeded"):
+                        raise
+                    out = {**first, "retry_refused": str(error)[:200]}
         if snapshot is not None:
             self._shadow(snapshot, tools, max_tokens, out)  # the shadow answers whole, after the user has the served answer
         return out
@@ -682,12 +705,15 @@ class Bound:
     def _call(self, send: Callable[[], dict[str, Any]], messages: list[dict[str, Any]], can_retry: Callable[[], bool],
               max_tokens: int | None = None, tools: list[dict[str, Any]] | None = None,
               require_price: bool = False, max_total_tokens: int | None = None,
-              request_options: dict[str, Any] | None = None) -> dict[str, Any]:
+              request_options: dict[str, Any] | None = None, streamed: bool = False) -> dict[str, Any]:
         cleanups: list[Callable[[], None]] = []
         token = _RESERVATION_CLEANUPS.set(cleanups)
+        clock = _TIMING.set({"started_at": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), "mono": time.monotonic(),
+                             **({"streamed": True} if streamed else {})})
         try:
             return self._reserved_call(send, messages, can_retry, max_tokens, tools, require_price, max_total_tokens, request_options)
         finally:
+            _TIMING.reset(clock)
             _RESERVATION_CLEANUPS.reset(token)
             for release in reversed(cleanups):
                 release()
@@ -754,7 +780,7 @@ class Bound:
 
     def _keep_exchange(self, request_id: str, messages: list[dict[str, Any]], out: dict[str, Any] | None, outcome: str,
                        tools: list[dict[str, Any]] | None = None, shadow: dict[str, Any] | None = None, asked: Any = ...,
-                       cells: Any = ...) -> None:
+                       cells: Any = ..., timing: dict[str, Any] | None = None) -> None:
         """32.10: the whole exchange kept, never cut: every message as sent, the reply, its tool calls and the model's thinking, one
         line in ``<workspace>/model_exchanges/YYYY/MM/DD.jsonl`` (the store's model_requests keeper keeps it). Where the workspace
         keeps no model text, or the purpose was shown cell values, only its shape is kept (sizes, tokens, whether it thought).
@@ -818,6 +844,8 @@ class Bound:
             if asked is ...:  # the served call: its own transport's setting
                 asked = _asked_of(getattr(self, "_transport", None))
             doc["thinking_asked"] = asked
+            if timing:  # 2026-12-08: when it began, how long it took and, streamed, how long before its first word (numbers only)
+                doc["timing"] = timing
             if invented:
                 doc["tables"] = f"invented: {invented}"
             from .anthropic_client import NO_THINKING_MODELS
@@ -873,7 +901,10 @@ class Bound:
         usage = (out or {}).get("usage") or {}
         request_id = experience.new_model_request()
         self.last_request = request_id  # P8: the caller can join its decision to this exchange and its thinking summary
-        self._keep_exchange(request_id, messages, out, outcome, tools)
+        clock = _TIMING.get() or {}
+        timing = {"started_at": clock.get("started_at"), "seconds": round(seconds, 3), "attempts": attempts,
+                  **{k: clock[k] for k in ("streamed", "first_token_s") if k in clock}} if clock else None
+        self._keep_exchange(request_id, messages, out, outcome, tools, timing=timing)
         hooks.from_model_request({"id": request_id, "purpose": self.purpose, "tier": self.tier.get("name"), "model": self.model,
                                   "project_id": self.project_id,
                                   "draft_id": self.draft_id, "input_tokens": usage.get("input_tokens"), "output_tokens": usage.get("output_tokens"),

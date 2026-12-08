@@ -35,6 +35,7 @@ from . import brief as briefs
 from . import column_check as checks
 from . import intent as intents
 from . import lang
+from . import live as live_bubble
 from . import memory as memories
 from . import pack as packs
 from . import plan as plans
@@ -75,7 +76,7 @@ MAX_QUESTIONS = 5  # 20.10: the conversation gate's five; at four a rare event's
 MODEL_REPLIES = 5  # model requests per user message
 MODEL_STEPS = 40  # tool calls per user message (a reply may make several)
 MODEL_SECONDS = 5 * 60
-TOKEN_CHUNK = 48  # characters per streamed ``token`` event
+TOKEN_CHUNK = live_bubble.CHUNK  # characters per streamed ``token`` event
 PROFILE_PAGE = 40  # columns the model sees at a time, in its state and from get_profile
 PROFILE_FIELDS = ("name", "kind", "missing_rate", "unique")  # what the model may know about a column: no values
 FIELDS = ("target", "prediction_moment", "action", "costs", "data_plan", "entity", "labels", "budget")  # the last three: a pack's (15.6)
@@ -3039,27 +3040,17 @@ class HomeAgent:
         stream = getattr(self.client, "stream", None)
         if stream is None:
             return self.client.complete(messages, tools if tools is not None else self.registry.schemas("draft")), None
-        live, buffer = "m" + secrets.token_hex(5), []
-
-        def flush(force: bool = False) -> None:
-            if buffer and (force or sum(map(len, buffer)) >= TOKEN_CHUNK):
-                self.store.emit(draft_id, "token", {"id": live, "delta": "".join(buffer)})
-                buffer.clear()
-
-        def on_text(delta: str) -> None:
-            buffer.append(delta)
-            flush()
-
+        live = live_bubble.Live(self.store, draft_id)  # 2026-12-08: the same bubble the lead agent and the architect write to
         try:
-            out = stream(messages, tools if tools is not None else self.registry.schemas("draft"), on_text=on_text)
-            flush(True)
+            out = stream(messages, tools if tools is not None else self.registry.schemas("draft"), on_text=live.write)
+            live.flush(True)
         except Exception:
-            self.store.emit(draft_id, "token", {"id": live, "drop": True})
+            self.store.emit(draft_id, "token", {"id": live.id, "drop": True})
             raise
         if out.get("tool_calls") or not out.get("content"):
-            self.store.emit(draft_id, "token", {"id": live, "drop": True})
+            self.store.emit(draft_id, "token", {"id": live.id, "drop": True})
             return out, None
-        return out, live
+        return out, live.id
 
     def run_tool(self, draft_id: str, name: str, args: dict[str, Any]) -> dict[str, Any]:
         """Run one of the Home agent's tools on a draft, through the draft guard. The handlers are lenient (small models

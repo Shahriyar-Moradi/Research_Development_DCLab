@@ -959,6 +959,14 @@ class ApiTests(unittest.TestCase):
         from dclab_rnd.draft.api import turn_held
         wait(lambda: not turn_held(store, d["id"]) or None)
         store.emit(d["id"], "status", {"thinking": True})  # a turn that started and whose server then stopped
+        # 2026-12-08: what that turn was writing on the page goes too; a bubble a message replaced, or one already dropped, is left
+        store.emit(d["id"], "token", {"id": "mkept", "delta": "An answer that "})
+        store.emit(d["id"], "chat", {"id": "mkept", "role": "agent", "kind": "text", "text": "An answer that was said."})
+        store.emit(d["id"], "token", {"id": "mgone", "delta": "x"})
+        store.emit(d["id"], "token", {"id": "mgone", "drop": True})
+        store.emit(d["id"], "token", {"id": "mcut", "delta": "Half a rep"})
+        store.emit(d["id"], "token", {"id": "mcut", "delta": "ly", "kind": "no_data_solution"})
+        store.emit(d["id"], "status", {"thinking": True})
 
         def thinking_said():
             with c.stream("GET", f"/api/drafts/{d['id']}/events?wait=0") as s:
@@ -971,6 +979,8 @@ class ApiTests(unittest.TestCase):
         last = [e["data"]["thinking"] for e in store.events(d["id"]) if e["kind"] == "status" and "thinking" in e["data"]]
         self.assertIs(last[-1], False)
         self.assertEqual(thinking_said().count("cut off"), 1)  # written once: a second page does not add another note
+        drops = [e["data"]["id"] for e in store.events(d["id"]) if e["kind"] == "token" and e["data"].get("drop")]
+        self.assertEqual(drops, ["mgone", "mcut"])  # the cut turn's half-written reply, once
 
         store.emit(d["id"], "status", {"thinking": True})
         with store.turn(d["id"]):  # a turn that holds the draft now: never closed from outside

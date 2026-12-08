@@ -13,6 +13,7 @@ switch off nothing here runs: the old flow stays the fallback and the open editi
 
 from __future__ import annotations
 
+import os
 import re
 import secrets
 from pathlib import Path
@@ -24,6 +25,7 @@ from ..agents import case_agent as A
 from ..agents import case_session
 from . import intent as intents
 from .chat import HomeAgent, turn
+from .live import Live
 from .store import now
 
 
@@ -57,16 +59,61 @@ NO_TABLE_WORDS = {name: "Checking for a table (none attached yet)" for name in
                   ("read_table", "query", "answer", "dashboard", "check_leakage", "preview_step", "intelligence")}
 
 
+def shown_live() -> bool:
+    """DCLAB_HOME_STREAM=0 turns off showing the lead agent's words and the no-data card while they are written: the
+    requests are then sent whole, as before 2026-12-08 (a provider whose streamed replies misbehave)."""
+    return os.environ.get("DCLAB_HOME_STREAM", "1").strip().lower() not in ("0", "off", "false", "no")
+
+
+class _LiveCard:
+    """The no-data solution while the architect writes it: a card on the page that fills heading by heading, and the step
+    line saying which heading is being written. ``write``/``reset``/``take`` are the bubble's own."""
+
+    def __init__(self, store: Any, draft_id: str, tell: Any) -> None:
+        self._live = Live(store, draft_id, kind="no_data_solution", title="A solution designed without data")
+        self._tell, self._text, self._heading = tell, "", ""
+
+    def write(self, delta: str) -> None:
+        self._live.write(delta)
+        self._text += str(delta)
+        found = re.findall(r"^#{1,4}[ \t]*(.+?)[ \t]*\n", self._text, re.M)  # a heading counts once its line is whole
+        if found and found[-1] != self._heading:
+            self._heading = found[-1]
+            self._say(f"Designing the solution · writing: {self._heading[:60]}")
+
+    def _say(self, step: str) -> None:
+        try:
+            self._tell(step)
+        except Exception:  # noqa: BLE001 - a progress line never stops the turn
+            pass
+
+    def reset(self) -> None:
+        self._text, self._heading = "", ""
+        self._live.reset()
+        self._say("Designing the solution · fixing what the checks found")
+
+    def settle(self, text: Any) -> None:
+        self._live.settle(text)
+        self._text = str(text or "")
+
+    def take(self) -> Optional[str]:
+        return self._live.take()
+
+    def drop(self) -> None:
+        self._live.drop()
+
+
 class _Steps:
     """The lead agent's model client, unchanged, that tells the page what the turn is doing: after a reply that chose
     tools, their work in plain words; before each later call, that it is thinking about what it found. Every other
     attribute is the wrapped client's own (read and written), so budgets and capture are untouched."""
 
-    def __init__(self, client: Any, say: Any, has_table: bool = True) -> None:
+    def __init__(self, client: Any, say: Any, has_table: bool = True, live: Any = None) -> None:
         object.__setattr__(self, "_client", client)
         object.__setattr__(self, "_say", say)
         object.__setattr__(self, "_calls", 0)
         object.__setattr__(self, "_has_table", has_table)
+        object.__setattr__(self, "_live", live)  # 2026-12-08: the turn's bubble, where a streamed reply's words go
 
     def __getattr__(self, name: str) -> Any:
         return getattr(object.__getattribute__(self, "_client"), name)
@@ -80,16 +127,52 @@ class _Steps:
         except Exception:  # noqa: BLE001 - a progress note never stops the turn
             pass
 
-    def complete(self, messages: list[dict[str, Any]], *args: Any, **kwargs: Any) -> Any:
+    def _ask(self, send: Any) -> Any:
         calls = object.__getattribute__(self, "_calls") + 1
         object.__setattr__(self, "_calls", calls)
         if calls > 1:
             self._tell(f"Step {calls} · {THINKING}")
-        reply = object.__getattribute__(self, "_client").complete(messages, *args, **kwargs)
+        reply = send(object.__getattribute__(self, "_client"))
         work = step_work(reply, object.__getattribute__(self, "_has_table"))
         if work:
             self._tell(f"Step {calls} · {work}")
         return reply
+
+    def complete(self, messages: list[dict[str, Any]], *args: Any, **kwargs: Any) -> Any:
+        return self._ask(lambda client: client.complete(messages, *args, **kwargs))
+
+    def stream(self, messages: list[dict[str, Any]], *args: Any, **kwargs: Any) -> Any:
+        """The same step, its words sent to the page while they are written. A client that cannot stream answers whole."""
+        live = object.__getattribute__(self, "_live")
+
+        whole = {k: v for k, v in kwargs.items() if k != "on_text"}
+        heard: list[int] = []
+
+        def relay(delta: str) -> None:
+            heard.append(1)
+            if kwargs.get("on_text"):
+                kwargs["on_text"](delta)
+
+        def send(client: Any) -> Any:
+            if not hasattr(client, "stream"):
+                return client.complete(messages, *args, **whole)
+            try:
+                return client.stream(messages, *args, **{**kwargs, "on_text": relay})
+            except RuntimeError as error:
+                if not (heard and getattr(error, "transient", False)):
+                    raise
+                # a stream cut after its first words is not sent again by the gateway (the words were heard): asked once
+                # more, whole, as a request that was not streamed would have been; the bubble then shows that reply
+                return client.complete(messages, *args, **whole)
+        reply = None
+        try:
+            reply = self._ask(send)
+            return reply
+        finally:
+            if live is not None:
+                if isinstance(reply, dict):
+                    live.settle(reply.get("content"))  # what the transport took out of the text (calls, thinking) leaves the page too
+                live.gap()  # the next reply of this turn starts a new paragraph of the same bubble
 
 
 def step_work(reply: Any, has_table: bool = True) -> str:
@@ -223,7 +306,7 @@ class CaseHome(HomeAgent):
         self.store.update(draft_id, lambda d: d["messages"].append(msg))
         self.store.emit(draft_id, "chat", msg)
 
-    def _save(self, draft_id: str, state: A.CaseState, out: dict[str, Any], *, emit_text: bool = True) -> None:
+    def _save(self, draft_id: str, state: A.CaseState, out: dict[str, Any], *, emit_text: bool = True, live: Any = None) -> None:
         snapshot = case_session.snapshot(state)
         view = {**C.views(state.case), "findings": [f.model_dump(mode="json") for f in state.case.findings],
                 "route": state.case.route.model_dump(mode="json") if state.case.route else None}
@@ -252,13 +335,14 @@ class CaseHome(HomeAgent):
         if draw:
             self.refresh_workflow(draft_id)  # emits "workflow": without it the page's Solution workflow card stays empty
         for card in out.get("cards") or []:  # the answers and dashboards of this turn, drawn before the words that read them
-            self._card(draft_id, card)
+            if not card.get("shown"):  # 2026-12-08: a card drawn the moment its tool finished is on the page already
+                self._card(draft_id, card)
         if emit_text and out.get("text"):
-            self.say(draft_id, out["text"], kind="text", by="case_agent")
+            self.say(draft_id, out["text"], kind="text", by="case_agent", message_id=live.take() if live is not None else None)
         if out.get("options"):
             self.say(draft_id, "", kind="case_options", options=[o.model_dump(mode="json") for o in out["options"]])
 
-    def _card(self, draft_id: str, card: dict[str, Any]) -> None:
+    def _card(self, draft_id: str, card: dict[str, Any], *, more: bool = False, message_id: Optional[str] = None) -> None:
         """One answer or dashboard the lead agent asked for, run and drawn by Home's own renderers (``give_answer``, ``publish_board``):
         the engine runs the plan again on the draft's table, so what the person sees is what code computed, never the agent's text."""
         from dclab_core import dashboard as D
@@ -270,7 +354,9 @@ class CaseHome(HomeAgent):
             if card.get("kind") == "no_data_solution" and isinstance(card.get("solution"), dict):
                 sol = dict(card["solution"])
                 self.store.update(draft_id, lambda d: d.update(no_data_solution=sol))
-                self.say(draft_id, "", kind="no_data_solution", solution=sol, actions=["ask_simulate", "copy_spec"])
+                # ``more``: the turn goes on after this card (the agent still writes its words), so the page keeps saying so
+                self.say(draft_id, "", kind="no_data_solution", message_id=message_id, solution=sol, actions=["ask_simulate", "copy_spec"],
+                         **({"more": True} if more else {}))
                 return
             from . import brief as briefs
 
@@ -313,9 +399,32 @@ class CaseHome(HomeAgent):
         client = self._client(draft_id)
         draft = self.store.get(draft_id)
         state = self._state(draft)
+        live = Live(self.store, draft_id)  # 2026-12-08: the agent's words reach the page while they are written
+        tell = lambda step: self.store.emit(draft_id, "status", {"thinking": True, "since": since, "step": step})  # noqa: E731
         if client is not None:  # 2026-12-02: each model call says its step, so a slow (local) model never looks stuck
-            client = _Steps(client, lambda step: self.store.emit(draft_id, "status", {"thinking": True, "since": since, "step": step}),
-                            has_table=state.table is not None)
+            client = _Steps(client, tell, has_table=state.table is not None, live=live)
+            if shown_live():
+                state.on_text = live.write
+                state.live_card = lambda: _LiveCard(self.store, draft_id, tell)
+            state.show_card = lambda card, bubble=None: self._show_now(draft_id, card, bubble)
+        try:
+            self._turn_out(draft_id, state, client, words, pick, live)
+        finally:
+            live.drop()  # a bubble no message replaced (a failure, a build that speaks for itself) goes
+
+    def _show_now(self, draft_id: str, card: dict[str, Any], bubble: Any = None) -> None:
+        """A card drawn the moment its tool finished, not at the turn's end: the person reads it while the agent writes on."""
+        message_id = bubble.take() if bubble is not None else None
+        try:
+            self._card(draft_id, card, more=True, message_id=message_id)
+            card["shown"] = True
+        except Exception:  # noqa: BLE001 - drawn at the turn's end instead, as before
+            pass
+        # ``_card`` says a card it could not draw in words of its own: where no message took the draft's id, the draft goes
+        if message_id and not any(m.get("id") == message_id for m in self.store.get(draft_id).get("messages") or []):
+            self.store.emit(draft_id, "token", {"id": message_id, "drop": True})
+
+    def _turn_out(self, draft_id: str, state: A.CaseState, client: Any, words: str, pick: Optional[str], live: Live) -> None:
         state.build = None  # the review of 37.11: a yes counts in the turn it is said (a second yes after a refusal builds again)
         if state.table is not None:
             A._read_table(state)
@@ -337,12 +446,12 @@ class CaseHome(HomeAgent):
                          kind="text", by="case_agent")
             return
         building = bool(state.build and state.build.get("tool") in A.BUILDS)
-        self._save(draft_id, state, out, emit_text=not building)
+        self._save(draft_id, state, out, emit_text=not building, live=live)
         if building:
             before = len(self.store.get(draft_id).get("messages") or [])
             self._build(draft_id, outcome=state.build.get("outcome"))  # the person's yes starts the build, as "build it" does on the rules-first Home
             if out.get("text") and len(self.store.get(draft_id).get("messages") or []) == before:
-                self.say(draft_id, out["text"], kind="text", by="case_agent")
+                self.say(draft_id, out["text"], kind="text", by="case_agent", message_id=live.take())
 
     BUILD_NEEDS = ("outcome column", "prediction moment")  # "confirm moment" follows the second  # the build's own refusals whose answer code reads (draft/api.py quick_build)
 

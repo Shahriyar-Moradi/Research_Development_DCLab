@@ -107,7 +107,7 @@ class Api:
         return draft
 
     def agent_spoke(self, draft_id: str, after: int = 0) -> dict:
-        return self.wait(f"/drafts/{draft_id}", lambda d: len(d["messages"]) > after and d["messages"][-1]["role"] == "agent", 120, "the agent's reply")
+        return self.wait(f"/drafts/{draft_id}", lambda d: len(d["messages"]) > after and d["messages"][-1]["role"] == "agent" and not d["messages"][-1].get("more"), 120, "the agent's reply")  # ``more``: a card shown while its turn still runs
 
     def answer(self, draft_id: str, answers: list[str]) -> dict:
         draft = self.agent_spoke(draft_id)

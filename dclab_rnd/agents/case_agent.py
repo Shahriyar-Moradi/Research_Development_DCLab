@@ -341,6 +341,11 @@ class CaseState:
     route_thread: Any = None  # the second reading under way since the turn's start (route_ahead); never kept in a checkpoint
     only_option: Optional[tuple[str, str]] = None  # this turn: the one option that passed the checks when a propose needed two
     rewriting: bool = False  # the agent is rewriting dropped sentences: no move may run (the review: a question counted twice)
+    # 2026-12-08, the page's side of a turn, set by Home and never kept in a checkpoint: where a streamed reply's words go,
+    # a card that fills while the architect writes, and a card drawn the moment its tool finished
+    on_text: Any = None
+    live_card: Any = None
+    show_card: Any = None
     trace: Any = None  # one tracer for the whole case, so its turns are one conversation in the record
     frame: Any = None  # the shared table itself (never sent to a model; the data tools read it)
     build: Optional[dict[str, Any]] = None  # 37.6: the build the person said yes to (their words), never one without
@@ -1149,20 +1154,30 @@ def _design_v2(state: CaseState, nodata_v2: Any) -> dict[str, Any]:
     left = float(state.cap_eur or 0.5) - float(state.spent_eur or 0.0)
     if left <= 0:
         return {"error": "this case has used its model budget: tell the person what you have, with no new solution"}
+    bubble = state.live_card() if state.live_card is not None else None  # 2026-12-08: the card fills on the page while it is written
     try:
-        sol = nodata_v2.solve_for_product(words, gateway=state.models, draft_id=state.draft_id, cap_eur=min(0.12, left))
+        sol = nodata_v2.solve_for_product(words, gateway=state.models, draft_id=state.draft_id, cap_eur=min(0.12, left), live=bubble)
     except Exception:  # noqa: BLE001 - the person is still answered: the lead model writes it itself
         state.no_data_built = True
+        if bubble is not None:
+            bubble.drop()
         return {"solution_ready": False, "next": NO_SOLUTION_NEXT}
     state.no_data_built = True
     state.spent_eur += float(sol.get("cost_eur") or (sol.get("harness_report") or {}).get("cost_eur") or 0.0)
     if nodata_v2.is_note(sol):  # no model wrote one and the rules see nothing to predict: no card, never an empty "solution"
+        if bubble is not None:
+            bubble.drop()
         return {"solution_ready": False, "next": NO_SOLUTION_NEXT}
     state.no_data_solution = sol
     for item in sol.get("as_said") or []:
         if item not in state.computed:
             state.computed.append(item)
-    state.cards.append({"kind": "no_data_solution", "solution": sol})
+    card_shown = {"kind": "no_data_solution", "solution": sol}
+    state.cards.append(card_shown)
+    if state.show_card is not None:  # the checked card takes the draft's place now, not when the agent has written its words
+        state.show_card(card_shown, bubble)
+    if bubble is not None:
+        bubble.drop()  # nothing took its place (the card could not be drawn): the draft goes, the card comes at the turn's end
     if state.case.data is None:
         try:
             state.case = C.apply(state.case, "data", C.CaseFact(value="No table is shared; a solution was designed without data.", status="assumed"),
@@ -1840,16 +1855,19 @@ def turn(state: CaseState, client: Any, words: str, registry: Optional[Registry]
         return decision_loop.run_bounded_turn(state, _Cells(client, state) if client is not None else None, registry, messages)
     start = len(messages)
     before = _spent(client) + _spent(state.specialist_client) + _spent(state.route_client) + _spent(state.intelligence_client)  # the review: the route check counts too
+    # 2026-12-08: the reply reaches the page while it is written, where Home gave the turn a bubble and the client can stream.
+    # Only the turn's own run: a rewrite after the number check replaces words, so it is never shown half-written.
+    stream = state.on_text if state.on_text is not None and hasattr(client, "stream") else None
     client = _Cells(client, state)  # 37.6: a request holds cell values only when a query's answer is in it
     route_ahead(state)
     tools_offered = offered()
     policy = replace(POLICY, tools=tools_offered, max_tokens=THINK_FIRST_TOKENS) if think_first() else replace(POLICY, tools=tools_offered)
-    result = run_policy(policy, client, registry, messages, context=state, trace=state.trace)
+    result = run_policy(policy, client, registry, messages, context=state, trace=state.trace, stream=stream)
     if not result.steps and not state.said and not any(str(m.get("content") or "").strip() for m in result.messages[start:] if m.get("role") == "assistant"):
         # Stage 2 (HAB-011): the first reply came back with no word and no call, the one rewrite could not run a tool, and a
         # full brief was answered "could you tell me a little more". The turn is run once more instead, with its tools.
         del result.messages[start:]
-        result = run_policy(policy, client, registry, result.messages, context=state, trace=state.trace)
+        result = run_policy(policy, client, registry, result.messages, context=state, trace=state.trace, stream=stream)
     texts = spoken(result.messages[start:])
     if not texts and not state.said:  # CEX-011 d-04: every reply spent on queries, no word for the person: asked once, no move allowed
         again_from = len(result.messages)

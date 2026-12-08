@@ -1180,6 +1180,7 @@ DC.view('home', {
     function onEvent(kind, data) {
       if (kind === 'chat') {
         renderMessage(data);
+        if (data.more) keepTypingLast();
         if (S.draft && (data.by === 'case_agent' || data.kind === 'case_options' || data.kind === 'analysis')) DC.client.readDraft(S.draft.id).then(d => { S.draft = d; hydrateDraftAssets(d); updateDataPill(); drawCase(d); }).catch(() => {});
         renderInspectorCounts();
         if (S.inspectOpen && (S.inspectTab === 'evidence' || S.inspectTab === 'eval' || S.inspectTab === 'logs')) renderInspector();
@@ -1388,7 +1389,8 @@ DC.view('home', {
         loadHomePlanner();
       }
       if (d.pack) { if (S.draft) S.draft.pack = d.pack; drawPacks(); $('#home-sol-pack', el).textContent = (S.packs.find(p => p.key === d.pack.key) || {}).name || d.pack.key; loadHomePlanner(); }
-      if ('thinking' in d) setThinking(d.thinking, d.step || d.label, d.since);
+      // a turn that names its steps (the lead agent) runs until it says it ended: words and cards shown on the way keep its spinner
+      if ('thinking' in d) { S.stepped = !!d.thinking && !!(d.step || S.stepped); setThinking(d.thinking, d.step || d.label, d.since); }
       if (d.note) addSystem(d.note);
       if (d.built && S.draft) {
         S.draft.status = 'built';
@@ -1431,19 +1433,35 @@ DC.view('home', {
     }
 
     /* A reply being written: text grows in a bubble keyed by the message id; the chat event with that id replaces it,
-       and a drop event removes it (the model ended its step with tool calls, or failed). Text goes in as text, never as HTML. */
+       and a drop event removes it (the model ended its step with tool calls, or failed). Text goes in as text, never as HTML
+       (2026-12-08: the lead agent's replies and the no-data solution's draft card are shown the same way, while their turn runs). */
     function renderToken(d) {
       const thread = $('#home-thread', el);
       let live = $(`[data-live="${d.id}"]`, thread);
       if (d.drop) { if (live) live.remove(); return; }
-      setThinking(false);
+      if (!S.stepped) setThinking(false);
       if (!live) {
-        thread.insertAdjacentHTML('beforeend', `<div class="msg" data-live="${esc(d.id)}"><span class="avatar ai">DC</span><div class="msg-body"><div class="who">DCLab</div><p></p></div></div>`);
+        // what is shown here is a draft: code checks the words afterwards, and the checked message replaces it
+        const card = d.kind === 'no_data_solution';
+        const body = card
+          ? `<div class="inset stack tight"><div class="eyebrow">${esc(d.title || 'A solution designed without data')}</div><div class="small muted">Draft, being checked by code</div><p class="live-text"></p></div>`
+          : '<p class="live-text"></p>';
+        thread.insertAdjacentHTML('beforeend', `<div class="msg" data-live="${esc(d.id)}"><span class="avatar ai">DC</span><div class="msg-body"><div class="who">DCLab <span>writing a draft, checked before it is kept</span></div>${body}</div></div>`);
         live = $(`[data-live="${d.id}"]`, thread);
       }
       const p = $('p', live);
-      p.textContent += d.delta || '';
+      if (d.reset) live.dataset.text = '';  // written again from its start (one repair after the checks)
+      live.dataset.text = (live.dataset.text || '') + (d.delta || '');
+      // every character is escaped; the only markup is a heading line of the draft card drawn bold
+      if (d.kind === 'no_data_solution') p.innerHTML = live.dataset.text.split('\n').map(l => /^#{1,4}\s/.test(l) ? `<strong>${esc(l.replace(/^#+\s*/, ''))}</strong>` : esc(l)).join('\n');
+      else p.textContent = live.dataset.text;
+      keepTypingLast();
       scrollThread();
+    }
+    /* While a turn goes on, its spinner stays the last thing in the thread, under the words and cards already shown. */
+    function keepTypingLast() {
+      const t = $('#home-typing', el), thread = $('#home-thread', el);
+      if (t && thread && thread.lastElementChild !== t) thread.appendChild(t);
     }
 
     /* H7b: the chart of an answer from the person's table, as code chose it from the result (one number, bars, lines or a
@@ -1489,7 +1507,7 @@ DC.view('home', {
     }
 
     function renderMessage(m) {
-      setThinking(false);
+      if (!(m.more && S.stepped)) setThinking(false);  // ``more``: a card shown while its turn still runs; the status ends the turn
       if (m.role === 'agent' && S.draft) {
         if (m.kind === 'build' && m.project_id) S.draft.project_id = m.project_id;
         creating(false);

@@ -76,6 +76,59 @@ class CellsThinkingTest(unittest.TestCase):
         self.assertNotIn("ann@example.com", json.dumps(line["thinking_redacted"]))
         self.assertIn("looks odd", line["thinking_redacted"][0]["text"])
 
+    def test_a_streamed_call_keeps_its_thinking_and_its_timing(self):
+        """2026-12-08: Home's lead agent and the no-data architect are streamed to the page. A streamed call is kept like any
+        other (rule 8): the whole exchange with the thinking summary, and when it began, how long it took and how long
+        before its first word, so a speed report reads the records and not a stopwatch."""
+        import json
+        import tempfile
+
+        class Streams(Transport):
+            def stream(self, messages, tools=None, max_tokens=None, on_text=None):
+                for piece in ("The ", "plan."):
+                    on_text(piece)
+                return {"content": "The plan.", "tool_calls": [], "usage": {"input_tokens": 3, "output_tokens": 9},
+                        "thinking": [{"text": "First the decision, then the table.", "signature": "s"}]}
+
+        for purpose in ("no_data_architect", "case_agent"):
+            home, heard = Path(tempfile.mkdtemp()), []
+            g = gw.Gateway()
+            g.transport = lambda tier, p: Streams()
+            bound = gw.Bound(g, purpose, settings.purpose(purpose), {"name": "standard", "model": "m"}, None, "d1")
+            bound.request_cells = False  # as the lead agent's own wrapper says of a request with no table values in it
+            with mock.patch.object(gw, "_exchange_home", lambda gateway, live=False: home), \
+                    mock.patch("dclab_rnd.experience.model_text_allowed", return_value=True):
+                out = bound.stream([{"role": "user", "content": "I have no data."}], None, max_tokens=500, on_text=heard.append)
+            line = json.loads(next((home / "model_exchanges").rglob("*.jsonl")).read_text().splitlines()[0])
+            self.assertEqual((out["content"], heard), ("The plan.", ["The ", "plan."]))
+            self.assertTrue(line["whole"], purpose)
+            self.assertEqual(line["thinking"][0]["text"], "First the decision, then the table.")  # the summary's text, never a flag
+            self.assertEqual(line["reply"], "The plan.")
+            timing = line["timing"]
+            self.assertTrue(timing["streamed"])
+            self.assertLessEqual(timing["first_token_s"], timing["seconds"])
+            self.assertRegex(timing["started_at"], r"^20\d\d-")
+
+    def test_a_streamed_call_that_spent_its_limit_thinking_is_asked_again_with_room(self):
+        """As complete(): no word came, so nothing was heard and the same question is asked once more with more room."""
+        asked = []
+
+        class Cut(Transport):
+            def stream(self, messages, tools=None, max_tokens=None, on_text=None):
+                asked.append(max_tokens)
+                if len(asked) == 1:
+                    return {"content": "", "tool_calls": [], "finish_reason": "max_tokens", "usage": {"input_tokens": 1, "output_tokens": 500}}
+                on_text("Here.")
+                return {"content": "Here.", "tool_calls": [], "usage": {"input_tokens": 1, "output_tokens": 5}}
+
+        g = gw.Gateway()
+        g.transport = lambda tier, p: Cut()
+        bound = gw.Bound(g, "no_data_architect", settings.purpose("no_data_architect"), {"name": "standard", "model": "m"}, None, None)
+        heard = []
+        out = bound.stream([{"role": "user", "content": "x"}], None, max_tokens=500, on_text=heard.append)
+        self.assertEqual((out["content"], heard, asked), ("Here.", ["Here."], [500, gw.more_room(500)]))
+        self.assertEqual(out["retried_after_empty"]["limit"], 500)
+
     def test_cells_of_invented_tables_keep_the_exchange_whole(self):
         """2026-10-31: the practice exams' lead agent saw cells of tables code invented, so 306 of its calls kept only a
         redacted thinking and no words. An invented table hides no one: the exam's own gateway says so and the call is kept
