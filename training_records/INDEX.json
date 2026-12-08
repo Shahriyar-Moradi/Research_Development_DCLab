@@ -1240,6 +1240,29 @@
     "copied": 629
    },
    "manifest_sha256": "68125b7b68a19b7882732e6188e2b55123c2fcfada23f0ceaa9917a0ae9496c3"
+  },
+  {
+   "name": "20261208T123120Z",
+   "at": "2026-12-08T12:41:11+00:00",
+   "counts": {
+    "lake_bronze": 5364,
+    "openml_profiles": 2836,
+    "decision_sets": 101,
+    "live_tests": 26608,
+    "test_runs": 2655,
+    "real_problems": 98,
+    "collector": 13,
+    "real_screens": 438,
+    "store_labels": 1,
+    "training_runs": 6810,
+    "workspace": 3
+   },
+   "bytes": 43343561293,
+   "placed": {
+    "linked": 40208,
+    "copied": 4716
+   },
+   "manifest_sha256": "125c7b75cd7d76ce2479bc0dfb61afa750da6bf19a79557b03cb4c2abadf20aa"
   }
  ]
 }
