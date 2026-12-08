@@ -1427,10 +1427,67 @@ def register(registry: Registry) -> None:
 TOOL_NAMES = tuple(f"case_{t}" for t in TOOLS)
 
 
-def offered() -> tuple[str, ...]:
+# 2026-12-08, the owner's slow turn: with no table attached the agent called read_table, was refused, and had to be asked
+# again (a model request of its own, for nothing). A tool that can only refuse is not offered: these read the shared table.
+NEEDS_TABLE = tuple(f"case_{t}" for t in ("read_table", "query", "answer", "dashboard", "check_leakage", "preview_step"))
+
+
+def offered(state: Optional["CaseState"] = None) -> tuple[str, ...]:
+    """The tools this turn's requests offer. Given the turn's state, the table's tools only when a table is shared."""
     from ..home_intelligence import settings as HS
 
-    return TOOL_NAMES if HS.mode() != "off" else tuple(t for t in TOOL_NAMES if t != "case_intelligence")
+    names = TOOL_NAMES if HS.mode() != "off" else tuple(t for t in TOOL_NAMES if t != "case_intelligence")
+    if state is not None and state.table is None:
+        names = tuple(t for t in names if t not in NEEDS_TABLE)
+    return names
+
+
+CLOSE_SWITCH = "DCLAB_HOME_CLOSE_BY_CODE"
+SOLUTION_TOOL = "case_design_solution_without_data"
+
+
+def close_by_code() -> bool:
+    """2026-12-08: after the solution without data is shown as a card, the turn ends with words code writes from the card
+    (its parts, one of its questions), not with one more model request that only wrote two sentences (5.6 s of the owner's
+    71). On by default; 0 has the model write them, as before."""
+    return str(os.environ.get(CLOSE_SWITCH, "1")).strip().lower() not in ("0", "off", "false", "no")
+
+
+def _in_english(words: str) -> bool:
+    """Code's closing words are English: a person who writes in another script is answered by the model, in their language."""
+    letters = [ch for ch in str(words) if ch.isalpha()]
+    return bool(letters) and sum(ch.isascii() for ch in letters) >= 0.9 * len(letters)
+
+
+def _solution_shown(step: Any) -> bool:
+    """A step that drew the model-written solution as a card: nothing is left for the model to do in this turn."""
+    out = step.result if isinstance(step.result, dict) else {}
+    return step.tool == SOLUTION_TOOL and bool(out.get("solution_ready")) and "questions_for_the_person" in out
+
+
+def solution_closing(state: "CaseState", step: Any) -> str:
+    """The turn's words after the card, written by code from the card itself. A question of the card is asked only when
+    the number check keeps it whole."""
+    out = step.result if isinstance(step.result, dict) else {}
+
+    def kept(sentence: str) -> bool:
+        dropped: list[str] = []
+        checked(sentence, state, dropped)
+        return not dropped
+
+    parts = [str(p).strip() for p in out.get("parts") or [] if str(p).strip()]
+    text = "The solution is in the card above. I designed it without your data, from what you told me."
+    covers = " It covers: " + ", ".join(parts) + "."
+    if parts and kept(covers):
+        text += covers
+    text += " Read it from the top and tell me what does not fit your business."
+    for question in out.get("questions_for_the_person") or []:
+        question = str(question).strip()
+        if question and kept(question):
+            return text + " One thing would sharpen it: " + question
+    return text
+
+
 POLICY = Policy(name="case", system="", tools=TOOL_NAMES, max_steps=20, max_replies=12, stop_after=tuple(f"case_{t}" for t in ENDS_TURN),
                 max_tokens=3000, warn_last=True)  # 2026-11-15 (stage 1): a reply of 1,800 tokens cut two calls mid-argument; the last step is announced  # 2026-11-15: 14 and 8 ended three of eight turns (HAB-002)
 
@@ -1860,8 +1917,10 @@ def turn(state: CaseState, client: Any, words: str, registry: Optional[Registry]
     stream = state.on_text if state.on_text is not None and hasattr(client, "stream") else None
     client = _Cells(client, state)  # 37.6: a request holds cell values only when a query's answer is in it
     route_ahead(state)
-    tools_offered = offered()
+    tools_offered = offered(state)
     policy = replace(POLICY, tools=tools_offered, max_tokens=THINK_FIRST_TOKENS) if think_first() else replace(POLICY, tools=tools_offered)
+    if close_by_code() and _in_english(" ".join(state.case.words)):  # the card ends the turn: code writes the words after it
+        policy = replace(policy, stop_when=_solution_shown)
     result = run_policy(policy, client, registry, messages, context=state, trace=state.trace, stream=stream)
     if not result.steps and not state.said and not any(str(m.get("content") or "").strip() for m in result.messages[start:] if m.get("role") == "assistant"):
         # Stage 2 (HAB-011): the first reply came back with no word and no call, the one rewrite could not run a tool, and a
@@ -1869,10 +1928,15 @@ def turn(state: CaseState, client: Any, words: str, registry: Optional[Registry]
         del result.messages[start:]
         result = run_policy(policy, client, registry, result.messages, context=state, trace=state.trace, stream=stream)
     texts = spoken(result.messages[start:])
+    shown_by = next((step for step in result.steps if step.ok and _solution_shown(step)), None) if policy.stop_when is not None else None
+    if shown_by is not None and result.stopped == "stop_after":
+        # in place of "I will design it now", which the card has made old; what the model wrote at length beside the call
+        # (what it understood, its plan) is for the person and stays (the review of 2026-12-08: a plan was lost)
+        texts = [t for t in texts if word_count(t) > NARRATION_WORDS] + [solution_closing(state, shown_by)]
     if not texts and not state.said:  # CEX-011 d-04: every reply spent on queries, no word for the person: asked once, no move allowed
         again_from = len(result.messages)
         result.messages.append({"role": "user", "content": SAY_NOW})
-        once = Policy(name="case", system="", tools=offered(), max_steps=POLICY.max_steps, max_replies=1, stop_after=POLICY.stop_after)
+        once = Policy(name="case", system="", tools=tools_offered, max_steps=POLICY.max_steps, max_replies=1, stop_after=POLICY.stop_after)
         state.rewriting = True
         try:
             run_policy(once, client, registry, result.messages, context=state, trace=state.trace)
@@ -1885,7 +1949,7 @@ def turn(state: CaseState, client: Any, words: str, registry: Optional[Registry]
         """One more model reply, the tools offered (the API needs them beside earlier calls) but none allowed to run."""
         from_at = len(result.messages)
         result.messages.append({"role": "user", "content": instruction})
-        once = Policy(name="case", system="", tools=offered(), max_steps=POLICY.max_steps, max_replies=1, stop_after=POLICY.stop_after)
+        once = Policy(name="case", system="", tools=tools_offered, max_steps=POLICY.max_steps, max_replies=1, stop_after=POLICY.stop_after)
         state.rewriting = True
         try:
             run_policy(once, client, registry, result.messages, context=state, trace=state.trace)

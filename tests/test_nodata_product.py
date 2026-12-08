@@ -2,11 +2,13 @@
 agent's tool, the rules-first Home and the API route answer a person with no table through dclab_rnd.nodata; nothing
 creates data; Build project is the one of the commit before this work. Scripted models only."""
 import hashlib
+import json
 import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -277,6 +279,103 @@ class BuildProjectUntouchedTests(unittest.TestCase):
         source = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "dclab_rnd" / "nodata").glob("*.py"))
         for word in ("build_project", "/build", "build_through_team", "projects.create"):
             self.assertNotIn(word, source)
+
+
+class Lead:
+    """The lead agent's scripted model: each reply is its words and its tool calls (name, arguments)."""
+
+    def __init__(self, *replies):
+        self.replies, self.seen, self.offered, self.spent_eur = list(replies), [], [], 0.0
+
+    def complete(self, messages, tools=None, **kwargs):
+        self.seen.append(messages)
+        self.offered.append([(t.get("function") or {}).get("name") for t in tools or []])
+        text, calls = self.replies.pop(0) if self.replies else ("", [])
+        calls = [{"id": f"c{len(self.seen)}-{i}", "name": f"case_{n}", "arguments": a} for i, (n, a) in enumerate(calls)]
+        message = {"role": "assistant", "content": text}
+        if calls:
+            message["tool_calls"] = [{"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": json.dumps(c["arguments"])}} for c in calls]
+        return {"content": text, "tool_calls": calls, "assistant_message": message, "usage": {"input_tokens": 1, "output_tokens": 1}}
+
+
+class FewerRequestsTests(unittest.TestCase):
+    """2026-12-08, the owner's turn of 71 seconds: two of its four model requests were not needed."""
+
+    def _state(self):
+        s = A.CaseState(case=C.new("draft-nd"))
+        s.models = Gateway(no_data_architect=Client(BUSINESS), no_data_critic=Client("No serious weakness found."))
+        s.draft_id = "draft-nd"
+        return s
+
+    def test_the_card_ends_the_turn_and_code_writes_the_words_after_it(self):
+        s = self._state()
+        lead = Lead(("You have no data to share, so I will design it now.", [("design_solution_without_data", {})]),
+                    ("This reply is never asked for.", []))
+        with env(True):
+            out = A.turn(s, lead, WAREHOUSE)
+        self.assertEqual(len(lead.seen), 1)  # no request after the card: before, one more wrote two sentences
+        self.assertEqual(len(lead.replies), 1)
+        self.assertTrue(out["text"].startswith("The solution is in the card above."))
+        self.assertNotIn("I will design it now", out["text"])  # the card has made those words old
+        self.assertEqual([c["kind"] for c in out["cards"]], ["no_data_solution"])
+        question = (s.cards[-1]["solution"].get("card") or {}).get("questions") or []
+        if question:
+            self.assertIn(str(question[0]).strip(), out["text"])
+        self.assertEqual(s.turns[-1]["content"], out["text"])
+
+    def test_what_the_agent_wrote_at_length_beside_the_call_stays(self):
+        understood = ("What I understood: you run a warehouse and must decide where the stock goes, and you have no table to share yet. "
+                      "The decision is yours each week, so the answer has to be something your team can act on without a model. "
+                      "I will write the options, what each costs and gives, and what to record from now on so a model becomes possible.")
+        s = self._state()
+        lead = Lead((understood, [("design_solution_without_data", {})]))
+        with env(True):
+            out = A.turn(s, lead, WAREHOUSE)
+        self.assertEqual(len(lead.seen), 1)
+        self.assertIn("What I understood: you run a warehouse", out["text"])
+        self.assertLess(out["text"].index("What I understood"), out["text"].index("The solution is in the card above."))
+
+    def test_the_switch_and_another_language_keep_the_models_own_closing(self):
+        for words, switch in ((WAREHOUSE, "0"), ("من هیچ داده ای ندارم. کدام مشتری ها می روند؟ " + WAREHOUSE[:20], "1")):
+            s = self._state()
+            lead = Lead(("", [("design_solution_without_data", {})]), ("The card holds the plan. Start with its first part.", []))
+            with env(True), mock.patch.dict(os.environ, {A.CLOSE_SWITCH: switch}):
+                out = A.turn(s, lead, words)
+            self.assertEqual((len(lead.seen), out["text"]), (2, "The card holds the plan. Start with its first part."), words)
+        self.assertIn(A.CLOSE_SWITCH, (ROOT / ".env.example").read_text(encoding="utf-8"))
+
+    def test_a_solution_no_model_wrote_still_goes_back_to_the_agent(self):
+        s = self._state()
+        s.models = Gateway()  # no architect: the tool says so and the agent answers itself
+        lead = Lead(("", [("design_solution_without_data", {})]), ("Here is how I would decide it without data.", []))
+        with env(True):
+            out = A.turn(s, lead, WAREHOUSE)
+        self.assertEqual(len(lead.seen), 2)
+        self.assertIn("Here is how I would decide", out["text"])
+
+    def test_the_closing_asks_no_question_whose_number_nobody_gave(self):
+        s = A.CaseState(case=C.hear(C.new("c"), "we lose customers and have no data"))
+        step = SimpleNamespace(tool=A.SOLUTION_TOOL, ok=True, result={"solution_ready": True, "parts": ["The decision", "What to record"],
+                               "questions_for_the_person": ["Do you lose more than 4,000 customers a month?", "Who calls a customer who may leave?"]})
+        text = A.solution_closing(s, step)
+        self.assertIn("It covers: The decision, What to record.", text)
+        self.assertTrue(text.endswith("Who calls a customer who may leave?"))
+        self.assertNotIn("4,000", text)
+
+    def test_the_tables_tools_are_offered_only_when_a_table_is_shared(self):
+        s = self._state()
+        lead = Lead(("What do you sell, and who decides?", []))
+        with env(True):
+            A.turn(s, lead, "we lose customers")
+        self.assertFalse(set(lead.offered[0]) & set(A.NEEDS_TABLE))  # read_table could only refuse: a request spent for nothing
+        self.assertIn("case_design_solution_without_data", lead.offered[0])
+        with_table = self._state()
+        with_table.table = A.table_of("customers.csv", [{"name": "plan", "kind": "category", "noticed": []}], 1200)
+        lead = Lead(("Your table is here.", []))
+        with env(True):
+            A.turn(with_table, lead, "we lose customers")
+        self.assertTrue(set(A.NEEDS_TABLE) <= set(lead.offered[0]))
+        self.assertEqual(set(A.offered()), set(A.offered(with_table)))  # with no state given: every tool, as before
 
 
 if __name__ == "__main__":
