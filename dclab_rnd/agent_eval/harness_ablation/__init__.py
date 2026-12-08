@@ -551,7 +551,7 @@ def price_snapshot(run_dir: Path, model: str) -> Optional[dict[str, Any]]:
     return snapshot
 
 
-def switch_refusal(arm_model: Optional[str]) -> Optional[str]:
+def switch_refusal(arm_model: Optional[str], allow_claude: bool = False) -> Optional[str]:
     """Why the owner's one-model switch forbids the run, or None. The switch (DCLAB_MODEL, or the Control tab's model)
     answers every call and drops a model a caller names (2026-12-05), so a run named for one model would be served by
     another: HAB-070 (2026-12-08) asked for qwen/qwen3.8-flash and its first arm request went to claude-haiku-5-5."""
@@ -560,7 +560,7 @@ def switch_refusal(arm_model: Optional[str]) -> Optional[str]:
     switched = _model_settings.model_switch()
     if switched is None:
         return None
-    if "claude" in switched["model"].lower():
+    if "claude" in switched["model"].lower() and not (allow_claude and arm_model == switched["model"]):
         return (f"the one-model switch ({switched['source']}) sends every arm to {switched['choice']}: no Claude model in any test (the "
                 "owner's rule of 2026-11-15). Run with DCLAB_MODEL= (empty) and --arm-model")
     if arm_model and arm_model != switched["model"]:
@@ -754,6 +754,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--freeze", action="store_true", help="pin the cases and their key (after the owner's review)")
     parser.add_argument("--no-judge", action="store_true", help="play the arms and keep the conversations and their first divergence; judge them later with --judge")
     parser.add_argument("--judge", default=None, help="a kept run folder: judge its conversations that are not judged yet, and store the judged result")
+    parser.add_argument("--allow-claude-arms", action="store_true",
+                        help="the owner's choice (2026-12-08, \"you can use haiku also\"): a Claude model may serve the arms; never the judge. "
+                             "The manifest records it")
     parser.add_argument("--allow-dirty", action="store_true", help="the owner's choice: run on uncommitted code; the manifest keeps the commit, "
                                                                    "the diff's hash and the untracked files' hash, and the result says so")
     parser.add_argument("--recorded-dev", action="store_true", help="the free diagnosis: every kept dev exam run, plain against case")
@@ -831,10 +834,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 2
     run = next_id()
     run_dir = KEEP_ROOT / f"{datetime.now(timezone.utc):%Y-%m-%d}-harness-ablation-{run}"
-    if "claude" in str(args.arm_model or "").lower() or "claude" in str(args.judge_model or "").lower():
+    if ("claude" in str(args.arm_model or "").lower() and not args.allow_claude_arms) or "claude" in str(args.judge_model or "").lower():
         print("refused: the owner's rule of 2026-11-15: no Claude model in any test, arm or judge, at any provider", file=sys.stderr)
         return 2
-    why_switch = switch_refusal(args.arm_model)
+    why_switch = switch_refusal(args.arm_model, allow_claude=args.allow_claude_arms)
     if why_switch:
         print(f"refused: {why_switch}", file=sys.stderr)
         return 2
@@ -877,6 +880,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     info = manifest(run, arms, args.repeats, args.cap_eur, {"arms": standard, "judge": None if args.no_judge else args.judge_model,
                                                             "route_check": route_model})
     info["label"] = args.label
+    if args.allow_claude_arms:  # the owner allowed a Claude model for the arms of this run (2026-12-08); the judge is never one
+        info["claude_arms_allowed"] = {"by": "owner", "on": "2026-12-08", "words": "you can use haiku also"}
     (run_dir / "manifest.json").write_text(json.dumps(info, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     result = measure(cases, key, {a: arm_for[a] for a in arms}, None if args.no_judge else judge_client, repeats=args.repeats, keep=run_dir, run=run,
                      exhausted=lambda: budget.spent_eur() >= 0.98 * budget.cap_eur,
