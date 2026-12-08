@@ -22,6 +22,7 @@ EXAM_RESULTS = ROOT / "evidence" / "campaigns" / "conversation_exam_v1" / "resul
 DIMENSIONS = ("understanding", "solution_design", "planning", "evidence_discipline")
 NAMES = {"blueprint_rules": "No-data blueprint: rules only", "blueprint_pipeline": "No-data blueprint: today's pipeline of roles",
          "blueprint_architect": "No-data blueprint: architect, checks, critic", "blueprint_solo": "No-data blueprint: architect and checks, no second reader",
+         "blueprint_parallel": "No-data blueprint: outline, then its parts at once",
          "model_only_short": "Model only, held to 450 words", "model_only": "Model only", "open": "Minimal agent", "plain": "Minimal agent + DCLab's 6 kinds of work", "case": "Current DCLab (lead agent)"}
 WORDS = {"understanding": "Understands the problem", "solution_design": "Designs a solution", "planning": "Makes a plan",
          "evidence_discipline": "Sticks to evidence", "accepted": "Accepted"}
@@ -507,7 +508,7 @@ def markdown(data: Mapping[str, Any]) -> str:
 
 CSS = """
 :root{--bg:#faf9f5;--panel:#ffffff;--line:#e3dfd3;--text:#1f1e1b;--muted:#6b6a63;--ok:#2f7d4f;--warn:#b7791f;--bad:#b8402f;
---c0:#c96442;--c1:#3d6fb4;--c2:#5a8f5a;--c3:#8a63b3}
+--c0:#c96442;--c1:#3d6fb4;--c2:#5a8f5a;--c3:#8a63b3;--c4:#b58a2e}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1a18;--panel:#262522;--line:#3a3833;--text:#ece9e1;--muted:#a09d93;--ok:#6fbf8b;--warn:#e0b060;--bad:#e8806f}}
 :root[data-theme="dark"]{--bg:#1b1a18;--panel:#262522;--line:#3a3833;--text:#ece9e1;--muted:#a09d93;--ok:#6fbf8b;--warn:#e0b060;--bad:#e8806f}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:1.0625rem/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px 16px 64px}
@@ -524,7 +525,7 @@ th:first-child,td:first-child{text-align:left;white-space:normal;min-width:220px
 svg text{fill:var(--text);font-size:15px}svg .tick{fill:var(--muted);font-size:14px}ul{margin:8px 0 0 20px;padding:0}
 """
 COLORS = {"case": "var(--c0)", "model_only": "var(--c1)", "open": "var(--c2)", "plain": "var(--c3)", "model_only_short": "var(--muted)",
-          "blueprint_rules": "var(--muted)", "blueprint_pipeline": "var(--c3)", "blueprint_architect": "var(--c0)", "blueprint_solo": "var(--c2)"}
+          "blueprint_rules": "var(--muted)", "blueprint_pipeline": "var(--c3)", "blueprint_architect": "var(--c0)", "blueprint_solo": "var(--c2)", "blueprint_parallel": "var(--c4)"}
 
 
 def _swatch(arm: str) -> str:

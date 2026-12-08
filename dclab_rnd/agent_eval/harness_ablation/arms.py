@@ -191,11 +191,15 @@ class BlueprintArm:
         self.kept: dict[str, Any] = {}
 
     def _solve(self, words: str) -> tuple[dict[str, Any], str]:
-        if self.name in ("blueprint_architect", "blueprint_solo"):
-            from dclab_rnd import nodata  # the rebuilt design; "solo" is the same without its second reader
+        if self.name in ("blueprint_architect", "blueprint_solo", "blueprint_parallel"):
+            import os
+            from unittest import mock
 
-            solution = nodata.solve(words, gateway=self.gateway, draft_id=f"exam:{self.name}-{self.person}", cap_eur=BLUEPRINT_CAP_EUR,
-                                    second_reader=self.name == "blueprint_architect", on_error="raise")  # a request that fails (the run's cap, the provider) is never scored as an answer
+            from dclab_rnd import nodata  # the rebuilt design; "solo" is the same without its second reader; "parallel" is solo in parts at once
+
+            with mock.patch.dict(os.environ, {nodata.parallel.SWITCH: "1" if self.name == "blueprint_parallel" else "0"}):
+                solution = nodata.solve(words, gateway=self.gateway, draft_id=f"exam:{self.name}-{self.person}", cap_eur=BLUEPRINT_CAP_EUR,
+                                        second_reader=self.name == "blueprint_architect", on_error="raise")  # a request that fails (the run's cap, the provider) is never scored as an answer
             return solution, nodata.markdown(solution)
         from dclab_rnd.draft import no_data
 
@@ -215,7 +219,7 @@ class BlueprintArm:
                      # the rebuilt design's own record: what it read the person to need, and what code did to its answer
                      **({"need": solution.get("need"), "repaired": solution.get("repaired"), "removed": len(solution.get("removed") or []),
                          "kind": solution.get("kind"), "findings": len(solution.get("critic") or []), "errors": solution.get("errors") or [],
-                         "first_failed": solution.get("first_failed") or [],
+                         "first_failed": solution.get("first_failed") or [], "seconds": solution.get("seconds"), "calls": solution.get("calls") or [],
                          "still_failed": [c["check"] for c in solution.get("checks") or [] if not c.get("ok")]} if solution.get("version") else {})}
         return {"text": str(text or "").strip(), "choices": []}
 

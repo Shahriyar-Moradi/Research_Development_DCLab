@@ -92,6 +92,10 @@ class _LiveCard:
         self._live.reset()
         self._say("Designing the solution · fixing what the checks found")
 
+    def step(self, text: str) -> None:
+        """A step written by code (the parts written at once say how far they are): never a heading the model wrote."""
+        self._say(f"Designing the solution · {text}")
+
     def settle(self, text: Any) -> None:
         self._live.settle(text)
         self._text = str(text or "")

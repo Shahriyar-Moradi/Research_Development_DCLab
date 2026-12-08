@@ -16,7 +16,7 @@ import os
 import time
 from typing import Any, Optional
 
-from . import architect, checks, critic, economics, render, simulate, stance  # noqa: F401 - the package's parts
+from . import architect, checks, critic, economics, parallel, render, simulate, stance  # noqa: F401 - the package's parts
 from .render import card, markdown  # noqa: F401
 
 VERSION = "nodata_v2"
@@ -92,24 +92,49 @@ def solve(words: str, *, gateway: Any = None, draft_id: Optional[str] = None, pr
     sources = [words, *economics.as_sources(code_sums)]
     calls = ["architect"]
     errors: list[str] = []
+    in_parts: Optional[parallel.Written] = None
     try:
-        text, messages = architect.write(client, words, code_sums, live=live)
+        if parallel.enabled():  # 2026-12-08: the outline, then the parts at once (an experiment behind its switch)
+            calls = ["architect_outline"]
+            in_parts = parallel.write(client, words, code_sums, live=live, new_client=lambda: _client(gateway, architect.PURPOSE, draft_id, project_id))
+            if in_parts is not None:
+                calls.append(f"architect_parts:{len(in_parts.parts)}")
+                errors += in_parts.errors
+                if on_error == "raise" and in_parts.failures:  # a test arm never has a failed part scored as the design's answer
+                    raise in_parts.failures[0]
+        if in_parts is None:
+            if calls != ["architect"]:  # the outline could not be read: one request writes the whole answer, as before
+                calls.append("architect")
+            text, messages = architect.write(client, words, code_sums, live=live)
+        else:
+            text, messages = in_parts.text(), []
     except Exception as error:  # noqa: BLE001 - the person is answered by the rules; the failure is kept
         if on_error == "raise":
             raise
         return {**by_rules(words, "The model could not be reached."), "calls": calls, "errors": [type(error).__name__],
                 "cost_eur": round(_spent(client) - before, 6)}
-    if not text:
-        return {**by_rules(words, "The model did not answer."), "calls": calls, "cost_eur": round(_spent(client) - before, 6)}
+
+    def cost() -> float:  # every client this solution used: the parts each had their own
+        return _spent(client) - before + sum(_spent(c) for c in (in_parts.clients if in_parts is not None else []))
+
+    if not text or (in_parts is not None and not in_parts.written()):
+        return {**by_rules(words, "The model did not answer."), "calls": calls, "errors": errors, "cost_eur": round(cost(), 6)}
     found = checks.run(text, sources)
     first_failed = [c["check"] for c in checks.failed(found)]
     repaired = False
-    if checks.failed(found) and _spent(client) - before < cap_eur:
+    if checks.failed(found) and cost() < cap_eur:
         calls.append("architect_repair")
         try:
-            again = architect.repair(client, messages, text, checks.failed(found), live=live)
+            if in_parts is not None:
+                failed_before = len(in_parts.failures)
+                again = parallel.repair(in_parts, checks.failed(found), sources, live=live)
+                errors += in_parts.errors[failed_before:]
+            else:
+                again = architect.repair(client, messages, text, checks.failed(found), live=live)
         except Exception as error:  # noqa: BLE001 - the draft stands
             again, _ = text, errors.append(type(error).__name__)
+        if on_error == "raise" and in_parts is not None and in_parts.failures[failed_before:]:
+            raise in_parts.failures[failed_before]  # outside the try: a test arm sees a failed part's fix, as it sees a failed request
         # the rewrite is kept only when it fails no more checks than the draft did: "Sorry, here it is" is not an answer
         if again != text and len(checks.failed(checks.run(again, sources))) <= len(checks.failed(found)):
             text, repaired = again, True
@@ -118,7 +143,7 @@ def solve(words: str, *, gateway: Any = None, draft_id: Optional[str] = None, pr
     parts = checks.sections(text)
     table = checks.columns(parts.get("Data to record", ""))
     sums = economics.verify(text, sources)
-    spent = _spent(client) - before
+    spent = cost()
     findings: list[str] = []
     reader = _client(gateway, critic.PURPOSE, draft_id, project_id) if second_reader and spent < cap_eur else None
     if reader is not None:
@@ -135,7 +160,7 @@ def solve(words: str, *, gateway: Any = None, draft_id: Optional[str] = None, pr
                 "checks": found, "first_failed": first_failed, "removed": removed, "repaired": repaired, "errors": errors, "critic": findings,
                 "planner": _planned(words, table),
                 "sums": {"code": code_sums, "verified": sums["verified"], "wrong": sums["wrong"]}, "calls": calls,
-                "cost_eur": round(max(0.0, _spent(client) - before if reader is client else spent), 6), "seconds": round(time.monotonic() - clock, 2)}
+                "cost_eur": round(max(0.0, cost() if reader is client else spent), 6), "seconds": round(time.monotonic() - clock, 2)}
     # what code computed is a source of the answer's numbers, as a tool's result is for the lead agent: the sums it wrote
     # and the sums it checked, nothing else. Never its own notes: a design must not certify what it shows.
     solution["economics"] = {"as_said": [*economics.as_sources(code_sums), *sums["verified"]], "assumed": []}
