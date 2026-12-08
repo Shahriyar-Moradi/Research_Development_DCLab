@@ -386,7 +386,7 @@ class CleanTest(unittest.TestCase):
             "share": ["5%", "10%", "12.5%", "0%"] * 5,            # percentages kept as written
             "zip": ["02134", "10001", "94105", "60601"] * 5,      # leading zero: codes, stays text
             "mixed": ["1", "2", "x", "y"] + ["3"] * 16,          # 90% read: stays text
-            "decimal_comma": ["1,5", "2,25", "3,0", "4,75"] * 5,  # not a thousands separator: stays text
+            "decimal_comma": ["1,5", "2,25", "3,0", "4,75"] * 5,  # in a comma file, nothing says decimal comma: stays text
         })
         out, log = cl.clean(frame)
         step = entry(log, "numbers")
@@ -399,6 +399,47 @@ class CleanTest(unittest.TestCase):
         self.assertIn("percentages", step["detail"])
         for column in ("zip", "mixed", "decimal_comma"):
             self.assertTrue(is_text(out[column]), column)
+
+    def test_european_and_gulf_numbers(self):
+        """2026-12-08: a decimal comma ("45,1", "1.234,50") and a currency code ("AED 1,200") are read; three digits after
+        every comma stay a thousands separator; a code that is not a currency stays text. A plain decimal comma is read only
+        in a semicolon file (the pipeline's hint); one typo never turns thousands into decimals; an ID's prefix is kept."""
+        out, log = cl.clean(pd.DataFrame({"monthly": ["45,1", "100,6", "12,25", "7,5"] * 5}), decimal_comma=True)
+        self.assertEqual(out["monthly"].tolist()[:4], [45.1, 100.6, 12.25, 7.5])
+        salaries = ["1,200", "2,500", "15,000", "3,750", "48,000"] * 20 + ["7,5"]
+        for hint in (False, True):
+            out, _ = cl.clean(pd.DataFrame({"salary": salaries}), decimal_comma=hint)
+            self.assertEqual(out["salary"].tolist()[:5], [1200, 2500, 15000, 3750, 48000], hint)
+        out, _ = cl.clean(pd.DataFrame({"picked": ["1,2", "2,3", "1,3", "3,4", "2,4"] * 4}))
+        self.assertTrue(is_text(out["picked"]))  # a multi-select answer in a comma file
+        out, _ = cl.clean(pd.DataFrame({"account": ["CAD1001", "CAD1002", "CAD1003", "CAD1004"] * 5,
+                                        "ref": ["USD-12", "USD-13", "USD-14", "USD-15"] * 5}))
+        self.assertTrue(is_text(out["account"]) and is_text(out["ref"]))
+        out, log = cl.clean(pd.DataFrame({
+            "eu": ["1.234,50", "2.000,00", "15,75", "999,99"] * 5, "aed": ["AED 1,200", "AED 15", "99.5 AED", "AED 7"] * 5,
+            "thousands": ["1,234", "2,000", "15,500", "3,000"] * 5, "sku": ["SKU 12", "SKU 13", "SKU 14", "SKU 15"] * 5}))
+        self.assertEqual(out["eu"].tolist()[:4], [1234.5, 2000.0, 15.75, 999.99])
+        self.assertEqual(out["aed"].tolist()[:4], [1200.0, 15.0, 99.5, 7.0])
+        self.assertEqual(out["thousands"].tolist()[:4], [1234, 2000, 15500, 3000])
+        self.assertTrue(is_text(out["sku"]))
+        self.assertIn("decimal comma", entry(log, "numbers")["detail"])
+
+    def test_day_first_dates(self):
+        """2026-12-08: "02/01/2024" in a column that also holds "14/01/2024" is 2 January. Pandas guessed month first and then
+        read each value on its own, so every day up to the 12th was swapped silently (22 of 60 dates). Two-digit years too."""
+        days = pd.date_range("2024-01-01", periods=60, freq="D")
+        for fmt in ("%d/%m/%Y", "%d.%m.%Y", "%d-%m-%Y", "%d/%m/%y", "%m/%d/%Y", "%m/%d/%y", "%d/%m/%Y %H:%M"):
+            out, _ = cl.clean(pd.DataFrame({"d": list(days.strftime(fmt))}))
+            self.assertEqual(out["d"].tolist(), list(days), fmt)
+        monthly = [f"01/{m:02d}/{y}" for y in (2022, 2023, 2024) for m in range(1, 13)] + ["15/03/2024"]  # one value shows the order
+        out, _ = cl.clean(pd.DataFrame({"d": monthly, "n": range(37)}))
+        self.assertEqual(out["d"].tolist()[:2], [pd.Timestamp("2022-01-01"), pd.Timestamp("2022-02-01")])
+        self.assertEqual(out["d"].iloc[-1], pd.Timestamp("2024-03-15"))
+        mixed = [d.strftime(("%Y-%m-%d", "%d/%m/%Y", "%b %d %Y")[i % 3]) for i, d in enumerate(days)]  # three styles, one column
+        out, _ = cl.clean(pd.DataFrame({"d": mixed}))
+        self.assertEqual(out["d"].tolist(), list(days))
+        out, log = cl.clean(pd.DataFrame({"d": list(pd.date_range("2024-03-01", periods=12).strftime("%d/%m/%Y"))}))
+        self.assertIn("whether the day or the month comes first", entry(log, "dates")["detail"])  # nothing tells: said, not guessed silently
 
     def test_whole_numbers_become_integers(self):
         out, _ = cl.clean(pd.DataFrame({"n": ["1,000", "2", "3"], "m": ["1", "2", None]}))
@@ -448,6 +489,31 @@ class CleanTest(unittest.TestCase):
         self.assertEqual((step["changed"], step["rows_before"], step["rows_after"]), (2, 5, 3))
         self.assertEqual(out["a"].tolist(), [1, 2, 3])
         self.assertEqual(list(out.index), [0, 1, 2])
+
+    def test_duplicates_that_are_most_of_the_table_are_kept(self):
+        """2026-12-08: a one-column table of yes/no answers lost 298 of its 300 rows as "duplicates"."""
+        out, log = cl.clean(pd.DataFrame({"churn": ["Yes", "No"] * 150}))
+        self.assertEqual(len(out), 300)
+        self.assertEqual(entry(log, "duplicates_kept")["changed"], 298)
+        self.assertNotIn("duplicates", [e["step"] for e in log])
+        base = pd.DataFrame({"a": range(100), "b": [f"x{i % 7}" for i in range(100)], "c": [i * 0.5 for i in range(100)]})
+        out, log = cl.clean(pd.concat([base] * 3, ignore_index=True))  # a file pasted in three times: still copies
+        self.assertEqual(len(out), 100)
+        self.assertEqual(entry(log, "duplicates")["changed"], 200)
+
+    def test_a_zip_archive_is_named(self):
+        import io, zipfile
+        from dclab_rnd.draft import structure
+        folder = Path(tempfile.mkdtemp())
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr("t.csv", "a,b\n1,2\n")
+        (folder / "t.zip").write_bytes(buffer.getvalue())
+        with self.assertRaisesRegex(structure.StructureError, "ZIP archive"):
+            structure.to_table(folder / "t.zip")
+        (folder / "broken.xlsx").write_bytes(buffer.getvalue())  # a damaged workbook keeps the workbook message
+        with self.assertRaisesRegex(structure.StructureError, "Excel workbook"):
+            structure.to_table(folder / "broken.xlsx")
 
     def test_steps_run_in_order_and_only_changes_are_logged(self):
         frame = pd.DataFrame({" Fee ": ["$10", "$20", "$20", None], "when": ["2024-01-01", "2024-01-02", "2024-01-02", None],

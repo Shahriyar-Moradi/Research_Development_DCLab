@@ -147,7 +147,7 @@ def _run(store: DraftStore, draft_id: str, asset_id: str, agent=None, client=Non
         from ..studio.data import profile_table
 
         raw = profile_table(frame.sample(min(len(frame), 5000), random_state=0) if len(frame) > 5000 else frame)  # 29.2: the raw columns' bands
-        frame, log = clean.clean(frame)
+        frame, log = clean.clean(frame, decimal_comma=info.get("delimiter") == ";")
         capture.cleaning(draft_id, log, int(len(frame)), profile=raw)  # 19.7: each cleaning step applied; 29.6: each kept or not
         codes = clean.category_code_columns(frame)
         store.emit(draft_id, "pipeline", {"asset": asset_id, "step": "cleaned",

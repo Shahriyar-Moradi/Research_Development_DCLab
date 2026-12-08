@@ -1480,6 +1480,12 @@
     if (auth && auth.mode !== 'none' && !auth.signed_in) { showSignIn(auth.mode); return; }  // nothing of the workspace before sign-in
     state.owner = !auth || auth.mode === 'none' || auth.role === 'owner';  // no sign-in: the machine's one person is its owner
     document.documentElement.dataset.owner = state.owner ? 'yes' : 'no';
+    /* A viewer or a reviewer cannot write (2026-12-08): every write was offered and then refused with a toast, which read as a broken upload.
+       The page says it once, at the top, and Home's composers stand down; the server refuses the writes anyway. */
+    const readOnly = !!(auth && auth.mode !== 'none' && !['owner', 'data_scientist'].includes(auth.role));  // accounts/roles.py "write"
+    document.documentElement.dataset.readonly = readOnly ? 'yes' : 'no';
+    const ro = $('#readonly-note');
+    if (ro) { ro.hidden = !readOnly; const r = $('b', ro); if (r && readOnly) r.textContent = auth.role_label || auth.role || 'member who looks only'; }
     paintAccount(auth);
     let bpOn = false;
     try { bpOn = localStorage.getItem('dclab-demo-bp') === '1'; } catch (e) { /* ignore */ }

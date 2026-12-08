@@ -24,13 +24,21 @@ import pandas as pd
 from dclab_rnd.categoricals import looks_like_codes
 from dclab_rnd.studio.data import _datetime_like
 
-from .structure import parse_times, unique_names
+from .structure import day_month_unclear, parse_times, unique_names
 
 MISSING_MARKERS = frozenset({"", "NA", "N/A", "n/a", "null", "NULL", "None", "none", "-", "?", "nan", "NaN"})
 BOOLEAN_WORDS = {"yes": True, "no": False, "true": True, "false": False, "y": True, "n": False,
                  "t": True, "f": False, "1": True, "0": False}
 NUMBER_SHARE = 0.95
 DATE_SHARE = 0.90
+MOST_REPEAT = 0.5  # repeated rows are kept when they are more than this share of the table...
+FEW_DISTINCT = 20  # ...and the table has one or two columns, or at most this many different rows
+CURRENCY_CODES = ("AED", "SAR", "QAR", "KWD", "OMR", "BHD", "USD", "EUR", "GBP", "CHF", "IRR", "INR", "JPY", "CNY", "CAD", "AUD",
+                  "TRY", "EGP")
+_CODE = re.compile(r"^(?:(?:%s)\s+(?=[\d+$€£.]))?(?P<rest>.*?)(?:\s+(?:%s))?$" % ("|".join(CURRENCY_CODES), "|".join(CURRENCY_CODES)))  # a code apart, never an ID's prefix (CAD1001)
+DECIMAL_COMMA = re.compile(r"^[+-]?[$€£]?\s*(?:\d{1,3}(?:\.\d{3})+|\d+),\d+\s*%?$")
+DOT_GROUPS = re.compile(r"\d\.\d{3},\d")  # "1.234,50": only a decimal comma writes it
+THOUSANDS_ONLY = re.compile(r"^[+-]?[$€£]?\s*\d{1,3}(?:,\d{3})+\s*%?$")  # "1,200": a thousands separator in a US-written number
 NUMBER = re.compile(
     r"^(?P<sign>[+-])?(?P<currency>[$€£])?\s*(?P<sign2>[+-])?"
     r"(?P<digits>[1-9]\d{0,2}(?P<sep>[,_   ])\d{3}(?:(?P=sep)\d{3})*(?:\.\d+)?"
@@ -42,7 +50,7 @@ LEADING_ZERO = re.compile(r"^0\d")
 Entry = dict[str, Any]
 
 
-def clean(frame: pd.DataFrame) -> tuple[pd.DataFrame, list[Entry]]:
+def clean(frame: pd.DataFrame, *, decimal_comma: bool = False) -> tuple[pd.DataFrame, list[Entry]]:
     """A cleaned copy of ``frame`` and the log of the steps that changed something.
 
     Each log entry: ``step`` (machine key), ``title``, ``detail``, ``columns``,
@@ -53,7 +61,7 @@ def clean(frame: pd.DataFrame) -> tuple[pd.DataFrame, list[Entry]]:
     log: list[Entry] = []
     for step in STEPS:
         rows_before = int(len(out))
-        out, entry = step(out)
+        out, entry = step(out, decimal_comma) if step is _step_numbers else step(out)
         if entry and entry["changed"]:
             log.append({"step": entry["step"], "title": entry["title"], "detail": entry["detail"],
                         "columns": [str(c) for c in entry["columns"]], "rows_before": rows_before,
@@ -168,9 +176,34 @@ def _step_trim(frame: pd.DataFrame) -> tuple[pd.DataFrame, Entry | None]:
                    "detail": f"Removed leading, trailing and repeated spaces in {total:,} cells of {_names(touched)}."}
 
 
+def _without_code(value: Any) -> str:
+    """The cell without a currency code before or after it ("AED 1,200", "1,200 AED")."""
+    text = str(value).strip()
+    return _CODE.match(text)["rest"] if text else text
+
+
+def _decimal_comma(values: pd.Series, hint: bool) -> bool:
+    """A column written with a decimal comma ("45,1", "1.234,50"). Dots between groups of three say so anywhere. Otherwise
+    only in a file that says so (semicolon-separated: ``hint``) and only when the values that can only be decimals outnumber
+    those that read as thousands ("1,200"): one typo must not shrink a column of salaries 1000 times, and a two-item list
+    such as "1,2" in a comma file stays text."""
+    text = values.map(_without_code)
+    if text.map(lambda v: bool(DECIMAL_COMMA.match(v))).mean() < NUMBER_SHARE:
+        return False
+    if text.map(lambda v: bool(DOT_GROUPS.search(v))).any():
+        return True
+    thousands = int(text.map(lambda v: bool(THOUSANDS_ONLY.match(v))).sum())
+    return hint and int(len(text)) - thousands > thousands
+
+
+def _from_decimal_comma(value: Any) -> str:
+    text = _without_code(value)
+    return text.replace(".", "").replace(",", ".") if DECIMAL_COMMA.match(text) else text
+
+
 def _read_number(value: Any) -> tuple[float | None, bool, bool]:
     """(number or None, was a percentage, has a leading zero) for one cell."""
-    match = NUMBER.match(str(value).strip())
+    match = NUMBER.match(_without_code(value))
     if not match or (match["sign"] and match["sign2"]):
         return None, False, False
     digits = match["digits"]
@@ -182,14 +215,15 @@ def _read_number(value: Any) -> tuple[float | None, bool, bool]:
     return number, bool(match["percent"]), bool(LEADING_ZERO.match(match["digits"]))
 
 
-def _step_numbers(frame: pd.DataFrame) -> tuple[pd.DataFrame, Entry | None]:
+def _step_numbers(frame: pd.DataFrame, decimal_comma: bool = False) -> tuple[pd.DataFrame, Entry | None]:
     total, touched, parts = 0, [], []
     for column in _text_columns(frame):
         series = frame[column]
         present = series.notna()
         if not present.any():
             continue
-        reads = series[present].map(_read_number)
+        comma = _decimal_comma(series[present], decimal_comma)
+        reads = series[present].map(_from_decimal_comma if comma else (lambda v: v)).map(_read_number)
         numbers = reads.map(lambda r: r[0])
         ok = numbers.notna()
         if ok.mean() < NUMBER_SHARE or reads.map(lambda r: r[2]).any():
@@ -199,7 +233,7 @@ def _step_numbers(frame: pd.DataFrame) -> tuple[pd.DataFrame, Entry | None]:
         if converted.notna().all() and (converted % 1 == 0).all():
             converted = converted.astype("int64")
         failed = series[present][~ok]
-        note = f"`{column}`"
+        note = f"`{column}`" + (" (a decimal comma: 45,1 → 45.1)" if comma else "")
         if reads.map(lambda r: r[1]).any():
             note += " (values were percentages, kept as written: 45% → 45)"
         if len(failed):
@@ -209,7 +243,7 @@ def _step_numbers(frame: pd.DataFrame) -> tuple[pd.DataFrame, Entry | None]:
         touched.append(column)
         parts.append(note)
     return frame, {"step": "numbers", "title": "Read numbers written as text", "columns": touched, "changed": total,
-                   "detail": "Removed currency signs and thousands separators and stored numbers: " + "; ".join(parts) + "."}
+                   "detail": "Removed currency signs and codes and thousands separators and stored numbers: " + "; ".join(parts) + "."}
 
 
 def _has_date_shape(value: str) -> bool:
@@ -234,6 +268,8 @@ def _step_dates(frame: pd.DataFrame) -> tuple[pd.DataFrame, Entry | None]:
         note = f"`{column}`"
         if str(parsed.dtype).endswith(", UTC]"):
             note += " (stored in UTC)"
+        if day_month_unclear(text):
+            note += " (no value shows whether the day or the month comes first, so they were read month first: check a few)"
         if len(failed):
             note += f" ({len(failed)} value{'s' if len(failed) > 1 else ''} that did not read as dates became missing{_quoted(column, failed)})"
         frame[column] = converted
@@ -284,6 +320,12 @@ def _step_duplicates(frame: pd.DataFrame) -> tuple[pd.DataFrame, Entry | None]:
     except TypeError:  # unhashable cells (lists, dicts): compare their text
         repeated = frame.astype(str).duplicated(keep="first")
     count = int(repeated.sum())
+    if count and count > MOST_REPEAT * len(frame) and (frame.shape[1] <= 2 or len(frame) - count <= FEW_DISTINCT):  # 2026-12-08: a one-column
+        # yes/no table lost 298 of its 300 rows. A wider table pasted in three times is still copies, and copies would sit on
+        # both sides of the split (agent_eval AE-13), so only rows with no identity of their own are kept
+        return frame, {"step": "duplicates_kept", "title": "Kept repeated rows", "columns": [], "changed": count,
+                       "detail": f"{count:,} of {len(frame):,} rows repeat an earlier row exactly. The table has only "
+                                 f"{len(frame) - count:,} different rows, so the repeats are the records themselves, not copies: all are kept."}
     frame = frame[~repeated].reset_index(drop=True)
     return frame, {"step": "duplicates", "title": "Dropped duplicate rows", "columns": [], "changed": count,
                    "detail": f"Dropped {count:,} row{'s' if count != 1 else ''} that repeated an earlier row exactly; the first copy is kept."}

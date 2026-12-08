@@ -1009,6 +1009,9 @@ mark { background: var(--warn-soft); color: inherit; padding: 0 2px; border-radi
 }
 .dc-tip[hidden] { display: none !important; }
 
+/* A viewer's page (2026-12-08; core.js data-readonly): the ways to start or send are shown but stand down */
+html[data-readonly="yes"] :is(#home-task-wrap, #home-start, [data-new-chat], #home-reply, #home-send, #home-connect) { opacity: .45; pointer-events: none; }
+
 /* The owner's pages and every way to them, hidden from a member who is not the owner (2026-12-07; core.js OWNER_ONLY_VIEWS).
    The server refuses their routes anyway: this only keeps doors that would not open out of sight. */
 html[data-owner="no"] [data-nav="admin"],

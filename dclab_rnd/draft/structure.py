@@ -95,29 +95,59 @@ def parse_times(values: pd.Series, fmt: str | None = None) -> pd.Series:
         return series
     text = series.where(series.isna(), series.astype(str).str.replace(_COMMA_FRACTION, r"\1.\2", regex=True))
     present = int(text.notna().sum())
-    candidates: list[str] = [fmt] if fmt else []
+    candidates: list[list[str]] = [[fmt]] if fmt else []
     if not fmt:
         first = text.dropna().head(1)
         if guess_datetime_format is not None and len(first):
             guessed = guess_datetime_format(str(first.iloc[0]))
-            if guessed:
-                candidates.append(guessed)
-        candidates.append("ISO8601")
+            if guessed:  # 2026-12-08: "02/01/2024" guesses month first, and a day-first column was read month first for
+                candidates.append([guessed, *filter(None, [_day_month_swapped(guessed)])])  # every day up to the 12th, silently
+            else:  # pandas guesses no format for a two-digit year ("02/01/24"): both orders, month first as pandas would
+                short = re.match(r"^\d{1,2}([/.\-])\d{1,2}\1\d{2}$", str(first.iloc[0]).strip())
+                if short:
+                    sep = short.group(1)
+                    candidates.append([f"%m{sep}%d{sep}%y", f"%d{sep}%m{sep}%y"])
+        candidates.append(["ISO8601"])
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        for candidate in candidates:
-            parsed = _to_datetime(text, candidate)
+        for group in candidates:  # both orders of a day/month pair are read; the one reading more values wins, a tie the first
+            reads = [p for p in (_to_datetime(text, f) for f in group) if p is not None]
+            parsed = max(reads, key=lambda p: int(p.notna().sum())) if reads else None
             if parsed is not None and (fmt or present == 0 or parsed.notna().sum() >= 0.95 * present):
                 return parsed
-        parsed = _to_datetime(text, "mixed")
+        parsed = _to_datetime(text, "mixed", dayfirst=_day_first(text))
     return parsed if parsed is not None else pd.Series(pd.NaT, index=series.index)
 
 
-def _to_datetime(text: pd.Series, fmt: str) -> pd.Series | None:
+def _day_first(text: pd.Series) -> bool:
+    """For values read one by one: a/b/year values where some a is above 12 and no b is (a column mixing "14/01/2024" with
+    other styles) are day first; pandas would read "02/01/2024" in it as 1 February."""
+    parts = text.dropna().astype(str).str.strip().str.extract(r"^(\d{1,2})[/.\-](\d{1,2})[/.\-]\d{2,4}\b").dropna()
+    return bool(len(parts)) and bool((parts[0].astype(int) > 12).any()) and not bool((parts[1].astype(int) > 12).any())
+
+
+def _day_month_swapped(fmt: str) -> str | None:
+    """The same format with day and month changed places (``%m/%d/%Y`` ↔ ``%d/%m/%Y``), when it has both."""
+    if "%d" not in fmt or "%m" not in fmt or not fmt.startswith(("%d", "%m")):  # a year-first format is never ambiguous
+        return None
+    return fmt.replace("%d", "\0").replace("%m", "%d").replace("\0", "%m")
+
+
+def day_month_unclear(values: pd.Series) -> bool:
+    """Dates written as a/b/year where no value tells day from month (every a and b at most 12): read month first."""
+    parts = pd.Series(values).dropna().astype(str).str.strip().str.extract(r"^(\d{1,2})[/.\-](\d{1,2})[/.\-]\d{2,4}\b")
+    parts = parts.dropna()
+    if parts.empty or len(parts) < 0.9 * pd.Series(values).notna().sum():
+        return False
+    a, b = parts[0].astype(int), parts[1].astype(int)
+    return bool((a <= 12).all() and (b <= 12).all() and (a != b).any())
+
+
+def _to_datetime(text: pd.Series, fmt: str, dayfirst: bool = False) -> pd.Series | None:
     try:
-        out = pd.to_datetime(text, format=fmt, errors="coerce")
+        out = pd.to_datetime(text, format=fmt, errors="coerce", dayfirst=dayfirst)
         if not pd.api.types.is_datetime64_any_dtype(out):  # mixed offsets come back as objects
-            out = pd.to_datetime(text, format=fmt, errors="coerce", utc=True)
+            out = pd.to_datetime(text, format=fmt, errors="coerce", utc=True, dayfirst=dayfirst)
     except (TypeError, ValueError, OverflowError):
         return None
     return without_yearless(out) if pd.api.types.is_datetime64_any_dtype(out) else None  # pandas 3 reads a missing year as 1
@@ -333,6 +363,7 @@ def _read_delimited(path: Path, head: bytes, info: dict[str, Any], client: Any, 
     default = "\t" if info["format"] == "tsv" else ","
     sep = sniff_delimiter(_head_lines(head)) or default
     info["format"] = "tsv" if sep == "\t" else "csv"
+    info["delimiter"] = sep  # 2026-12-08: a semicolon file is where a decimal comma is written (clean.clean's hint)
     if suffix not in (".csv", ".tsv", ".tab"):
         info["notes"].append(f"The {suffix + ' ' if suffix else ''}file holds {DELIMITER_NAMES[sep]}-separated values; read it as a table.")
     elif sep != default:
@@ -402,6 +433,8 @@ def _read_excel(path: Path, head: bytes, info: dict[str, Any], client: Any, max_
         raise StructureError("Reading Excel files needs a package that is not installed here (openpyxl for .xlsx, "
                              "xlrd for .xls). Save the sheet as CSV and upload that.") from None
     except Exception:  # noqa: BLE001 - the Excel engines raise many types; the file is simply not a workbook
+        if head[:2] == b"PK" and path.suffix.lower() not in EXCEL_SUFFIXES:  # a ZIP archive, not a workbook (an .xlsx is a ZIP too)
+            raise StructureError("This is a ZIP archive, not a table. Unzip it and upload the CSV or Excel file inside.") from None
         raise StructureError("The file could not be opened as an Excel workbook. Save it as .xlsx or CSV and try again.") from None
     with book:
         sheets = list(book.sheet_names)
