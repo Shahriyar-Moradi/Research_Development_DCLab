@@ -683,5 +683,21 @@ class ThinkingKeptTests(unittest.TestCase):
         self.assertEqual((kept["with_thinking"], kept["thinking_redacted"], kept["without_thinking"]), (2, 1, ["reporter"]))
 
 
+
+class SwitchRefusalTests(unittest.TestCase):
+    def test_a_run_is_refused_when_the_one_model_switch_would_answer_for_its_arms(self):
+        """HAB-070 (2026-12-08): --arm-model qwen/qwen3.8-flash was dropped by DCLAB_MODEL=anthropic:claude-haiku-5-5."""
+        import os
+        from unittest import mock
+
+        with mock.patch.dict(os.environ, {"DCLAB_MODEL": "anthropic:claude-haiku-5-5"}):
+            self.assertIn("no Claude model", H.switch_refusal("qwen/qwen3.8-flash"))
+            self.assertIn("no Claude model", H.switch_refusal(None))
+        with mock.patch.dict(os.environ, {"DCLAB_MODEL": "openrouter:qwen/qwen3.8-27b"}):
+            self.assertIn("would be replaced", H.switch_refusal("qwen/qwen3.8-flash"))
+            self.assertIsNone(H.switch_refusal("qwen/qwen3.8-27b"))
+        with mock.patch.dict(os.environ, {"DCLAB_MODEL": ""}):
+            self.assertIsNone(H.switch_refusal("qwen/qwen3.8-flash"))
+
 if __name__ == "__main__":
     unittest.main()

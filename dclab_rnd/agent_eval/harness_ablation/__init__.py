@@ -551,6 +551,24 @@ def price_snapshot(run_dir: Path, model: str) -> Optional[dict[str, Any]]:
     return snapshot
 
 
+def switch_refusal(arm_model: Optional[str]) -> Optional[str]:
+    """Why the owner's one-model switch forbids the run, or None. The switch (DCLAB_MODEL, or the Control tab's model)
+    answers every call and drops a model a caller names (2026-12-05), so a run named for one model would be served by
+    another: HAB-070 (2026-12-08) asked for qwen/qwen3.8-flash and its first arm request went to claude-haiku-5-5."""
+    from dclab_rnd.models import settings as _model_settings
+
+    switched = _model_settings.model_switch()
+    if switched is None:
+        return None
+    if "claude" in switched["model"].lower():
+        return (f"the one-model switch ({switched['source']}) sends every arm to {switched['choice']}: no Claude model in any test (the "
+                "owner's rule of 2026-11-15). Run with DCLAB_MODEL= (empty) and --arm-model")
+    if arm_model and arm_model != switched["model"]:
+        return (f"--arm-model {arm_model} would be replaced by the one-model switch ({switched['choice']}, {switched['source']}): "
+                "run with DCLAB_MODEL= (empty)")
+    return None
+
+
 def run_gateway(run_dir: Path) -> Any:
     """The run's own gateway: its usage log and every exchange, with its thinking, under the run's folder."""
     from dclab_rnd.models.gateway import Gateway, mark_invented_tables
@@ -815,6 +833,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     run_dir = KEEP_ROOT / f"{datetime.now(timezone.utc):%Y-%m-%d}-harness-ablation-{run}"
     if "claude" in str(args.arm_model or "").lower() or "claude" in str(args.judge_model or "").lower():
         print("refused: the owner's rule of 2026-11-15: no Claude model in any test, arm or judge, at any provider", file=sys.stderr)
+        return 2
+    why_switch = switch_refusal(args.arm_model)
+    if why_switch:
+        print(f"refused: {why_switch}", file=sys.stderr)
         return 2
     if args.arm_model:
         price_snapshot(run_dir, args.arm_model)  # before the gateway reads its prices: the run's cap must be able to count it
