@@ -1263,6 +1263,29 @@
     "copied": 4716
    },
    "manifest_sha256": "125c7b75cd7d76ce2479bc0dfb61afa750da6bf19a79557b03cb4c2abadf20aa"
+  },
+  {
+   "name": "20261209T183627Z",
+   "at": "2026-12-09T18:46:50+00:00",
+   "counts": {
+    "lake_bronze": 5364,
+    "openml_profiles": 2836,
+    "decision_sets": 101,
+    "live_tests": 26664,
+    "test_runs": 2681,
+    "real_problems": 98,
+    "collector": 13,
+    "real_screens": 438,
+    "store_labels": 1,
+    "training_runs": 15200,
+    "workspace": 3
+   },
+   "bytes": 78302000501,
+   "placed": {
+    "linked": 44917,
+    "copied": 8479
+   },
+   "manifest_sha256": "11819b3d51e17bb01ae75e77809b4b691b46ae03ecd58f86676d0cf53aa07005"
   }
  ]
 }
