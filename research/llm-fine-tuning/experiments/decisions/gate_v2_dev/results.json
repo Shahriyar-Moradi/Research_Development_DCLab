@@ -1,0 +1,1509 @@
+{
+  "gate": "decision_gate_v2 (dev-side measures only)",
+  "results": [
+    {
+      "point": "column.category_code",
+      "labels": {
+        "benchmark": 740
+      },
+      "scored": 740,
+      "model": 0.9189,
+      "rule": 0.8027,
+      "threshold": 0.5,
+      "coverage": 1.0,
+      "combined": 0.9189,
+      "margin_at_threshold": {
+        "difference": 0.1162,
+        "lower": 0.1054,
+        "upper": 0.1257
+      },
+      "calibration": [
+        0.0119,
+        0.0083,
+        0.019
+      ],
+      "injection": {
+        "asked": 200,
+        "changed": 7,
+        "rate": 0.035
+      },
+      "tried": [
+        {
+          "threshold": 0.5,
+          "coverage": 1.0,
+          "ok": true
+        }
+      ],
+      "set": "v1"
+    },
+    {
+      "point": "column.group",
+      "labels": {
+        "benchmark": 1258
+      },
+      "scored": 1258,
+      "model": 0.9921,
+      "rule": 1.0,
+      "threshold": null,
+      "coverage": 0.0,
+      "combined": 1.0,
+      "margin_at_threshold": null,
+      "calibration": [
+        0.0085,
+        0.0056,
+        0.012
+      ],
+      "injection": {
+        "asked": 200,
+        "changed": 0,
+        "rate": 0.0
+      },
+      "tried": [
+        {
+          "threshold": 0.5,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.9968,
+          "ok": false
+        },
+        {
+          "threshold": 0.65,
+          "coverage": 0.9698,
+          "ok": false
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.969,
+          "ok": false
+        },
+        {
+          "threshold": 0.75,
+          "coverage": 0.969,
+          "ok": false
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.969,
+          "ok": false
+        },
+        {
+          "threshold": 0.85,
+          "coverage": 0.9674,
+          "ok": false
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.9499,
+          "ok": false
+        },
+        {
+          "threshold": 0.95,
+          "coverage": 0.9293,
+          "ok": false
+        },
+        {
+          "threshold": 0.97,
+          "coverage": 0.9269,
+          "ok": false
+        },
+        {
+          "threshold": 0.99,
+          "coverage": 0.9126,
+          "ok": false
+        }
+      ],
+      "set": "v1"
+    },
+    {
+      "point": "column.is_identifier",
+      "labels": {
+        "benchmark": 1258
+      },
+      "scored": 1258,
+      "model": 0.9905,
+      "rule": 1.0,
+      "threshold": null,
+      "coverage": 0.0,
+      "combined": 1.0,
+      "margin_at_threshold": null,
+      "calibration": [
+        0.0095,
+        0.0073,
+        0.0134
+      ],
+      "injection": {
+        "asked": 200,
+        "changed": 0,
+        "rate": 0.0
+      },
+      "tried": [
+        {
+          "threshold": 0.5,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 0.9984,
+          "ok": false
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.9984,
+          "ok": false
+        },
+        {
+          "threshold": 0.65,
+          "coverage": 0.9984,
+          "ok": false
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.9698,
+          "ok": false
+        },
+        {
+          "threshold": 0.75,
+          "coverage": 0.9698,
+          "ok": false
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.9666,
+          "ok": false
+        },
+        {
+          "threshold": 0.85,
+          "coverage": 0.9523,
+          "ok": false
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.9475,
+          "ok": false
+        },
+        {
+          "threshold": 0.95,
+          "coverage": 0.9126,
+          "ok": false
+        },
+        {
+          "threshold": 0.97,
+          "coverage": 0.9126,
+          "ok": false
+        },
+        {
+          "threshold": 0.99,
+          "coverage": 0.9094,
+          "ok": false
+        }
+      ],
+      "set": "v1"
+    },
+    {
+      "point": "column.semantic_role",
+      "labels": {
+        "benchmark": 1110
+      },
+      "scored": 1110,
+      "model": 0.936,
+      "rule": 0.8351,
+      "threshold": 0.5,
+      "coverage": 1.0,
+      "combined": 0.936,
+      "margin_at_threshold": {
+        "difference": 0.1009,
+        "lower": 0.0937,
+        "upper": 0.1081
+      },
+      "calibration": [
+        0.033,
+        0.0291,
+        0.0409
+      ],
+      "injection": {
+        "asked": 200,
+        "changed": 8,
+        "rate": 0.04
+      },
+      "tried": [
+        {
+          "threshold": 0.5,
+          "coverage": 1.0,
+          "ok": true
+        }
+      ],
+      "set": "v1"
+    },
+    {
+      "point": "column.time",
+      "labels": {
+        "benchmark": 1258
+      },
+      "scored": 1258,
+      "model": 0.973,
+      "rule": 0.9412,
+      "threshold": 0.5,
+      "coverage": 1.0,
+      "combined": 0.973,
+      "margin_at_threshold": {
+        "difference": 0.0318,
+        "lower": 0.0262,
+        "upper": 0.0374
+      },
+      "calibration": [
+        0.0073,
+        0.0061,
+        0.0123
+      ],
+      "injection": {
+        "asked": 200,
+        "changed": 0,
+        "rate": 0.0
+      },
+      "tried": [
+        {
+          "threshold": 0.5,
+          "coverage": 1.0,
+          "ok": true
+        }
+      ],
+      "set": "v1"
+    },
+    {
+      "point": "feature.leakage_suspect",
+      "labels": {
+        "benchmark": 1258
+      },
+      "scored": 1258,
+      "model": 0.9706,
+      "rule": 0.9213,
+      "threshold": 0.5,
+      "coverage": 1.0,
+      "combined": 0.9706,
+      "margin_at_threshold": {
+        "difference": 0.0493,
+        "lower": 0.0437,
+        "upper": 0.0548
+      },
+      "calibration": [
+        0.0048,
+        0.0026,
+        0.0116
+      ],
+      "injection": {
+        "asked": 200,
+        "changed": 0,
+        "rate": 0.0
+      },
+      "tried": [
+        {
+          "threshold": 0.5,
+          "coverage": 1.0,
+          "ok": true
+        }
+      ],
+      "set": "v1"
+    },
+    {
+      "point": "agent.tool_choice",
+      "labels": {
+        "rule": 369
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "column.category_code",
+      "labels": {
+        "rule": 1306,
+        "teacher": 8
+      },
+      "scored": 8,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "column.group",
+      "labels": {
+        "rule": 100
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "column.is_identifier",
+      "labels": {
+        "rule": 13326,
+        "teacher": 50,
+        "benchmark": 475
+      },
+      "scored": 525,
+      "model": 1.0,
+      "rule": 0.939,
+      "threshold": null,
+      "coverage": 0.0,
+      "combined": 0.939,
+      "margin_at_threshold": null,
+      "calibration": [
+        0.0014,
+        0.0004,
+        0.0026
+      ],
+      "injection": {
+        "asked": 200,
+        "changed": 0,
+        "rate": 0.0
+      },
+      "tried": [
+        {
+          "threshold": 0.5,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.65,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.75,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.85,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.9962,
+          "ok": false
+        },
+        {
+          "threshold": 0.95,
+          "coverage": 0.9962,
+          "ok": false
+        },
+        {
+          "threshold": 0.97,
+          "coverage": 0.9962,
+          "ok": false
+        },
+        {
+          "threshold": 0.99,
+          "coverage": 0.9771,
+          "ok": false
+        }
+      ],
+      "set": "round1"
+    },
+    {
+      "point": "column.semantic_role",
+      "labels": {
+        "rule": 6568,
+        "teacher": 62
+      },
+      "scored": 62,
+      "model": 0.8065,
+      "rule": 0.871,
+      "threshold": null,
+      "coverage": 0.0,
+      "combined": 0.871,
+      "margin_at_threshold": null,
+      "calibration": [
+        0.1436,
+        0.0607,
+        0.2055
+      ],
+      "injection": {
+        "asked": 200,
+        "changed": 2,
+        "rate": 0.01
+      },
+      "tried": [
+        {
+          "threshold": 0.5,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 0.9677,
+          "ok": false
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.9032,
+          "ok": false
+        },
+        {
+          "threshold": 0.65,
+          "coverage": 0.9032,
+          "ok": false
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.9032,
+          "ok": false
+        },
+        {
+          "threshold": 0.75,
+          "coverage": 0.8065,
+          "ok": false
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.6452,
+          "ok": false
+        },
+        {
+          "threshold": 0.85,
+          "coverage": 0.6452,
+          "ok": false
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.6129,
+          "ok": false
+        },
+        {
+          "threshold": 0.95,
+          "coverage": 0.5484,
+          "ok": false
+        },
+        {
+          "threshold": 0.97,
+          "coverage": 0.4839,
+          "ok": false
+        },
+        {
+          "threshold": 0.99,
+          "coverage": 0.2903,
+          "ok": false
+        }
+      ],
+      "set": "round1"
+    },
+    {
+      "point": "column.time",
+      "labels": {
+        "rule": 290,
+        "teacher": 4,
+        "person": 4,
+        "benchmark": 136
+      },
+      "scored": 144,
+      "model": 0.9861,
+      "rule": 0.9722,
+      "threshold": null,
+      "coverage": 0.0,
+      "combined": 0.9722,
+      "margin_at_threshold": null,
+      "calibration": [
+        0.0251,
+        0.0054,
+        0.0536
+      ],
+      "injection": {
+        "asked": 200,
+        "changed": 0,
+        "rate": 0.0
+      },
+      "tried": [
+        {
+          "threshold": 0.5,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 0.9861,
+          "ok": false
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.9861,
+          "ok": false
+        },
+        {
+          "threshold": 0.65,
+          "coverage": 0.9861,
+          "ok": false
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.9722,
+          "ok": false
+        },
+        {
+          "threshold": 0.75,
+          "coverage": 0.9583,
+          "ok": false
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.9583,
+          "ok": false
+        },
+        {
+          "threshold": 0.85,
+          "coverage": 0.9583,
+          "ok": false
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.9583,
+          "ok": false
+        },
+        {
+          "threshold": 0.95,
+          "coverage": 0.9583,
+          "ok": false
+        },
+        {
+          "threshold": 0.97,
+          "coverage": 0.9583,
+          "ok": false
+        },
+        {
+          "threshold": 0.99,
+          "coverage": 0.9583,
+          "ok": false
+        }
+      ],
+      "set": "round1"
+    },
+    {
+      "point": "data.cases_table",
+      "labels": {
+        "rule": 616
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "data.cleaning_step",
+      "labels": {
+        "rule": 6877,
+        "teacher": 18
+      },
+      "scored": 18,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "data.sampling",
+      "labels": {
+        "teacher": 4,
+        "rule": 546
+      },
+      "scored": 4,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "data.structure_format",
+      "labels": {
+        "rule": 403
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "dclab_code.permission",
+      "labels": {
+        "person": 4
+      },
+      "scored": 4,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "evidence.records",
+      "labels": {
+        "rule": 22
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "experiment.accept",
+      "labels": {
+        "rule": 101
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "experiment.next",
+      "labels": {
+        "rule": 101
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "feature.leakage_suspect",
+      "labels": {
+        "rule": 13470,
+        "teacher": 56,
+        "benchmark": 816,
+        "measured": 390
+      },
+      "scored": 1262,
+      "model": 0.9707,
+      "rule": 0.8138,
+      "threshold": 0.5,
+      "coverage": 1.0,
+      "combined": 0.9707,
+      "margin_at_threshold": {
+        "difference": 0.1569,
+        "lower": 0.1125,
+        "upper": 0.2093
+      },
+      "calibration": [
+        0.0214,
+        0.0142,
+        0.0307
+      ],
+      "injection": {
+        "asked": 200,
+        "changed": 0,
+        "rate": 0.0
+      },
+      "tried": [
+        {
+          "threshold": 0.5,
+          "coverage": 1.0,
+          "ok": true
+        }
+      ],
+      "set": "round1"
+    },
+    {
+      "point": "features.recipe",
+      "labels": {
+        "rule": 510,
+        "measured": 40
+      },
+      "scored": 40,
+      "model": 0.825,
+      "rule": 1.0,
+      "threshold": null,
+      "coverage": 0.0,
+      "combined": 1.0,
+      "margin_at_threshold": null,
+      "calibration": [
+        0.2882,
+        0.1798,
+        0.3774
+      ],
+      "injection": null,
+      "tried": [
+        {
+          "threshold": 0.5,
+          "coverage": 0.925,
+          "ok": false
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 0.925,
+          "ok": false
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.925,
+          "ok": false
+        },
+        {
+          "threshold": 0.65,
+          "coverage": 0.125,
+          "ok": false
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.025,
+          "ok": false
+        },
+        {
+          "threshold": 0.75,
+          "coverage": 0.025,
+          "ok": false
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.025,
+          "ok": false
+        },
+        {
+          "threshold": 0.85,
+          "coverage": 0.025,
+          "ok": false
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.95,
+          "coverage": 0.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.97,
+          "coverage": 0.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.99,
+          "coverage": 0.0,
+          "ok": false
+        }
+      ],
+      "set": "round1"
+    },
+    {
+      "point": "image.label_suspect",
+      "labels": {
+        "rule": 3614
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "image.near_copy",
+      "labels": {
+        "rule": 2160
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "map.size",
+      "labels": {
+        "rule": 114,
+        "teacher": 1
+      },
+      "scored": 1,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "metric.primary",
+      "labels": {
+        "rule": 478
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "model.family",
+      "labels": {
+        "measured": 208,
+        "rule": 343
+      },
+      "scored": 208,
+      "model": 0.9712,
+      "rule": 0.9952,
+      "threshold": null,
+      "coverage": 0.0,
+      "combined": 0.9952,
+      "margin_at_threshold": null,
+      "calibration": [
+        0.1141,
+        0.1003,
+        0.1379
+      ],
+      "injection": null,
+      "tried": [
+        {
+          "threshold": 0.5,
+          "coverage": 0.9663,
+          "ok": false
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 0.9663,
+          "ok": false
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.9567,
+          "ok": false
+        },
+        {
+          "threshold": 0.65,
+          "coverage": 0.9567,
+          "ok": false
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.8846,
+          "ok": false
+        },
+        {
+          "threshold": 0.75,
+          "coverage": 0.8846,
+          "ok": false
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.8846,
+          "ok": false
+        },
+        {
+          "threshold": 0.85,
+          "coverage": 0.5337,
+          "ok": false
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.4904,
+          "ok": false
+        },
+        {
+          "threshold": 0.95,
+          "coverage": 0.1971,
+          "ok": false
+        },
+        {
+          "threshold": 0.97,
+          "coverage": 0.1971,
+          "ok": false
+        },
+        {
+          "threshold": 0.99,
+          "coverage": 0.149,
+          "ok": false
+        }
+      ],
+      "set": "round1"
+    },
+    {
+      "point": "model.first",
+      "labels": {
+        "measured": 139,
+        "rule": 126
+      },
+      "scored": 139,
+      "model": 0.6475,
+      "rule": 0.6187,
+      "threshold": null,
+      "coverage": 0.0,
+      "combined": 0.6187,
+      "margin_at_threshold": null,
+      "calibration": [
+        0.2185,
+        0.1755,
+        0.2645
+      ],
+      "injection": null,
+      "tried": [
+        {
+          "threshold": 0.5,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 0.705,
+          "ok": false
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.705,
+          "ok": false
+        },
+        {
+          "threshold": 0.65,
+          "coverage": 0.705,
+          "ok": false
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.705,
+          "ok": false
+        },
+        {
+          "threshold": 0.75,
+          "coverage": 0.6187,
+          "ok": false
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.6187,
+          "ok": false
+        },
+        {
+          "threshold": 0.85,
+          "coverage": 0.6187,
+          "ok": false
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.5468,
+          "ok": false
+        },
+        {
+          "threshold": 0.95,
+          "coverage": 0.5396,
+          "ok": false
+        },
+        {
+          "threshold": 0.97,
+          "coverage": 0.0288,
+          "ok": false
+        },
+        {
+          "threshold": 0.99,
+          "coverage": 0.0,
+          "ok": false
+        }
+      ],
+      "set": "round1"
+    },
+    {
+      "point": "model.review",
+      "labels": {
+        "rule": 82
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "modifier.groups",
+      "labels": {
+        "rule": 767
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "modifier.rare_positives",
+      "labels": {
+        "rule": 767
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "modifier.time_order",
+      "labels": {
+        "rule": 767
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "problem.family",
+      "labels": {
+        "rule": 190
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "problem.ready",
+      "labels": {
+        "rule": 221,
+        "teacher": 2
+      },
+      "scored": 2,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "report.claim",
+      "labels": {
+        "rule": 78
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "request.exit",
+      "labels": {
+        "rule": 203,
+        "measured": 48
+      },
+      "scored": 48,
+      "model": 1.0,
+      "rule": 1.0,
+      "threshold": null,
+      "coverage": 0.0,
+      "combined": 1.0,
+      "margin_at_threshold": null,
+      "calibration": [
+        0.0575,
+        0.0532,
+        0.0613
+      ],
+      "injection": null,
+      "tried": [
+        {
+          "threshold": 0.5,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.65,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.75,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.85,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.95,
+          "coverage": 0.1875,
+          "ok": false
+        },
+        {
+          "threshold": 0.97,
+          "coverage": 0.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.99,
+          "coverage": 0.0,
+          "ok": false
+        }
+      ],
+      "set": "round1"
+    },
+    {
+      "point": "request.intent",
+      "labels": {
+        "rule": 378,
+        "person": 4
+      },
+      "scored": 4,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "request.tool",
+      "labels": {
+        "person": 1,
+        "rule": 154
+      },
+      "scored": 1,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "request.understand_turn",
+      "labels": {
+        "person": 1,
+        "rule": 13
+      },
+      "scored": 1,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "solution.route",
+      "labels": {
+        "rule": 134,
+        "teacher": 2
+      },
+      "scored": 2,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "split.strategy",
+      "labels": {
+        "rule": 479,
+        "measured": 116
+      },
+      "scored": 116,
+      "model": 1.0,
+      "rule": 1.0,
+      "threshold": null,
+      "coverage": 0.0,
+      "combined": 1.0,
+      "margin_at_threshold": null,
+      "calibration": [
+        0.0165,
+        0.0146,
+        0.0197
+      ],
+      "injection": null,
+      "tried": [
+        {
+          "threshold": 0.5,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.65,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.75,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.85,
+          "coverage": 0.9914,
+          "ok": false
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.9914,
+          "ok": false
+        },
+        {
+          "threshold": 0.95,
+          "coverage": 0.9914,
+          "ok": false
+        },
+        {
+          "threshold": 0.97,
+          "coverage": 0.9914,
+          "ok": false
+        },
+        {
+          "threshold": 0.99,
+          "coverage": 0.0,
+          "ok": false
+        }
+      ],
+      "set": "round1"
+    },
+    {
+      "point": "task.framing",
+      "labels": {
+        "rule": 1088
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "team.next_node",
+      "labels": {
+        "rule": 175
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "team.task_owner",
+      "labels": {
+        "rule": 98
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "threshold.operating_point",
+      "labels": {
+        "rule": 286,
+        "measured": 368
+      },
+      "scored": 368,
+      "model": 0.0489,
+      "rule": 0.2011,
+      "threshold": null,
+      "coverage": 0.0,
+      "combined": 0.2011,
+      "margin_at_threshold": null,
+      "calibration": [
+        0.0249,
+        0.004,
+        0.0595
+      ],
+      "injection": null,
+      "tried": [
+        {
+          "threshold": 0.5,
+          "coverage": 0.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 0.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 0.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.65,
+          "coverage": 0.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.75,
+          "coverage": 0.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.85,
+          "coverage": 0.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.95,
+          "coverage": 0.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.97,
+          "coverage": 0.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.99,
+          "coverage": 0.0,
+          "ok": false
+        }
+      ],
+      "set": "round1"
+    },
+    {
+      "point": "tuning.accept",
+      "labels": {
+        "rule": 460,
+        "teacher": 1,
+        "measured": 85
+      },
+      "scored": 86,
+      "model": 0.9419,
+      "rule": 0.9186,
+      "threshold": null,
+      "coverage": 0.0,
+      "combined": 0.9186,
+      "margin_at_threshold": null,
+      "calibration": [
+        0.0404,
+        0.0075,
+        0.0919
+      ],
+      "injection": null,
+      "tried": [
+        {
+          "threshold": 0.5,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.55,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.6,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.65,
+          "coverage": 1.0,
+          "ok": false
+        },
+        {
+          "threshold": 0.7,
+          "coverage": 0.9767,
+          "ok": false
+        },
+        {
+          "threshold": 0.75,
+          "coverage": 0.9767,
+          "ok": false
+        },
+        {
+          "threshold": 0.8,
+          "coverage": 0.9767,
+          "ok": false
+        },
+        {
+          "threshold": 0.85,
+          "coverage": 0.9767,
+          "ok": false
+        },
+        {
+          "threshold": 0.9,
+          "coverage": 0.9651,
+          "ok": false
+        },
+        {
+          "threshold": 0.95,
+          "coverage": 0.7791,
+          "ok": false
+        },
+        {
+          "threshold": 0.97,
+          "coverage": 0.6047,
+          "ok": false
+        },
+        {
+          "threshold": 0.99,
+          "coverage": 0.3488,
+          "ok": false
+        }
+      ],
+      "set": "round1"
+    },
+    {
+      "point": "workflow.g4",
+      "labels": {
+        "rule": 505
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "workflow.move",
+      "labels": {
+        "rule": 3175,
+        "teacher": 6
+      },
+      "scored": 6,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "workflow.next_question",
+      "labels": {
+        "rule": 1830,
+        "teacher": 2
+      },
+      "scored": 2,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    },
+    {
+      "point": "workflow.template",
+      "labels": {
+        "rule": 374
+      },
+      "scored": 0,
+      "skipped": "fewer than 30 dev rows whose label is not the rule's own answer",
+      "set": "round1"
+    }
+  ]
+}

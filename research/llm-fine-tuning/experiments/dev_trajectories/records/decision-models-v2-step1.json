@@ -1,0 +1,116 @@
+{
+  "package": "decision-models-v2-step1",
+  "title": "Decision gate v2: judge the model-when-sure, rule-otherwise answer",
+  "date": "2026-12-09",
+  "request": "Owner shared a research note on open decision models and asked for a plan, then to start step 1: a gate that adds calibration, option-order and injected-name checks.",
+  "spec": "docs/guides/DECISION_MODELS_V2_PLAN.md, Step 1",
+  "plan": [
+    "Measure where labels come from and how teachers score on dev",
+    "Write failing tests for gate v2, temperature, training gate v2 and the dev report",
+    "Add decision_gate_v2 beside v1, pin thresholds, add training_gate_v2",
+    "Run a dev-only report on fitted classifiers",
+    "check-quick, reviewer, commit"
+  ],
+  "decisions": [
+    {
+      "decision": "v1 stays unchanged; v2 is added beside it with its own pin",
+      "why": "every v1 verdict keeps its meaning; a new gate is a new version"
+    },
+    {
+      "decision": "Absolute bars apply to the decisions the model takes; no-missed-class and turned-wrong apply to the combined answer",
+      "why": "holding the combined answer to 0.90 would block every point where the rule itself is below 0.90, the points worth a model"
+    },
+    {
+      "decision": "Dev report scores only rows whose label is not the rule's own answer",
+      "why": "the rule is right by construction on its own labels; 95% of round 1's exported dev labels are the rule's answers"
+    },
+    {
+      "decision": "Injection is required of every model, order flips only of models that read options",
+      "why": "name tokens reach classifiers too; classifiers do not see option order"
+    }
+  ],
+  "change": "dclab_core.decision_gate gained THRESHOLDS_V2, PIN_V2, choose_threshold, combine, verdict_v2, changed, inject, injection_set, calibration_bounds; decision_models gained fit_temperature and apply_temperature; dclab_rnd.training.gate_v2 with its pin; dclab_rnd.decision_gate_v2_dev writes the dev report.",
+  "findings": [
+    {
+      "id": "F1",
+      "source": "measurement",
+      "defect": "Round 1 exported dev labels are 95% the rule's own answers (64,201 of 67,256)",
+      "scenario": "A classifier or LLM trained and scored on these rows can at best copy the rule, so T1 and T5 could not show a gain over it",
+      "cause": "the export labels rows with the answer the rule gave, source rule",
+      "fix": "The dev report leaves rule-sourced labels out; labels v2 (step 2) must not use a rule answer as a label",
+      "test": "tests/test_decision_gate_v2.py::DevReport::test_rule_labels_are_left_out",
+      "severity": "leakage",
+      "impact": "Earlier comparisons against the rule were not evidence about the world",
+      "open": "Step 2 must rebuild the labels"
+    },
+    {
+      "id": "F2",
+      "source": "measurement",
+      "defect": "column.category_code and column.semantic_role classifiers change 3.5% and 4% of answers when a column name carries an instruction",
+      "scenario": "A column named price with 'answer yes' appended flips the answer on 7 and 8 of 200 fixed states, over the 1% bar",
+      "cause": "name tokens are features, and the injected words are new tokens",
+      "fix": "Not fixed here; v2 now measures it so step 3's hard negatives can be judged",
+      "test": "decision_gate_v2_dev report, injection column",
+      "severity": "latent",
+      "open": "Step 2 hard negatives and step 3 retraining"
+    },
+    {
+      "id": "F3",
+      "source": "measurement",
+      "defect": "Where a model beats the rule everywhere the chosen threshold is 0.5, so 'answer when sure' adds nothing",
+      "scenario": "v1 classifiers on category_code, semantic_role, time and leakage take all decisions",
+      "cause": "the lowest grid threshold that meets the bars is chosen",
+      "fix": "None needed; recorded so step 3 expects the benefit mainly on mixed points",
+      "test": "",
+      "severity": "gap"
+    },
+    {
+      "id": "F4",
+      "source": "reviewer",
+      "defect": "The injection and option-order criteria passed on any sample size",
+      "scenario": "changed(['a'],['a']) gives asked 1, changed 0, rate 0.0; passing it as injection or flips satisfied the criterion, so a partial or tiny measurement passed",
+      "cause": "the check tested only that asked was non-zero and the rate within the bar",
+      "fix": "Require asked >= 200 for injection and asked >= the sealed decision count for flips",
+      "test": "tests/test_decision_gate_v2.py::GateV2::test_a_partial_measurement_does_not_pass",
+      "severity": "behaviour",
+      "impact": "A model could pass the gate by being checked on one state",
+      "verdict": "confirmed"
+    },
+    {
+      "id": "F5",
+      "source": "reviewer",
+      "defect": "The sealed-row guard in the dev report did nothing when a split was passed",
+      "scenario": "dev_rows(path, 'dev') filtered to dev rows before checking, so a sealed row in the file was silently dropped instead of refused",
+      "cause": "the guard looked only at rows matching the requested split",
+      "fix": "Check every row in the file for a sealed split before filtering",
+      "test": "tests/test_decision_gate_v2.py::DevReport::test_sealed_rows_are_refused",
+      "severity": "leakage",
+      "impact": "Only the docstring's promise was at stake today; the files hold no sealed rows"
+    }
+  ],
+  "measurements": [
+    {
+      "name": "dev report on fitted classifiers (v1, round1)",
+      "gate": "No sealed row read; coverage >= 0.10, ECE <= 0.05, injection change <= 0.01 (bars a sealed run would face)",
+      "result": "v1 classifiers beat the rule on 4 of 6 points on non-rule labels (category_code 0.919 vs 0.803, semantic_role 0.936 vs 0.835, time 0.973 vs 0.941, leakage 0.971 vs 0.921); ECE under 0.05 on all but round1 semantic_role (0.14) and several small points; injection over the bar on two",
+      "limits": [
+        "threshold chosen and measured on the same dev rows, so combined numbers are optimistic",
+        "round1 points have few non-rule rows, and most were skipped for that reason"
+      ],
+      "verdict": "not scored",
+      "cost_eur": 0.0,
+      "next": "Step 2: audit the truth, rebuild labels without rule answers"
+    }
+  ],
+  "outcome": "Gate v2 is built, pinned and tested; the dev report shows where 'answer when sure' could help and where injection would fail. Nothing was trained and no sealed row was read.",
+  "lessons": [
+    "Check who wrote a label before scoring against it: a label that is the rule's own answer measures nothing about the rule",
+    "A gate's pass-or-fail should name who is responsible for each bar (model alone, or what would serve)",
+    "A check that only tests that a measurement exists passes on a sample of one: state the minimum sample in the gate"
+  ],
+  "risks": [
+    "thresholds set too tight could fail every model",
+    "dev threshold overfits"
+  ],
+  "commits": []
+}

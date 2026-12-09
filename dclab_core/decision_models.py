@@ -170,6 +170,37 @@ def calibration_error(confidences: list[float], right: list[bool], bins: int = 1
     return round(total / len(confidences), 4)
 
 
+def apply_temperature(probs: list[list[float]], temperature: float) -> list[list[float]]:
+    """Each probability vector's log-probabilities divided by ``temperature`` and renormalised (above 1 softens an
+    overconfident model, below 1 sharpens a timid one)."""
+    import numpy as np
+
+    p = np.clip(np.array(probs, dtype=float), 1e-12, 1.0)
+    z = np.log(p) / float(temperature)
+    z -= z.max(axis=1, keepdims=True)
+    e = np.exp(z)
+    return (e / e.sum(axis=1, keepdims=True)).tolist()
+
+
+def fit_temperature(probs: list[list[float]], truth: list[int], grid: Optional[list[float]] = None) -> float:
+    """The temperature (from a log-spaced grid, 0.05 to 20) with the lowest negative log-likelihood of ``truth`` (each
+    row's right option's index). Fitted on dev for each point, or each question type of an LLM, and applied to the
+    sealed answers unchanged; the research's per-type temperature scaling (decision models v2, step 1)."""
+    import numpy as np
+
+    if not probs:
+        raise ValueError("a temperature needs probabilities to fit on")
+    grid = list(np.exp(np.linspace(np.log(0.05), np.log(20.0), 200))) if grid is None else grid
+    y = np.array(truth, dtype=int)
+    best, best_nll = 1.0, float("inf")
+    for temp in grid:
+        q = np.array(apply_temperature(probs, temp))
+        nll = float(-np.log(np.clip(q[np.arange(len(y)), y], 1e-12, 1.0)).mean())
+        if nll < best_nll:
+            best, best_nll = float(temp), nll
+    return round(best, 4)
+
+
 def _labelled(rows: Iterable[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
     return [r for r in rows if r.get("label") and r["label"].get("value") is not None]
 
@@ -282,4 +313,4 @@ def train(point: str, train_rows: Iterable[Mapping[str, Any]], dev_rows: Iterabl
     return model, card
 
 
-__all__ = ["train", "metrics", "wilson", "calibration_error", "ModelCard", "Score", "FAMILIES"]
+__all__ = ["train", "metrics", "wilson", "calibration_error", "fit_temperature", "apply_temperature", "ModelCard", "Score", "FAMILIES"]

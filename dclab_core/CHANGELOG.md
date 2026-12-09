@@ -4,6 +4,16 @@ The library's version (`pyproject.toml` and `dclab_core.__version__`, kept equal
 installs changes. Each contract keeps its own version (`dclab_core.problem_brief.v1`, ...): a contract's shape changes
 only with its version, and its frozen schema is in `schemas/baseline/`. A host pins the library version it tested.
 
+## 0.177.0 (2026-12-09)
+
+- `decision_gate` (decision models v2, step 1): `decision_gate_v2` beside v1 (unchanged). It judges the answer that would
+  serve, the model where its calibrated confidence reaches a threshold fixed on dev (`choose_threshold`) and the rule
+  elsewhere (`combine`): the absolute bars on the decisions the model takes, the margin, missed classes and turned
+  answers on the combined answer, a minimum coverage, calibration error (`calibration_bounds`), answers changed by
+  reordered options and by an instruction in a column name (`changed`, `inject`, `injection_set`). Thresholds pinned
+  (`THRESHOLDS_V2`, `PIN_V2`); a missing measurement fails. `bounds` takes `macro`. `decision_models`: `fit_temperature`
+  and `apply_temperature`. No contract changed.
+
 ## 0.176.0 (2026-12-07)
 
 - `fewshot` (the few-shot section): `frame_question` (a column as a yes/no question: two values, "is it X?", or "above

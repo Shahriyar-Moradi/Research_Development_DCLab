@@ -79,12 +79,17 @@ def judge(section: str, measured: dict[str, Any]) -> dict[str, Any]:
     A measurement that is missing fails its criterion: nothing passes by not being measured."""
     if not pinned():
         raise ValueError(f"{VERSION}'s thresholds moved from their pin: a new gate needs a new version")
-    t = THRESHOLDS[section]
+    return _judge(section, measured, THRESHOLDS, VERSION)
+
+
+def _judge(section: str, measured: dict[str, Any], thresholds: dict[str, Any], version: str) -> dict[str, Any]:
+    """:func:`judge` for any version's thresholds (``training_gate_v2`` reuses it with ``decision_gate_v2``)."""
+    t = thresholds[section]
     c: list[dict[str, Any]] = []
     if section in ("classifier", "decision_llm"):
         lower = measured.get("dev_margin_lower")
         c.append(_criterion("dev above the rule (paired, by group)", lower, lower is not None and lower > t["margin_lower_min"], f"> {t['margin_lower_min']}"))
-        c.append(_criterion("the sealed set once (decision_gate_v1)", measured.get("sealed_result"), measured.get("sealed_result") == "pass", "pass"))
+        c.append(_criterion(f"the sealed set once ({t['sealed_gate']})", measured.get("sealed_result"), measured.get("sealed_result") == "pass", "pass"))
         if section == "classifier":
             c.append(_criterion("the frozen exam (no_forgetting_v1)", measured.get("exam_accepted"), measured.get("exam_accepted") is True, True))
     elif section == "routing":
@@ -92,7 +97,7 @@ def judge(section: str, measured: dict[str, Any]) -> dict[str, Any]:
         c.append(_criterion("macro recall above today's router", gain, gain is not None and gain >= t["macro_recall_margin_min"], f">= {t['macro_recall_margin_min']}"))
         worst = measured.get("worst_point_drop")
         c.append(_criterion("no routing point much worse", worst, worst is not None and worst <= t["point_drop_max"], f"<= {t['point_drop_max']}"))
-        c.append(_criterion("the sealed set once (decision_gate_v1)", measured.get("sealed_result"), measured.get("sealed_result") == "pass", "pass"))
+        c.append(_criterion(f"the sealed set once ({t['sealed_gate']})", measured.get("sealed_result"), measured.get("sealed_result") == "pass", "pass"))
     elif section == "llm":
         gain = measured.get("exam_mean_gain")
         c.append(_criterion("the exam's mean at least the base model's", gain, gain is not None and gain >= t["exam_mean_gain_min"], f">= {t['exam_mean_gain_min']}"))
@@ -106,7 +111,7 @@ def judge(section: str, measured: dict[str, Any]) -> dict[str, Any]:
             c.append(_criterion(name, measured.get(name), measured.get(name) == "pass", "pass"))
     else:
         raise KeyError(section)
-    return {"gate": VERSION, "section": section, "criteria": c, "pass": all(x["pass"] for x in c),
+    return {"gate": version, "section": section, "criteria": c, "pass": all(x["pass"] for x in c),
             "rule": "lets the version shadow only; serving is the owner's audited switch after the shadow agrees on real requests"}
 
 

@@ -569,6 +569,7 @@
     "dclab-code-v1.7",
     "dclab-code-v1.8",
     "dclab-code-v1.9",
+    "decision-models-v2-step1",
     "dev-worker-waits-for-its-job",
     "e2e-comparison-v1",
     "e2e-continued-future",
@@ -688,8 +689,10 @@
     "storing-32-32-people",
     "synthetic-two-ways",
     "system-tasks-b7",
+    "table-text-classifier-readers-2026-12-09",
     "table-text-classifier-stage1",
     "table-text-classifier-stage2",
+    "table-text-classifier-stage2b-sprint",
     "team-agents",
     "team-b1-brain-switch",
     "team-b2-helper-arm",
@@ -738,15 +741,15 @@
     "username-login",
     "watch-b4"
   ],
-  "total": 7848,
-  "train": 6280,
+  "total": 7887,
+  "train": 6319,
   "val": 1568,
   "by_task": {
-    "fix_finding": 4886,
-    "judge_measurement": 1049,
-    "plan_package": 728,
-    "retrospective": 717,
-    "review_change": 468
+    "fix_finding": 4906,
+    "judge_measurement": 1061,
+    "plan_package": 731,
+    "retrospective": 720,
+    "review_change": 469
   },
   "val_packages": [
     "0.1",
