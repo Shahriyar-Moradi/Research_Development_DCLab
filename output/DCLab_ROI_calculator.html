@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DCLab value calculator</title>
+<meta name="claude:search" content="A value calculator for sales calls: pick a use case such as churn, no-shows, stock forecasting, food waste or hotel pricing, type in the client's own numbers, and see the yearly value in AED against the service fee. Low, planning and high cases are drawn as bars with the fee and three-times-fee lines, plus the break-even uplift. Use cases can be stacked into one client plan and compared with the cost of hiring a data team. An ROI calculator in a ruled, office-style layout.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a money tool for a sales call, calm and exact
+   IDEA a planning office's ruled value sheet: client numbers in, value against fee out
+   PICTURE live bars of low, planning and high value crossing the fee and 3x-fee lines
+   COLOUR stone ground, black ink, white panels, brick for the fee line and losses
+   TYPE Schibsted Grotesk throughout, heavy for figures
+   LAYOUT laptop: tabs, then inputs left and result right; phone: result, then inputs, slim sticky bar */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#ece8e2);--panel:light-dark(#ffffff,#211e1b);--line:light-dark(#cfcac2,#3a3530);--mute:light-dark(#5e5850,#a8a097);--brick:light-dark(#c8371e,#ec5d41);--soft:light-dark(#b9b2a7,#5f574f);--tint:light-dark(#f3f1ed,#1c1917)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header{padding-top:clamp(24px,4vw,48px)}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:800;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+.lede{color:var(--mute);margin:0 0 20px;max-width:68ch}
+.tabs{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}.tg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tg>span{width:9.5em;font-size:13px;color:var(--mute);font-weight:600}.tg button .nw{font-size:11px;color:var(--brick);font-weight:700;margin-left:6px;text-transform:uppercase}.tabs button[aria-pressed=true] .nw{color:var(--bg)}@media(max-width:700px){.tg>span{width:100%}}
+.tabs button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer}
+.tabs button:hover{border-color:var(--ink)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px}
+.who{color:var(--mute);font-size:14px;margin:0 0 14px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 9.5em;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.f label{font-size:15px;line-height:1.3}
+.f small{display:block;color:var(--mute);font-size:13px}
+.inp{display:flex;align-items:center;border:1px solid var(--soft);border-radius:6px;background:var(--tint)}
+.inp span{padding:0 8px;color:var(--mute);font-size:13px;white-space:nowrap}
+.inp input{font:inherit;font-size:16px;width:100%;border:0;background:transparent;color:var(--ink);padding:9px 8px;text-align:right;font-variant-numeric:tabular-nums}
+.sub{margin:18px 0 4px;font-weight:700;font-size:15px}
+.u3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.u3 label{font-size:13px;color:var(--mute)}
+.ev{font-size:14px;color:var(--mute);margin:8px 0 0}
+.ev b{color:var(--ink);font-weight:600}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.quick button,.btn{font:inherit;font-size:14px;min-height:44px;padding:6px 12px;border:1px solid var(--line);background:var(--tint);color:var(--ink);border-radius:6px;cursor:pointer}
+.quick button:hover,.btn:hover{border-color:var(--ink)}
+.btn.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.res .big{font-size:clamp(40px,6vw,68px);font-weight:800;line-height:1;letter-spacing:-.03em;white-space:nowrap}
+.res .row1{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+.mult{font-size:26px;font-weight:700;white-space:nowrap}
+.chip{display:inline-block;font-size:14px;font-weight:600;padding:3px 10px;border-radius:99px;border:1px solid currentColor}
+.ok{color:light-dark(#1f5f3a,#7fd3a0)}.mid{color:var(--mute)}.bad{color:var(--brick)}
+.cap{color:var(--mute);font-size:14px;margin:4px 0 18px}
+.chart{margin:8px 0 4px}
+.axis,.bar{display:grid;grid-template-columns:6.5em minmax(0,1fr) 8.5em;gap:10px;align-items:center}
+.axis{height:26px;font-size:13px;color:var(--mute)}
+.bar{height:44px;border-top:1px solid var(--line)}
+.bar .nm{font-size:14px}
+.bar .vl{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}
+.trk{position:relative;height:100%}
+.fill{position:absolute;top:10px;bottom:10px;background:var(--soft)}
+.fill.p{background:var(--ink)}
+.fill.n{background:var(--brick)}
+.mk{position:absolute;top:0;bottom:0;border-left:2px solid var(--brick)}
+.mk.f1{border-left-style:dotted;border-left-color:var(--mute)}
+.zero{position:absolute;top:0;bottom:0;border-left:1px solid var(--mute)}
+.axl{position:absolute;bottom:2px;transform:translateX(-50%);white-space:nowrap}
+.sum{background:var(--tint);border-left:3px solid var(--ink);padding:10px 12px;font-size:14px;margin:14px 0 0;overflow-wrap:anywhere}
+.be{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px;margin-top:14px}
+.be div{border-top:2px solid var(--ink);padding-top:6px}
+.be b{display:block;font-size:22px;white-space:nowrap}
+.be span{font-size:13px;color:var(--mute)}
+.mbar{display:none}
+section{padding:22px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;border-bottom:2px solid var(--ink);padding:8px 6px}
+td{border-bottom:1px solid var(--line);padding:9px 6px;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tfoot td{font-weight:700;border-bottom:2px solid var(--ink)}
+.x{border:0;background:none;color:var(--mute);font:inherit;cursor:pointer;min-height:36px;padding:0 6px}
+.two{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:18px;align-items:start}
+.hire div.r{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 8em;gap:10px;align-items:center;min-height:40px;border-top:1px solid var(--line);font-size:14px}
+.hire .hb{height:14px;background:var(--soft)}
+.hire .hb.d{background:var(--ink)}
+.hire .n{text-align:right;white-space:nowrap;font-weight:600}
+.scroll{overflow-x:auto}
+textarea{width:100%;min-height:140px;font:14px/1.5 "Schibsted Grotesk",sans-serif;margin-top:8px;background:var(--tint);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px}
+.note{font-size:13px;color:var(--mute)}
+footer{padding:10px 0 40px}
+@media(max-width:900px){.grid,.two{grid-template-columns:minmax(0,1fr)}.res{order:-1}}
+@media(max-width:600px){.mbar{display:flex;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:2;background:var(--ink);color:var(--bg);padding:10px 16px;margin:0 calc(-1*max(4vw,16px)) 12px;font-weight:700}
+.f{grid-template-columns:minmax(0,1fr) 8em}.axis,.bar{grid-template-columns:4.6em minmax(0,1fr) 7.2em}.hire div.r{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 6.8em}
+table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-weight:400}.stack tfoot td{border:0}}
+@media(prefers-reduced-motion:no-preference){.fill{transition:left .35s ease,width .35s ease}}
+</style>
+</head>
+<body>
+<header class="wrap">
+<h1>DCLab value calculator</h1>
+<p class="lede">What one use case is worth to a client in a year, in AED, against DCLab's fee. The client's own numbers go in. The planning improvement is cautious, and every tab says how strong its evidence is. Weak evidence means the pilot must prove it.</p>
+<div class="tabs" id="tabs" role="group" aria-label="Use case"></div>
+</header>
+
+<main class="wrap">
+<div class="mbar" id="mbar"><span id="mb1"></span><span id="mb2"></span></div>
+<div class="grid">
+<div class="panel">
+<h2 id="ucName"></h2>
+<p class="who" id="ucWho"></p>
+<div id="fields"></div>
+<p class="sub" id="uLabel"></p>
+<div class="u3">
+<div><label for="uLow">Low</label><div class="inp"><input id="uLow" type="number" step="any" inputmode="decimal"><span class="uu"></span></div></div>
+<div><label for="uPlan">Planning</label><div class="inp"><input id="uPlan" type="number" step="any" inputmode="decimal"><span class="uu"></span></div></div>
+<div><label for="uHigh">High</label><div class="inp"><input id="uHigh" type="number" step="any" inputmode="decimal"><span class="uu"></span></div></div>
+</div>
+<div id="u2wrap" hidden><p class="sub" id="uLabel2"></p>
+<div class="u3">
+<div><label for="uLow2">Low</label><div class="inp"><input id="uLow2" type="number" step="any" inputmode="decimal"><span class="uu2"></span></div></div>
+<div><label for="uPlan2">Planning</label><div class="inp"><input id="uPlan2" type="number" step="any" inputmode="decimal"><span class="uu2"></span></div></div>
+<div><label for="uHigh2">High</label><div class="inp"><input id="uHigh2" type="number" step="any" inputmode="decimal"><span class="uu2"></span></div></div>
+</div></div>
+<p class="ev" id="ev"></p>
+<p class="sub">DCLab's fee</p>
+<div class="f"><label for="fee">Monthly fee, before 5% VAT<small>Each tab starts at the price suggested for that offer</small></label><div class="inp"><span>AED</span><input id="fee" type="number" step="any" inputmode="decimal"></div></div>
+<div class="quick" id="feeQuick"><button type="button" data-v="5000">AED 5,000</button><button type="button" data-v="10000">AED 10,000</button><button type="button" data-v="15000">AED 15,000</button></div>
+<div class="f" style="margin-top:8px"><label for="target">Target: value ÷ fee<small>Buyers want a clear margin; 3× is the report's bar</small></label><div class="inp"><input id="target" type="number" step="any" inputmode="decimal"><span>×</span></div></div>
+<div class="quick"><button type="button" class="btn" id="reset">Reset to sample</button></div>
+</div>
+
+<div class="panel res">
+<div class="row1"><div class="big" id="val"></div><div class="mult" id="mult"></div><span class="chip" id="chip"></span></div>
+<p class="cap" id="cap"></p>
+<div class="chart" id="chart"></div>
+<p class="sum" id="sum"></p>
+<div class="be" id="be"></div>
+<p class="ev" id="proof"></p>
+<div class="quick"><button type="button" class="btn main" id="add">Add to client plan</button><button type="button" class="btn" id="copy">Copy summary</button></div>
+<textarea id="copyBox" readonly hidden aria-label="Summary to copy"></textarea>
+</div>
+</div>
+
+<section>
+<div class="two">
+<div class="panel">
+<h2>Client plan</h2>
+<p class="who">Stack use cases for one client. One use case is rarely enough for a mid-size firm; two or three usually are.</p>
+<div class="quick" style="margin:0 0 10px"><button type="button" class="btn" id="bundle">Add distributor bundle (late payments + lost accounts + price guidance)</button><button type="button" class="btn" id="clear">Clear plan</button></div>
+<div class="scroll"><table class="stack" id="plan"></table></div>
+<div class="f" style="margin-top:10px"><label for="planFee">Monthly fee for the whole plan<small>Bundle rule: the highest fee in the plan, plus 25% of it for each extra use case. Full price for each would push value below 3×. Edit freely.</small></label><div class="inp"><span>AED</span><input id="planFee" type="number" step="any" inputmode="decimal"></div></div>
+<p id="planVerdict" style="font-weight:600;margin:10px 0 0"></p>
+</div>
+<div class="panel hire">
+<h2>Against hiring a data team</h2>
+<p class="who">Year-one cost in the UAE, salary plus visa, insurance and recruiter fee. Most 20–500-staff firms would never hire this team, so treat it as an anchor, not the headline.</p>
+<div id="hire"></div>
+<p class="note">Sources: Michael Page UAE 2026 salary guide; Payscale and Indeed UAE (small samples); DCLab research notes, December 2026.</p>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Where each planning number comes from</h2>
+<p class="who">The planning uplift is used before the client's own holdout result exists. After one or two cycles, replace it with the measured number.</p>
+<div class="scroll"><table class="stack" id="evid"></table></div>
+</section>
+
+<footer class="wrap note" style="padding-left:0;padding-right:0">Sample client numbers are illustrative firms from DCLab's research (December 2026), not real clients. Courier and hotel-cancellation inputs are DCLab's own assumptions; always replace them with the client's numbers. Benchmarks: Dubai hotel occupancy 80.7% and ADR AED 579 (Dubai Media Office, 2025); clinic no-shows 21% (JMIR 2025, UAE primary care); grocery margin 23% (Lulu 2025); UAE B2B late payment and bad debt (Atradius 2025); markdown uplift (Zara field test, Caro &amp; Gallien); COD refusal and failed-delivery costs (seller and courier reports, weak). Inputs are kept in this browser only.</footer>
+</main>
+
+<script>
+{
+const GROUPS=[['dist','Distributors'],['retail','Retail & online'],['other','Other industries'],['later','Later (year 2)']];
+const UC=[
+{k:'late',g:'dist',nw:1,fee:10000,tab:'Late payments',name:'Late-payment watch',who:'Sample: a distributor with AED 100M of yearly sales',
+ f:[['r','Yearly sales','AED',100000000],['c','Share sold on credit','%',47],['l','Share of credit sales paid late','%',40],['b','Share of late money never collected (bad debt)','%',8],['i','Yearly cost of borrowing','%',8,'What waiting for cash costs'],['x','Client\'s own cost to act (staff time) per year','AED',0]],
+ u:['Less bad debt','%',0,10,40],u2:['Days paid sooner, on average','days',0,3,5],
+ slope:v=>v.r*v.c/100*v.l/100*v.b/100/100,slope2:v=>v.r*v.c/100/365*v.i/100,cost:v=>v.x,
+ sum:(v,u,u2)=>`AED ${n0(v.r)} × ${v.c}% × ${v.l}% × ${v.b}% × ${u}% less bad debt + AED ${n0(v.r*v.c/100)} ÷ 365 × ${u2} days × ${v.i}% − AED ${n0(v.x)}`,
+ ev:'Collection-software vendors report 10–40% less bad debt and 3–5 days faster payment; no controlled study found. Atradius 2025: late payment is common among UAE B2B firms. The UAE e-invoicing rule (from 1 Jan 2027 for firms above AED 50M) makes invoice data easier to get.',grade:'Vendor reports only',proof:'Half of the risky accounts get early reminders; compare days late and write-offs',time:'2–4 months'},
+{k:'churn',g:'dist',fee:10000,tab:'Customers who stop ordering',name:'Customers who stop ordering',who:'Sample: a distributor with 600 business accounts',
+ f:[['n','Accounts the sales team visits each year, ranked by the model','',300],['p','Profit from one kept account per year','AED',30000],['c','Cost per visit (rep time, small discount)','AED',100]],
+ u:['Fewer leavers among visited accounts','pts',0,2,4.1],slope:v=>v.n*v.p/100,cost:v=>v.n*v.c,
+ sum:(v,u)=>`${n0(v.n)} visited × ${u} pts × AED ${n0(v.p)} − ${n0(v.n)} × AED ${n0(v.c)} visit cost`,
+ ev:'Randomised trials: 4.1–8.7 points when offers target customers they change. One trial on 65,000 customers made churn worse (6% to 10%), so the low case is zero.',grade:'Controlled trials',proof:'10–20% of flagged accounts get no visit',time:'One renewal cycle, 1–3 months'},
+{k:'price',g:'dist',nw:1,fee:10000,tab:'Price guidance',name:'Price guidance for each quote',who:'Sample: a distributor with AED 100M of yearly sales',
+ f:[['r','Yearly sales that go through quotes','AED',100000000],['x','Client\'s own cost to act (staff time) per year','AED',0]],
+ u:['Higher average price, with no loss of volume','%',0,0.25,1],slope:v=>v.r/100,cost:v=>v.x,
+ sum:(v,u)=>`AED ${n0(v.r)} × ${u}% − AED ${n0(v.x)}`,
+ ev:'A/B tests at large B2B firms show 1–3% higher prices from quote guidance; at a mid-size GCC distributor this is the least proven of the three, so planning uses only 0.25%. Every extra point of price is pure profit, which is why a small change is worth a lot.',grade:'A/B tests at big firms',proof:'Half of the sales reps see the guidance; compare price and win rate',time:'2–3 months'},
+{k:'stock',g:'retail',fee:10000,tab:'Stock forecast',name:'Demand forecast for stock',who:'Sample: a retail chain with AED 40M of yearly sales',
+ f:[['s','Average stock held','AED',6000000],['h','Yearly cost of holding stock','%',20,'Rule of thumb'],['y','Yearly sales','AED',40000000],['l','Sales lost to empty shelves','%',4],['m','Gross margin','%',23,'Lulu grocery margin as a benchmark'],['x','Client\'s own cost to act (staff time) per year','AED',0]],
+ u:['Less stock, and share of lost sales recovered','%',0,10,25],slope:v=>(v.s*v.h/100+v.y*v.l/100*v.m/100)/100,cost:v=>v.x,
+ sum:(v,u)=>`(AED ${n0(v.s)} × ${v.h}% + AED ${n0(v.y)} × ${v.l}% × ${v.m}%) × ${u}% − AED ${n0(v.x)}`,
+ ev:'No controlled study found. In the M5 forecasting contest simple methods beat 92.5% of teams, so value depends on the client\'s current method being weak. McKinsey claims 20–30% less stock. Alone it rarely pays 3× below about AED 100M of sales; pair it with markdowns.',grade:'No controlled evidence',proof:'Half of stores or product lines keep the old method',time:'2–6 months'},
+{k:'markdown',g:'retail',nw:1,fee:10000,tab:'Markdowns',name:'Markdown advisor for end-of-season stock',who:'Sample: a fashion or electronics chain selling AED 24M a year at clearance prices',
+ f:[['c','Yearly sales at clearance prices','AED',24000000],['k','Share of extra clearance revenue kept as profit','%',50,'Stock already bought, so most extra revenue is profit'],['x','Client\'s own cost to act (staff time) per year','AED',0]],
+ u:['More clearance revenue','%',0,3,6],slope:v=>v.c*v.k/100/100,cost:v=>v.x,
+ sum:(v,u)=>`AED ${n0(v.c)} × ${u}% × ${v.k}% − AED ${n0(v.x)}`,
+ ev:'A field test at Zara (Caro & Gallien) found about 6% more clearance revenue from model-based markdowns. Planning uses half of that.',grade:'One field test',proof:'Half of the stores or product lines use the advice',time:'One season, 2–3 months'},
+{k:'cod',g:'retail',nw:1,fee:6500,tab:'Cash-on-delivery order risk',name:'Cash-on-delivery order risk check',who:'Sample: an online seller with 10,000 cash-on-delivery orders a month',
+ f:[['o','Cash-on-delivery orders per month','',10000],['r','Share refused at the door','%',20,'GCC sellers report 15–30%'],['c','Loss from one refused order (two-way shipping, handling)','AED',35],['x','Client\'s own cost to act (confirmation calls) per year','AED',0]],
+ u:['Refusals avoided (risky orders confirmed, prepaid or held)','%',0,15,35],slope:v=>v.o*12*v.r/100*v.c/100,cost:v=>v.x,
+ sum:(v,u)=>`${n0(v.o)} orders × 12 × ${v.r}% × AED ${n0(v.c)} × ${u}% − AED ${n0(v.x)}`,
+ ev:'Order-risk vendors and sellers report 15–35% fewer refusals; no controlled study found. Asking risky buyers to prepay can lose some good orders, so watch sales as well as refusals.',grade:'Seller reports only',proof:'Half of the risky orders get the check; compare refusals and lost sales',time:'1–2 months'},
+{k:'fail',g:'other',nw:1,fee:10000,tab:'Failed deliveries',name:'Failed-delivery forecast for a courier',who:'Sample: a courier or 3PL with 50,000 parcels a month (assumed numbers)',
+ f:[['p','Parcels delivered per month','',50000,'Assumption: use the client\'s number'],['r','Share of first attempts that fail','%',15,'Assumption: use the client\'s number'],['c','Cost of one failed attempt','AED',17.5,'Assumption: driver time, fuel, re-delivery'],['x','Client\'s own cost to act (calls, slot changes) per year','AED',0]],
+ u:['Failed attempts avoided','%',0,15,35],slope:v=>v.p*12*v.r/100*v.c/100,cost:v=>v.x,
+ sum:(v,u)=>`${n0(v.p)} parcels × 12 × ${v.r}% × AED ${n0(v.c)} × ${u}% − AED ${n0(v.x)}`,
+ ev:'Courier and vendor reports only. The parcel count, failure rate and cost here are DCLab\'s assumptions, not sourced figures. Replace them before any client conversation.',grade:'Vendor reports; inputs assumed',proof:'Half of the routes or zones use the forecast',time:'1–2 months'},
+{k:'cancel',g:'other',nw:1,fee:15000,tab:'Hotel cancellations',name:'Cancellation forecast for a hotel',who:'Sample: a 300-room hotel in Dubai',
+ f:[['n','Rooms','',300],['o','Occupancy','%',80,'Dubai 2025 about 80%'],['c','Share of booked nights cancelled','%',14.5,'From holiday-rental data, not hotels: replace it'],['a','Average daily rate','AED',579,'Dubai 2025, official'],['k','Share of extra revenue kept as profit','%',70],['x','Client\'s own cost to act (staff time) per year','AED',0]],
+ u:['Extra cancelled nights sold again thanks to the forecast','%',0,10,25],slope:v=>v.n*365*v.o/100*v.c/100*v.a*v.k/100/100,cost:v=>v.x,
+ sum:(v,u)=>`${n0(v.n)} rooms × 365 × ${v.o}% × ${v.c}% cancelled × AED ${n0(v.a)} × ${u}% × ${v.k}% − AED ${n0(v.x)}`,
+ ev:'Published hotel studies predict cancellations well, but the money comes from overbooking safely, and no controlled result was found. The 14.5% cancellation rate is a holiday-rental figure; hotels often see more. Planning is an assumption until the pilot.',grade:'Assumption, no controlled result',proof:'Overbook on the forecast for half of the dates; compare filled rooms and walked guests',time:'3–6 months'},
+{k:'hotel',g:'other',fee:10000,tab:'Hotel pricing',name:'Room pricing for an independent hotel',who:'Sample: a 120-room independent hotel in Dubai',
+ f:[['n','Rooms','',120],['o','Occupancy','%',80.7,'Dubai 2025'],['a','Average daily rate','AED',579,'Dubai 2025, official'],['s','Share of extra revenue kept as profit','%',70],['x','Client\'s own cost to act (staff time) per year','AED',0]],
+ u:['More revenue per available room','%',0,3,11.8],slope:v=>v.n*365*v.a*v.o/100*v.s/100/100,cost:v=>v.x,
+ sum:(v,u)=>`${n0(v.n)} rooms × 365 × AED ${n0(v.a)} × ${v.o}% × ${u}% × ${v.s}% − AED ${n0(v.x)}`,
+ ev:'One quasi-experiment on 5 budget hotels: +11.8% revenue per room. Planning uses a quarter of it. Chains already buy pricing software; March 2026 broke the history (occupancy fell to 22.8%).',grade:'One quasi-experiment',proof:'A synthetic control from similar nearby hotels',time:'6–12 months'},
+{k:'noshow',g:'later',fee:5000,tab:'Clinic no-shows',name:'Patients who will miss the visit',who:'Sample: 4 clinics, 2,000 booked visits a month',
+ f:[['v','Booked visits per month','',2000],['r','No-show rate','%',21,'UAE primary care 21%; Mediclinic says 20–30%'],['p','Profit from one recovered visit','AED',210,'AED 300 visit × 70%'],['k','Reminder calls per month','',300],['c','Cost per call','AED',5]],
+ u:['Share of no-shows avoided','%',7,10,39],slope:v=>v.v*v.r/100*12*v.p/100,cost:v=>v.k*12*v.c,
+ sum:(v,u)=>`${n0(v.v)} visits × ${v.r}% × 12 months × ${u}% × AED ${n0(v.p)} − ${n0(v.k)} calls × 12 × AED ${n0(v.c)}`,
+ ev:'Best evidence of any use case: randomised trials found 7% (texts) to 39% (calls) fewer no-shows; a UAE clinic study found 50.7% fewer at one site. Patient data must stay in the UAE, so this waits for UAE hosting.',grade:'Trials + one UAE study',proof:'A random half of high-risk patients get the call',time:'1–2 months'},
+{k:'waste',g:'later',fee:5000,tab:'Food waste',name:'Food waste in a restaurant group',who:'Sample: 8 branches, AED 30M of yearly revenue',
+ f:[['r','Yearly revenue','AED',30000000],['fc','Food cost','%',30,'UAE guides say 28–35%'],['w','Food wasted, share of purchases','%',8],['x','Client\'s own cost to act (staff time) per year','AED',0]],
+ u:['Less food wasted','%',0,10,42],slope:v=>v.r*v.fc/100*v.w/100/100,cost:v=>v.x,
+ sum:(v,u)=>`AED ${n0(v.r)} × ${v.fc}% × ${v.w}% × ${u}% − AED ${n0(v.x)}`,
+ ev:'Vendor results only (Winnow: 42% less in 6 months on average). Part of that comes from weighing bins, not prediction. The high case is a vendor claim; never plan on it. Groups need about 14–20 branches.',grade:'Vendor claims only',proof:'Branch pairs: one uses the forecast, one does not',time:'2–6 months'}
+];
+const HIRE=[['Cheap local junior data scientist',130000],['Mid-level data scientist via a recruiter',565000],['Minimum team of three (data, science, ML)',1600000]];
+const $=id=>document.getElementById(id);
+const n0=x=>Math.round(x).toLocaleString('en-US');
+const aed=x=>(x<0?'−':'')+'AED '+n0(Math.abs(x));
+const k1=x=>{const a=Math.abs(x);const s=a>=1e6?(a/1e6).toFixed(a>=1e7?0:1)+'M':a>=1e3?Math.round(a/1e3)+'K':n0(a);return (x<0?'−':'')+s};
+const r1=x=>Math.round(x*10)/10;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='dclab-roi-v2';
+const fresh=()=>({uc:'late',vals:{},us:{},fees:{},target:3,plan:[],planFee:null});
+let S=fresh();
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.vals)S=Object.assign(fresh(),s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const cur=()=>UC.find(u=>u.k===S.uc)||UC[0];
+const vals=u=>{const o={};u.f.forEach(f=>{const s=S.vals[u.k];o[f[0]]=s&&s[f[0]]!=null?s[f[0]]:f[3]});return o};
+const ups=u=>{const s=S.us[u.k],d={low:u.u[2],plan:u.u[3],high:u.u[4]};if(u.u2)Object.assign(d,{low2:u.u2[2],plan2:u.u2[3],high2:u.u2[4]});return s?Object.assign(d,s):d};
+const feeOf=u=>S.fees[u.k]??u.fee;
+const fmtU=(u,x)=>u.u[1]==='pts'?`${r1(x)} ${r1(x)===1?'pt':'pts'}`:`${Math.round(x*100)/100}%`;
+const fmtU2=(u,x)=>`${r1(x)} ${r1(x)===1?'day':'days'}`;
+const upTxt=(u,U,w)=>u.u2?`${fmtU(u,U[w])} and ${fmtU2(u,U[w+'2'])}`:fmtU(u,U[w]);
+const needTxt=(u,c,x)=>!isFinite(x)?'—':u.u2?`${r1(x)}× plan`:fmtU(u,x);
+function calc(u){const v=vals(u),U=ups(u),fy=feeOf(u)*12,co=u.cost(v);
+ // With two levers, break-even is a multiple of the planning case (both levers scaled together).
+ const sl=u.u2?u.slope(v)*U.plan+u.slope2(v)*U.plan2:u.slope(v);
+ const val=w=>u.u2?u.slope(v)*U[w]+u.slope2(v)*U[w+'2']-co:sl*U[w]-co;
+ return{v,U,sl,co,fy,low:val('low'),plan:val('plan'),high:val('high'),beT:sl>0?(S.target*fy+co)/sl:Infinity,be1:sl>0?(fy+co)/sl:Infinity}}
+function tabs(){$('tabs').innerHTML=GROUPS.map(g=>`<div class="tg"><span>${esc(g[1])}</span>`+UC.filter(u=>u.g===g[0]).map(u=>`<button type="button" data-k="${u.k}" aria-pressed="${u.k===S.uc}">${esc(u.tab)}${u.nw?'<span class="nw">new</span>':''}</button>`).join('')+'</div>').join('')}
+function form(){const u=cur(),v=vals(u),U=ups(u);
+ $('ucName').textContent=u.name;$('ucWho').textContent=u.who;
+ $('fields').innerHTML=u.f.map(f=>`<div class="f"><label for="i_${f[0]}">${esc(f[1])}${f[4]?`<small>${esc(f[4])}</small>`:''}</label><div class="inp">${f[2]==='AED'?'<span>AED</span>':''}<input id="i_${f[0]}" data-f="${f[0]}" type="number" step="any" inputmode="decimal" value="${v[f[0]]}">${f[2]==='%'?'<span>%</span>':''}</div></div>`).join('');
+ $('uLabel').textContent=u.u[0];
+ document.querySelectorAll('.uu').forEach(s=>s.textContent=u.u[1]==='pts'?'pts':'%');
+ $('uLow').value=U.low;$('uPlan').value=U.plan;$('uHigh').value=U.high;
+ $('u2wrap').hidden=!u.u2;if(u.u2){$('uLabel2').textContent=u.u2[0];document.querySelectorAll('.uu2').forEach(s=>s.textContent=u.u2[1]);$('uLow2').value=U.low2;$('uPlan2').value=U.plan2;$('uHigh2').value=U.high2}
+ $('ev').innerHTML=`<b>${esc(u.grade)}.</b> ${esc(u.ev)}`;
+ $('fee').value=feeOf(u);$('target').value=S.target}
+function chart(c){const fy=c.fy,T=S.target*fy;
+ const lo=Math.min(0,c.low,c.plan,c.high),hi=Math.max(c.high,c.plan,T,fy)*1.08,span=hi-lo||1;
+ const P=x=>((x-lo)/span*100).toFixed(2)+'%';
+ const marks=`<span class="zero" style="left:${P(0)}"></span><span class="mk f1" style="left:${P(fy)}"></span><span class="mk" style="left:${P(T)}"></span>`;
+ const row=(nm,x,cl)=>{const a=Math.min(0,x),b=Math.max(0,x);return `<div class="bar"><span class="nm">${nm}</span><div class="trk">${marks}<span class="fill ${x<0?'n':cl}" style="left:${P(a)};width:${((b-a)/span*100).toFixed(2)}%"></span></div><span class="vl">${aed(x)}</span></div>`};
+ $('chart').innerHTML=`<div class="axis"><span></span><div class="trk"><span class="axl" style="left:${P(fy)}">Fee ${k1(fy)}</span><span class="axl bad" style="left:${P(T)}">${r1(S.target)}× fee</span></div><span></span></div>`+
+ row('Low',c.low,'')+row('Planning',c.plan,'p')+row('High',c.high,'')}
+function result(){const u=cur(),c=calc(u),m=c.fy>0?c.plan/c.fy:0;
+ $('val').textContent=aed(c.plan);$('mult').textContent=r1(m)+'× the fee';
+ const ch=$('chip');ch.className='chip '+(m>=S.target?'ok':m>=1?'mid':'bad');
+ ch.textContent=m>=S.target?`Clears ${r1(S.target)}×`:m>=1?`Pays back, below ${r1(S.target)}×`:'Costs more than it earns';
+ $('cap').textContent=`Yearly value to the client at the planning improvement (${upTxt(u,c.U,'plan')}), after the client's own costs. Fee: ${aed(c.fy)} a year.`;
+ chart(c);
+ $('sum').textContent=`${u.sum(c.v,c.U.plan,c.U.plan2)} = ${aed(c.plan)} a year`;
+ const need=S.target*c.fy,fit=x=>!isFinite(x)?'not reachable':need<=c.low?'inside even the low case':need<=c.high?'inside the evidence range':'above the high case';
+ $('be').innerHTML=`<div><b>${needTxt(u,c,c.beT)}</b><span>needed for ${r1(S.target)}× the fee${u.u2?' (both improvements, as a multiple of the planning case)':''}: ${fit(c.beT)}</span></div><div><b>${needTxt(u,c,c.be1)}</b><span>needed just to cover the fee</span></div><div><b>${aed(c.low)}</b><span>if the low case happens</span></div>`;
+ $('proof').innerHTML=`<b>How it gets proven:</b> ${esc(u.proof)}. Money result in about ${esc(u.time.toLowerCase())}.`;
+ $('mb1').textContent=aed(c.plan)+' a year';$('mb2').textContent=r1(m)+'× fee'}
+function defPlanFee(){const n=S.plan.length;if(!n)return feeOf(cur());const b=Math.max(...S.plan.map(p=>p.fee||0));return b+(n-1)*b*.25}
+function plan(){const P=S.plan;
+ if(!P.length){$('plan').innerHTML='<tbody><tr><td class="note">No use cases yet. Pick one above and press "Add to client plan".</td></tr></tbody>';$('planVerdict').textContent='';$('planFee').value=S.planFee??defPlanFee();hire();return}
+ const t=k=>P.reduce((s,p)=>s+p[k],0);
+ $('plan').innerHTML=`<thead><tr><th>Use case</th><th class="n">Low</th><th class="n">Planning</th><th class="n">High</th><th></th></tr></thead><tbody>`+
+ P.map((p,i)=>`<tr><td data-l="Use case">${esc(p.name)}</td><td class="n" data-l="Low">${aed(p.low)}</td><td class="n" data-l="Planning">${aed(p.plan)}</td><td class="n" data-l="High">${aed(p.high)}</td><td data-l=""><button class="x" data-i="${i}" aria-label="Remove ${esc(p.name)}">Remove</button></td></tr>`).join('')+
+ `</tbody><tfoot><tr><td data-l="">Total per year</td><td class="n" data-l="Low">${aed(t('low'))}</td><td class="n" data-l="Planning">${aed(t('plan'))}</td><td class="n" data-l="High">${aed(t('high'))}</td><td></td></tr></tfoot>`;
+ const pf=S.planFee??defPlanFee();$('planFee').value=pf;
+ const m=pf>0?t('plan')/(pf*12):0;
+ $('planVerdict').innerHTML=`Plan fee ${esc(aed(pf*12))} a year. Planning value ${esc(aed(t('plan')))}: <span class="${m>=S.target?'ok':m>=1?'mid':'bad'}">${r1(m)}× the fee</span>.`;
+ hire()}
+function hire(){const pf=(S.plan.length?(S.planFee??defPlanFee()):feeOf(cur()))*12,mx=Math.max(...HIRE.map(h=>h[1]));
+ $('hire').innerHTML=`<div class="r"><span>DCLab ${S.plan.length?'plan':'fee'}</span><div class="hb d" style="width:${Math.max(1,pf/mx*100)}%"></div><span class="n">${aed(pf)}</span></div>`+
+ HIRE.map(h=>`<div class="r"><span>${esc(h[0])}</span><div class="hb" style="width:${h[1]/mx*100}%"></div><span class="n">${aed(h[1])}</span></div>`).join('')}
+function evid(){$('evid').innerHTML='<thead><tr><th>Use case</th><th>Evidence</th><th class="n">Low · plan · high</th><th>Holdout that proves it</th><th>Money result in</th></tr></thead><tbody>'+
+ UC.map(u=>`<tr><td data-l="Use case">${esc(u.tab)}</td><td data-l="Evidence">${esc(u.grade)}</td><td class="n" data-l="Low · plan · high">${u.u[2]} · ${u.u[3]} · ${u.u[4]} ${u.u[1]}${u.u2?`<br>${u.u2[2]} · ${u.u2[3]} · ${u.u2[4]} ${u.u2[1]}`:''}</td><td data-l="Holdout">${esc(u.proof)}</td><td data-l="Result in">${esc(u.time)}</td></tr>`).join('')+'</tbody>'}
+function all(){tabs();form();result();plan()}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.uc=b.dataset.k;save();$('copyBox').hidden=true;all()});
+$('fields').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const u=cur();S.vals[u.k]=Object.assign({},vals(u),{[f]:parseFloat(e.target.value)||0});save();result()});
+const rd=id=>parseFloat($(id).value)||0;
+['uLow','uPlan','uHigh','uLow2','uPlan2','uHigh2'].forEach(id=>$(id).addEventListener('input',()=>{const u=cur();const o={low:rd('uLow'),plan:rd('uPlan'),high:rd('uHigh')};if(u.u2)Object.assign(o,{low2:rd('uLow2'),plan2:rd('uPlan2'),high2:rd('uHigh2')});S.us[u.k]=o;save();result()}));
+$('fee').addEventListener('input',()=>{S.fees[cur().k]=parseFloat($('fee').value)||0;save();result();plan()});
+$('target').addEventListener('input',()=>{S.target=parseFloat($('target').value)||0;save();result();plan()});
+$('feeQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.fees[cur().k]=+b.dataset.v;$('fee').value=S.fees[cur().k];save();result();plan()});
+$('reset').addEventListener('click',()=>{const u=cur();delete S.vals[u.k];delete S.us[u.k];delete S.fees[u.k];S.target=3;save();form();result();plan()});
+const addUC=u=>{const c=calc(u);S.plan=S.plan.filter(p=>p.k!==u.k);S.plan.push({k:u.k,name:u.tab,low:c.low,plan:c.plan,high:c.high,fee:feeOf(u)})};
+$('add').addEventListener('click',()=>{addUC(cur());S.planFee=null;save();plan()});
+$('bundle').addEventListener('click',()=>{['late','churn','price'].forEach(k=>addUC(UC.find(u=>u.k===k)));S.planFee=null;save();plan()});
+$('clear').addEventListener('click',()=>{S.plan=[];S.planFee=null;save();plan()});
+$('plan').addEventListener('click',e=>{const b=e.target.closest('.x');if(!b)return;S.plan.splice(+b.dataset.i,1);S.planFee=null;save();plan()});
+$('planFee').addEventListener('input',()=>{S.planFee=parseFloat($('planFee').value)||0;save();plan()});
+$('copy').addEventListener('click',()=>{const u=cur(),c=calc(u);
+ let t=`DCLab value estimate: ${u.name}\n${u.who.replace('Sample: ','Client: ')}\nPlanning value: ${aed(c.plan)} a year (${r1(c.plan/c.fy)}× a fee of ${aed(c.fy)})\nLow case: ${aed(c.low)} · High case: ${aed(c.high)}\nWorked sum: ${u.sum(c.v,c.U.plan,c.U.plan2)}\nNeeded for ${r1(S.target)}×: ${needTxt(u,c,c.beT)} · Evidence: ${u.grade}\nProof: ${u.proof}; money result in about ${u.time.toLowerCase()}.`;
+ if(S.plan.length){const tp=S.plan.reduce((s,p)=>s+p.plan,0),pf=(S.planFee??defPlanFee())*12;t+=`\n\nClient plan: ${S.plan.map(p=>p.name).join(' + ')}\nPlanning value ${aed(tp)} a year against ${aed(pf)} (${r1(tp/pf)}×).`}
+ t+='\nAll prices before 5% VAT. Planning numbers are replaced by the client\'s measured holdout result after the first cycle.';
+ const box=$('copyBox');box.value=t;
+ Promise.resolve().then(()=>navigator.clipboard.writeText(t)).then(()=>{$('copy').textContent='Copied';box.hidden=true;setTimeout(()=>$('copy').textContent='Copy summary',1600)}).catch(()=>{box.hidden=false;box.select()})});
+evid();all();
+}
+</script>
+</body>
+</html>
