@@ -1,0 +1,10 @@
+{
+ "id": "D3a_pick",
+ "start": "colab:D3am/whole_checkpoint-493",
+ "tune": {
+  "num_epochs": 10,
+  "task_lr": 0.0003
+ },
+ "what": "D (rule in EXPERIMENTS.md, 2026-12-09 02:40): D3a's copy chosen by S1's probe on the 23 dev tables (checkpoint-493, merged on the Mac from the adapter), tuned with BC3's settings",
+ "note": "{\"checkpoint-493\": {\"mean\": 0.721, \"both\": 0.7147, \"score\": 0.7178}, \"checkpoint-986\": {\"mean\": 0.626, \"both\": 0.6293, \"score\": 0.6276}, \"checkpoint-1479\": {\"mean\": 0.6173, \"both\": 0.6157, \"score\": 0.6165}, \"checkpoint-1972\": {\"mean\": 0.5907, \"both\": 0.5877, \"score\": 0.5892}, \"checkpoint-2465\": {\"mean\": 0.5796, \"both\": 0.5819, \"score\": 0.5808}, \"checkpoint-2958\": {\"mean\": 0.5756, \"both\": 0.5723, \"score\": 0.5739}, \"checkpoint-3451\": {\"mean\": 0.5676, \"both\": 0.5742, \"score\": 0.5709}, \"checkpoint-3944\": {\"mean\": 0.5702, \"both\": 0.5741, \"score\": 0.5722}, \"final\": {\"mean\": 0.5684, \"both\": 0.5757, \"score\": 0.5721}}"
+}

@@ -1,0 +1,10 @@
+{
+ "id": "D3b_pick",
+ "start": "colab:D3bm/whole_checkpoint-12054",
+ "tune": {
+  "num_epochs": 10,
+  "task_lr": 0.0003
+ },
+ "what": "D (rule in EXPERIMENTS.md, 2026-12-09 02:40): D3b's copy chosen by S1's probe on the 23 dev tables (checkpoint-12054, merged on the Mac from the adapter), tuned with BC3's settings",
+ "note": "{\"checkpoint-2009\": {\"mean\": 0.7425, \"both\": 0.7306, \"score\": 0.7365}, \"checkpoint-4018\": {\"mean\": 0.7704, \"both\": 0.7804, \"score\": 0.7754}, \"checkpoint-6027\": {\"mean\": 0.7595, \"both\": 0.7506, \"score\": 0.7551}, \"checkpoint-8036\": {\"mean\": 0.7689, \"both\": 0.7631, \"score\": 0.766}, \"checkpoint-10045\": {\"mean\": 0.7677, \"both\": 0.7706, \"score\": 0.7691}, \"checkpoint-12054\": {\"mean\": 0.778, \"both\": 0.7831, \"score\": 0.7806}, \"checkpoint-14063\": {\"mean\": 0.7745, \"both\": 0.7777, \"score\": 0.7761}, \"checkpoint-16072\": {\"mean\": 0.7728, \"both\": 0.7788, \"score\": 0.7758}, \"final\": {\"mean\": 0.7728, \"both\": 0.7785, \"score\": 0.7756}}"
+}

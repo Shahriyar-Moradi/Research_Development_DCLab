@@ -1,0 +1,9 @@
+{
+ "id": "big1_best",
+ "start": "colab:big1_plain/part0_best",
+ "what": "big1_plain (Colab G4, full fine-tuning on 650,000 plain rows) part 0's whole_best (dev loss 11.96), the copy judged by the rule of 2026-12-08 02:55, tuned with BC3's settings",
+ "tune": {
+  "num_epochs": 10,
+  "task_lr": 0.0003
+ }
+}

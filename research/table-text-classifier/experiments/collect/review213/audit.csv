@@ -1,0 +1,66 @@
+table,kind,licence,target,classes,features_kept,learnable_auc,best_single_auc,max_col_overlap_unseen,note,keep
+hf/LHUThacSi/synthetic_dropout_dataset_vietnam_100k_final_lhu,l1,mit,Dropout,2.0,15.0,0.999975235234318,1.0,0.047619047619047616,,False
+hf/alagarst/tourism-wellness-dataset,l1,mit,ProdTaken,2.0,18.0,0.9244735916731134,0.6667979464097333,0.1111111111111111,,True
+hf/maomlab/Boldini2024,l1,mit,Confirmatory,2.0,2.0,0.627157324204821,0.6299554481612927,0.030303030303030304,,True
+hf/saketupadhyay/Function_BasicBlock_Features_NIST_Juliet1_3_C_CPP,l1,mit,VULNERABLE,2.0,9.0,0.6681882695155067,0.5814855774808408,0.0,,True
+kaggle/adityasharma95/predicting-employee-attrition,l1,['CC0-1.0'],Quarterly Rating,4.0,12.0,0.9098045465953664,0.8826828448372199,0.14814814814814814,,True
+kaggle/ahmeduzaki/eeg-eye-state-detection-dataset,l1,['Attribution 4.0 International (CC BY 4.0)'],eyeDetection,2.0,14.0,0.9464632482324211,0.6229874384821473,0.21052631578947367,,True
+kaggle/ahmeduzaki/global-earthquake-tsunami-risk-assessment-dataset,l1,['Attribution 4.0 International (CC BY 4.0)'],tsunami,2.0,12.0,0.9676558026866329,0.8893966086765029,0.07142857142857142,,True
+kaggle/akashdeepkuila/automobile-customer,l1,['CC0-1.0'],Segmentation,4.0,9.0,0.8468256727937217,0.7905469251888321,0.16666666666666666,,True
+kaggle/alitaqishah/esg-greenwashing-energy-and-industrials,l1,['CC0-1.0'],greenwashing_flag,2.0,18.0,0.7979220779220779,0.6950449550449551,0.041666666666666664,,True
+kaggle/aman2114/turnover-survival-analysis,l1,['CC0-1.0'],event,2.0,15.0,0.7285056085971289,0.5539344920877038,0.1111111111111111,,True
+kaggle/anandshaw2001/airlines-booking-csv,l1,['CC0-1.0'],booking_complete,2.0,13.0,0.7087411830591048,0.5908535726433473,0.0,,True
+kaggle/anandshaw2001/top-spotify-songs-in-countries,l1,['CC0-1.0'],skipped,2.0,10.0,0.9986033703571947,0.7311036197553451,0.0,,True
+kaggle/andrewmvd/chocolate-ratings,l1,,,,,,,,one class or a class under 6 rows,False
+kaggle/ankam6010/synthetic-hr-burnout-dataset,l1,['CC0-1.0'],Burnout,2.0,9.0,0.9996063954524174,0.8754531631304405,0.16666666666666666,,True
+kaggle/arashnic/taxi-pricing-with-mobility-analytics,l1,['CC0-1.0'],Surge_Pricing_Type,3.0,12.0,0.7803968101691394,0.7769576858893846,0.0625,,True
+kaggle/arnabghosh01/customer-support-data,l1,['GNU Lesser General Public License 3.0'],CSAT Score,5.0,18.0,0.5380213961760025,0.5483325852400848,0.07407407407407407,,False
+kaggle/bhanupratapbiswas/uber-data-analysis,l1,,,,,,,,one class or a class under 6 rows,False
+kaggle/caiocampiao/loan-approval-systemlas,l1,['CC0-1.0'],aprovacao_emprestimo,2.0,11.0,0.7231314178515007,0.6771018463665087,0.0,,True
+kaggle/christianlillelund/csgo-round-winner-classification,l1,['CC0-1.0'],round_winner,2.0,40.0,0.8362441658505488,0.673372317313715,0.0,,True
+kaggle/datascikhan/e-commerce-customer-segmentation-2026,l1,['CC0-1.0'],clv_category,3.0,40.0,0.999988490498139,1.0,0.07272727272727272,,False
+kaggle/davinwijaya/customer-retention,l1,['CC0-1.0'],conversion,2.0,8.0,0.5848424297005858,0.563660925363053,0.022222222222222223,,True
+kaggle/ddmasterdon/income-adult,l1,['CC0-1.0'], salary,2.0,14.0,0.8898644890046532,0.7176779656161143,0.13043478260869565,,True
+kaggle/faizaniftikharjanjua/metaverse-financial-transactions-dataset,l1,['Attribution 4.0 International (CC BY 4.0)'],anomaly,3.0,13.0,1.0,1.0,0.05263157894736842,,False
+kaggle/franciscofarias/final-state-of-bank-loan,l1,['GNU Lesser General Public License 3.0'],not_pay,2.0,12.0,1.0,0.8668725027243007,0.7692307692307693,,False
+kaggle/free4ever1/instagram-fake-spammer-genuine-accounts,l1,['Attribution 3.0 Unported (CC BY 3.0)'],fake,2.0,11.0,0.9715832368827161,0.9322072723765432,0.02564102564102564,,True
+kaggle/halaturkialotaibi/food-delivery,l1,['CC0-1.0'],Customer Rating (from 1 to 5 stars),5.0,5.0,0.5081585890848493,0.517365172916191,0.0,,False
+kaggle/hetulmehta/website-classification,l1,['CC0-1.0'],Category,16.0,2.0,0.9999152634290517,0.7550231839258115,0.0,,True
+kaggle/himelsarder/ad-click-prediction-dataset,l1,['CC0-1.0'],Clicked,2.0,3.0,0.5654231759574182,0.5910988451413308,0.0,,True
+kaggle/imnikhilanand/heart-attack-prediction,l1,['CC0-1.0'],num       ,2.0,13.0,0.9135387394620633,0.7927288237655561,0.13043478260869565,,True
+kaggle/ishandutta/student-performance-data-set,l1,,,,,,,,one class or a class under 6 rows,False
+kaggle/jacksonchou/hr-data-for-analytics,l1,['CC0-1.0'],left,2.0,9.0,0.9822358194656902,0.7539779662850167,0.0,,True
+kaggle/joseelisei/credit-cards-with-gb-flag-goodbad-client,l1,['ODbL-1.0'],gbf,2.0,8.0,0.7986955864075544,0.6691977016445803,0.18181818181818182,,True
+kaggle/kamilpytlak/personal-key-indicators-of-heart-disease,l1,['CC0-1.0'],CovidPos,3.0,39.0,0.54896907895326,0.5751020227555389,0.08888888888888889,,False
+kaggle/karwinwang/taptap-mobile-game-reviews-chinese,l1,['GNU Affero General Public License 3.0'],sentiment,2.0,6.0,1.0,1.0,0.0,,False
+kaggle/kundanbedmutha/customer-sentiment-dataset,l1,['Attribution 4.0 International (CC BY 4.0)'],complaint_registered,2.0,10.0,1.0,1.0,0.07142857142857142,,False
+kaggle/likithagedipudi/starbucks-customer-ordering-patterns,l1,['CC0-1.0'],customer_satisfaction,5.0,18.0,0.5234649030288742,0.5464173418868111,0.07407407407407407,,False
+kaggle/lovishbansal123/nasa-asteroids-classification,l1,['CC0-1.0'],Hazardous,2.0,37.0,0.9983753531663018,0.7722359723818223,0.022727272727272728,,True
+kaggle/meetnagadia/crystal-structure-dataset,l1,['ODbL-1.0'],Lowest distortion,4.0,13.0,0.9029831031458371,0.665384903418653,0.043478260869565216,,True
+kaggle/mexwell/employee-performance-and-productivity-data,l1,['CC0-1.0'],Resigned,2.0,18.0,0.528760547135833,0.5466179609882439,0.1111111111111111,,False
+kaggle/minhbtnguyen/us-census-for-election-predictions-20002020,l1,['ODbL-1.0'],winner,2.0,40.0,0.9931665289066445,0.8563952220232356,0.021739130434782608,,True
+kaggle/niekvanderzwaag/bookingcom-job-listings,l1,,,,,,,,one class or a class under 6 rows,False
+kaggle/nitishabharathi/university-recommendation,l1,['CC0-1.0'],admit,2.0,25.0,0.7320132248332981,0.5520043192216495,0.02857142857142857,,True
+kaggle/oddyvirgantara/on-time-graduation-classification,l1,['ODbL-1.0'],tepat,2.0,4.0,0.6388125238640703,0.718635452462772,0.0,,True
+kaggle/prathamtripathi/drug-classification,l1,['CC0-1.0'],Drug,5.0,5.0,0.9953624357294082,1.0,0.2,,False
+kaggle/rehanliaqat17/costumers-behaviour,l1,['ODC Public Domain Dedication and Licence (PDDL)'],ReturningCustomer,2.0,8.0,0.5340506957454645,0.5318569758690813,0.2,,False
+kaggle/rishantenis/coronary-artery-disease,l1,['GNU Lesser General Public License 3.0'],Cath,2.0,40.0,0.8995317156236696,0.7990102171136654,0.13333333333333333,,True
+kaggle/rohit8527kmr7518/employee-promtion-prediction,l1,['CC0-1.0'],promoted,2.0,40.0,0.857719204257295,0.7059609271759706,0.08333333333333333,,True
+kaggle/rohitudageri/covid-19-prediction-binary-classification-problem,l1,['CC0-1.0'],Corona,3.0,9.0,0.7800261426633992,0.7055574722215613,0.06666666666666667,,True
+kaggle/sandeep1080/bassburst,l1,['CC0-1.0'],bounce_flag,2.0,21.0,0.7226002777637817,0.7594756552180773,0.03571428571428571,,True
+kaggle/saurabhshahane/patient-treatment-classification,l1,['Attribution 4.0 International (CC BY 4.0)'],SOURCE,2.0,10.0,0.7955546369023012,0.6599205364935006,0.13333333333333333,,True
+kaggle/shahriarkabir/procurement-kpi-analysis-dataset,l1,['CC0-1.0'],Compliance,2.0,9.0,0.6554972627737227,0.584494753649635,0.05555555555555555,,True
+kaggle/shivamb/vehicle-claim-fraud-detection,l1,['CC0-1.0'],FraudFound_P,2.0,31.0,0.76296662355305,0.6575975547258218,0.05555555555555555,,True
+kaggle/shree0910/buy-now-and-pay-later-fintech-ml-dataset,l1,['CC0-1.0'],customer_segment,3.0,15.0,0.999998328108673,0.9256275862068966,0.0967741935483871,,True
+kaggle/subhajournal/phishingemails,l1,['GNU Lesser General Public License 3.0'],Email Type,2.0,1.0,0.5099934860901668,0.5378451572092603,0.0,,False
+kaggle/subhajournal/wine-quality-data-combined,l1,['GNU Affero General Public License 3.0'],Type,2.0,13.0,0.9975904127149613,0.9549672545539546,0.047619047619047616,,False
+kaggle/sudhanshu2198/microcalcification-classification,l1,['CC0-1.0'],Microcalcification,2.0,6.0,0.837777988498374,0.8610461905744677,0.07142857142857142,,True
+kaggle/suhanigupta04/employee-mental-health-and-burnout-dataset,l1,['CC0-1.0'],seeks_professional_help,2.0,24.0,0.6364264771825738,0.7014197509571936,0.09090909090909091,,True
+kaggle/suraj520/customer-support-ticket-dataset,l1,['CC0-1.0'],Customer Satisfaction Rating,5.0,13.0,0.5058033112269813,0.5283470644759849,0.034482758620689655,,False
+kaggle/tejashvi14/travel-insurance-prediction-data,l1,['CC0-1.0'],TravelInsurance,2.0,8.0,0.7988772100102574,0.7392220984481674,0.1,,True
+kaggle/uditjain13/music-streaming-habits-2026,l1,['CC0-1.0'],podcasts_too,2.0,13.0,0.5125180370676232,0.5224540311173974,0.06666666666666667,,False
+kaggle/umuttuygurr/e-commerce-customer-behavior-and-sales-analysis-tr,l1,['CC0-1.0'],Customer_Rating,5.0,16.0,0.48403350717036137,0.5185388656266239,0.18181818181818182,,False
+kaggle/unmoved/cure-the-princess,l1,['CC0-1.0'],Cured,2.0,13.0,0.9850727809867128,0.7929322201219615,0.0,,True
+kaggle/uom190346a/e-commerce-customer-behavior-dataset,l1,['CC0-1.0'],Satisfaction Level,3.0,9.0,1.0,0.9992825112107623,0.17647058823529413,,False
+kaggle/vedauv/indian-packaged-foods-nutri-score-nova,l1,['ODbL-1.0'],healthy_nutriscore_ab,2.0,29.0,0.9949023923999305,0.7500579273590916,0.0,,True
+kaggle/visionlangai/export-product-quality,l1,['GNU Lesser General Public License 3.0'],New Product Productivity,3.0,14.0,0.9955454791221214,0.9903799105856173,0.02702702702702703,,False

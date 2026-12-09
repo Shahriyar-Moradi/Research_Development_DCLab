@@ -1,0 +1,271 @@
+{
+ "package": "table-text-classifier-stage2b-sprint",
+ "title": "Stage 2b sprint: tuning, hybrids, zero-shot and fine-tuned rivals, full fine-tuning, and Day 2's small retrains on Colab, every step tracked",
+ "date": "2026-12-06",
+ "request": "After stage 2's gate failed (GLiNER 0.695 vs TabICL 0.774 at k = 50), the owner asked for a 3-4 day autonomous sprint to make GLiNER2.5-Decide alone reach or beat random forest and TabPFN at k = 10, 50, 100 and 200 (track A), to test GLiNER with trees (track H), and then one big training; Colab available until the end of 2026-12-08; every training, result and small fix recorded so no mistake is repeated.",
+ "spec": "Every run pre-registered in sprint_runs.json and EXPERIMENTS.md before its score; REGISTER.csv and WHERE_IT_HELPS.csv written by code; one change at a time against the current best with the same seed and rows; the keep rule fixed before (gain >= max(0.01, 2 x noise), better on more than half the tables, bootstrap 2.5 % bound > 0); only pool rows of the 55 selection tables until a once-only test at the end; test rows never leave the Mac; C_ (Colab) runs compared only with C_ runs.",
+ "plan": [
+  "Phase B: tuning settings on the 55 selection tables (passes, learning rate, batch, head-only, seeds), then combinations",
+  "H1: random forest, logistic, boosting, XGBoost, TabICLv2 and TabPFN at k = 10, 50, 100, 200; H2: three hybrid rules fixed before",
+  "experiment Z and Z-FT: DeBERTa, Kev and AnyJev zero-shot; DeBERTa fine-tuned on each table's 50 rows",
+  "F0: full fine-tuning smoke test on the Mac before paying for a GPU",
+  "Day 2: small retrains (5,000 rows, one pre-training change each) against the yardstick S_y5k, its seed noise from S_y5k_s43",
+  "big0 on Colab: full fine-tuning on stage 2's 98,898 rows, scored on the Mac against the LoRA cross model",
+  "record everything in the training ledger (T10-T15, lessons L25-L41)"
+ ],
+ "decisions": [
+  {
+   "decision": "B1e10 (10 tuning passes) is the tuning for every later recipe",
+   "why": "0.7245 vs B1e6 0.706, +0.018, 38 of 55 tables better: passed the keep rule"
+  },
+  {
+   "decision": "no 4B or 9B zero-shot prior downloaded",
+   "why": "the owner's condition was a signal at 0.8B; Kev, AnyJev and DeBERTa all scored 0.53-0.55 zero-shot"
+  },
+  {
+   "decision": "Z-FT stopped after 8 tables and not resumed",
+   "why": "swap reached 23 GB (limit 6 GB), and on 8 tables it sat at GLiNER B0's level"
+  },
+  {
+   "decision": "full fine-tuning moved from the Mac to Colab",
+   "why": "F0 grew to 59 GB and passed the swap rule at step 138"
+  },
+  {
+   "decision": "Colab cut to 11 recipes at k = 50, two workers capped at 28 % of the GPU",
+   "why": "193.6 units at 13.1 an hour; the full 22-recipe plan at k = 10 and 50 would have used everything and left nothing for big1"
+  },
+  {
+   "decision": "refuse any fit whose trainer skipped a batch rather than accept a partial fit",
+   "why": "gliner2 logs OOM batches and continues; a silently smaller training would bias the recipe comparisons"
+  },
+  {
+   "decision": "restart the tuning process every 4 tables instead of hunting the leak inside gliner2",
+   "why": "gc.collect and empty_cache did not free the 2 GB per table; a fresh process does, and the saved pre-trained model makes restarts cheap"
+  },
+  {
+   "decision": "the TabPFN + GLiNER blend weight (0.2) fixed and pre-registered for k = 10, 100, 200",
+   "why": "it was chosen on the k = 50 rows, so only the other sizes and the final test can judge it"
+  }
+ ],
+ "change": "research/table-text-classifier/experiments/stage2/: exp.py (baselines, hybrid, hyb-pfn, traits, register, small-retrain, colab bundles), sprint_data.py, sprint_runs.json, sprint_sets.json, card_arms.py, cards.py (local_gateway), numeracy.py, text_styles.py, zeroshot_anyjev.py, zeroshot_kev.py, deberta_ft.py, colab_train.py, colab_day2.py (BatchFailed, free(), --max-tables, pretrained.ok reuse, DAY2_MEM_FRACTION), colab_go.sh, colab_status.sh, stage2b_colab.ipynb, stage2b_day2.ipynb (torchao uninstall), run_sprint*.sh, recipes/, REGISTER.csv, WHERE_IT_HELPS.csv, TRAITS.csv, EXPERIMENTS.md, COLAB_GUIDE.md; reports/training/TRAINING_LEDGER.md (T10-T15, L25-L41)",
+ "findings": [
+  {
+   "verdict": "confirmed",
+   "id": "SB1",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "DeBERTa fine-tuning saved NaN predictions",
+   "scenario": "the first Z-FT table: every prediction NaN",
+   "cause": "the stored float16 weights loaded as float16; AdamW eps 1e-8 is 0 in float16, so step 1 divided by zero",
+   "fix": "load float32, refuse other dtypes, stop on a non-finite loss",
+   "test": "the same table rerun: X1 0.789, X2 0.672, finite",
+   "impact": "a whole arm of 55 tables would have been scored on NaN"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "SB2",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "AnyJev gave NaN on every row on the Apple GPU",
+   "scenario": "yesterday's one-table smoke test saved 200 NaN predictions",
+   "cause": "a padded batch of 8 on MPS",
+   "fix": "batch 1 on MPS (matches CPU to 1e-5); both zero-shot scripts refuse to save NaN",
+   "test": "rerun on 55 tables: finite, 0.543 X1",
+   "impact": "Kev vs AnyJev would have been judged on broken files"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "SB3",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "Four DeBERTa zero-shot tables came out constant",
+   "scenario": "three jobs shared the Apple GPU at 17:25",
+   "cause": "the GPU dropped work (kIOGPUCommandBufferCallbackErrorSubmissionsIgnored) without a crash",
+   "fix": "files moved to runs/_failed_gpu_errors/ and rerun alone; every file checked for NaN or constant before scoring; at most two GPU jobs",
+   "test": "the reruns vary; Phase B's files were clean",
+   "impact": "constant tables would have pulled the mean toward 0.5"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "SB4",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "Full fine-tuning on the Mac ran out of memory",
+   "scenario": "F0, batch 8, fp32, 200 steps",
+   "cause": "the MPS cache grew to 59 GB; the 15-25 GB estimate ignored it; swap passed 6 GB at step 138",
+   "fix": "F0 stopped; full fine-tuning moved to Colab (big0, S_full on Colab)",
+   "test": "big0 on the A100 holds 22.8 GB in bf16",
+   "impact": "the Mac would have swapped for hours, and other runs would have slowed"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "SB5",
+   "source": "self",
+   "severity": "latent",
+   "defect": "The card redraft would have gone to a hosted model",
+   "scenario": "the 11 refused cards redrafted on 2026-12-05 night",
+   "cause": "the one-model switch (settings.model_switch) wins over every tier",
+   "fix": "cards.local_gateway names the local model in the switch",
+   "test": "the redraft ran on the local model",
+   "impact": "cards would have been drafted by another model than the rest, and money spent"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "SB6",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "Ollama held 59 GB for a 0.8B-9B Qwen and swapped",
+   "scenario": "the card drafting model loaded beside trainings",
+   "cause": "Ollama's default 262k context",
+   "fix": "the 64k variant (about 25 GB)",
+   "test": "swap under the rule afterwards",
+   "impact": "trainings beside it slowed and the swap rule tripped"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "SB7",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "The gliner2 trainer silently skipped out-of-memory batches on Colab",
+   "scenario": "four, then three, workers beside big0 filled 81 of 82 GB",
+   "cause": "the trainer catches OOM, writes failed_batches.jsonl and continues",
+   "fix": "colab_day2.fit raises BatchFailed when that file exists; the recipe or table is logged REFUSED and redone on the next pass; 2 workers capped at 28 %",
+   "test": "a stub trainer: a skipped batch raises, a clean one passes; on Colab no REFUSED result was ever saved",
+   "impact": "recipes would have been compared on silently different amounts of training"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "SB8",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "GPU memory grew by about 2 GB per tuned table in one process",
+   "scenario": "on Colab, tables after about the sixth were refused under a 23 GB cap",
+   "cause": "gliner2 keeps one fp32 model copy alive; gc.collect and empty_cache do not free it (as L19 on MPS)",
+   "fix": "--max-tables 4: a fresh process every 4 tables (exit code 3, go.sh loops), the pre-trained model reused from disk (pretrained.ok), the work folder removed only when every table exists",
+   "test": "stub test (1 pre-training, 5 tables, 3 processes); on Colab memory back to 2.1 GB after a restart, a refused table redone",
+   "impact": "without it most tables of each recipe would have been refused and the units wasted"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "SB9",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "peft refused LoRA on Colab",
+   "scenario": "the probe's first LoRA setup",
+   "cause": "Colab's torchao 0.10.0 is not accepted by peft 0.21.2 (ImportError)",
+   "fix": "pip uninstall torchao in the setup cell of both notebooks",
+   "test": "the probe ran: 32 s pre-training, 35 s a table",
+   "impact": "every recipe would have crashed at start"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "SB10",
+   "source": "measurement",
+   "severity": "gap",
+   "defect": "The first Colab plan did not fit the units",
+   "scenario": "22 recipes at k = 10 and 50",
+   "cause": "A100 at 13.1 units an hour; 193.6 units is about 14.8 h; the plan needed about 14 h",
+   "fix": "11 recipes at k = 50 first; k = 10 later for winners and the yardstick only; the rest wait",
+   "test": "units and rate written in EXPERIMENTS.md at 07:58 UTC",
+   "impact": "big1 would have had no GPU time"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "SB11",
+   "source": "measurement",
+   "severity": "flaky",
+   "defect": "Typed text never reached Colab's terminal",
+   "scenario": "the browser 'type' action on the xterm",
+   "cause": "the xterm takes key events only, and only while focused",
+   "fix": "focus with JS, send key sequences, read the screen through JS, check each command's effect",
+   "test": "pkill and the launcher verified by reading the terminal and the Drive logs",
+   "impact": "a kill or launch once silently did not run"
+  }
+ ],
+ "measurements": [
+  {
+   "name": "Phase B tuning recipes, 55 selection tables, k = 50, pool rows 51-250",
+   "gate": "keep rule fixed before",
+   "fixed_before_run": true,
+   "result": "B0 0.668; B1e6 0.706 keep; B2lr2 0.695 keep; B3b4 0.689 keep; B1e10 0.7245 keep (+0.018 over B1e6); B5mean, B6avg, B4head drop; B1e10 better on 38 of 55 tables (more than 27.5), bootstrap 2.5 % bound +0.005",
+   "verdict": "pass",
+   "cost_eur": 0.0,
+   "limits": [
+    "chosen many times on the same 55 tables",
+    "one seed per recipe beyond B0"
+   ],
+   "next": "B1e10 best; still 0.033 under random forest",
+   "against_gate": "B1e10 - B1e6 = +0.018 >= 0.01; 38 of 55 tables better > 27.5; bootstrap 2.5 % bound +0.005 > 0"
+  },
+  {
+   "name": "Baselines at k = 10/50/100/200",
+   "gate": "no gate: the bar every GLiNER run is judged against",
+   "fixed_before_run": true,
+   "result": "random forest 0.653/0.757/0.804/0.821; TabICLv2 0.662/0.761/0.817/0.845; TabPFN 0.664/0.769/0.803/0.842 (k = 100 and 200 on 31 tables)",
+   "verdict": "not scored",
+   "cost_eur": 0.0,
+   "limits": [
+    "k = 100 and 200 on 31 tables only"
+   ],
+   "next": "foundation models beat RF only at k = 200"
+  },
+  {
+   "name": "Track H hybrids",
+   "gate": "keep rule against random forest",
+   "fixed_before_run": true,
+   "result": "no hybrid beats RF at any k; TabPFN + 0.2 tuned GLiNER rank blend 0.774 vs TabPFN 0.769 at k = 50 (chosen on these tables); best gains over random forest: hyb_boost@k10 -0.0001, hyb_rank@k50 -0.003 (k = 10 to 200)",
+   "verdict": "fail",
+   "cost_eur": 0.0,
+   "limits": [
+    "the blend weight was read off the k = 50 rows"
+   ],
+   "next": "pre-registered for the other k",
+   "against_gate": "no hybrid's gain over random forest is above 0 at any k (best hyb_boost@k10 -0.0001, hyb_rank@k50 -0.003)"
+  },
+  {
+   "name": "Zero-shot Z (DeBERTa, Kev-0.8B, AnyJev-0.8B), 55 tables",
+   "gate": "expected 0.50-0.58",
+   "fixed_before_run": true,
+   "result": "0.533-0.552 X1, 0.576-0.587 X2",
+   "verdict": "not scored",
+   "cost_eur": 0.0,
+   "limits": [
+    "one prompt per model"
+   ],
+   "next": "no signal; no bigger prior downloaded"
+  },
+  {
+   "name": "Colab big0 full fine-tuning speed",
+   "gate": "no gate: a measurement of speed and memory",
+   "fixed_before_run": true,
+   "result": "4.5 steps/s alone, 3.5-4.0 beside two workers, 22.8 GB, 12,361 steps (about 13.1 Colab units an hour)",
+   "verdict": "not scored",
+   "cost_eur": 0.0,
+   "limits": [
+    "Colab units, not euros: about 13.1 units an hour"
+   ],
+   "next": "not scored yet"
+  }
+ ],
+ "outcome": "As of 2026-12-06 08:40 UTC: the best GLiNER-alone tuning (B1e10, 0.7245) is still 0.033 below random forest at k = 50; no hybrid beats random forest; TabPFN with a small share of tuned GLiNER is the only blend above TabPFN, on word-carrying tables. Day 2's small retrains run on a Colab A100 (11 recipes, two capped workers) and big0 (full fine-tuning at full size) is at 78 %. Nothing scored on test rows. Every failure found today has a guard in code and a lesson (L25-L41) in the training ledger.",
+ "lessons": [
+  "refuse any fit whose trainer wrote failed_batches.jsonl; gliner2 skips OOM batches silently",
+  "gliner2 leaks about 2 GB of GPU memory per tune in one process: restart every few tables and reuse the saved model",
+  "cap each process's GPU share and add up every job's peak before choosing the number of workers",
+  "check the GPU actually given, the units left and the burn rate before planning Colab work",
+  "probe 200 rows on the real machine first: it caught the torchao clash and measured the speed",
+  "full fine-tuning of a 486M model does not fit the Mac's practical memory; use an NVIDIA GPU",
+  "load float32 for training and stop on a non-finite loss",
+  "at most two Apple GPU jobs; check every prediction file for NaN and constant before scoring",
+  "a weak zero-shot prior adds nothing to trees; check the prior's own strength first",
+  "set Ollama's context length before it runs beside a training",
+  "name the model explicitly where a global switch could reroute a step"
+ ],
+ "risks": [
+  "every recipe is chosen on the same 55 selection tables, which flatters the winner; the once-only test on fresh rows is the check",
+  "C_ runs (bf16, NVIDIA) and Mac runs (fp32, MPS) are not comparable across recipes",
+  "small-retrain gains at 5,000 rows may not hold at full size; the 20,000-row reference guards it",
+  "big0 not yet checked for skipped batches"
+ ],
+ "commits": []
+}

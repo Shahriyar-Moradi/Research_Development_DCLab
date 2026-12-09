@@ -1,0 +1,6 @@
+{
+ "id": "D1_avgwin",
+ "start": "colab:D1m/avg_win",
+ "tune": {"num_epochs": 10, "task_lr": 0.0003},
+ "what": "Checkpoint averaging (rule in EXPERIMENTS.md, 2026-12-09): D1's copies 2822, 4233, 5644 merged and averaged on the Mac; dev probe 0.7541 vs D1_pick 0.7516 (>= 0.7486), so tuned with BC3's settings and judged on the 55 against D1_pick"
+}

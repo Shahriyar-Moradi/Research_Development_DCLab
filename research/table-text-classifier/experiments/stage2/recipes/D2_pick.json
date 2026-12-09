@@ -1,0 +1,10 @@
+{
+ "id": "D2_pick",
+ "start": "colab:D2m/whole_checkpoint-3807",
+ "tune": {
+  "num_epochs": 10,
+  "task_lr": 0.0003
+ },
+ "what": "D (rule in EXPERIMENTS.md, 2026-12-09 02:40): D2's copy chosen by S1's probe on the 23 dev tables (checkpoint-3807, merged on the Mac from the adapter), tuned with BC3's settings",
+ "note": "{\"checkpoint-1269\": {\"mean\": 0.7241, \"both\": 0.7169, \"score\": 0.7205}, \"checkpoint-2538\": {\"mean\": 0.7096, \"both\": 0.7092, \"score\": 0.7094}, \"checkpoint-3807\": {\"mean\": 0.7165, \"both\": 0.7336, \"score\": 0.725}, \"checkpoint-5076\": {\"mean\": 0.7128, \"both\": 0.7057, \"score\": 0.7093}, \"checkpoint-6345\": {\"mean\": 0.7124, \"both\": 0.7084, \"score\": 0.7104}, \"checkpoint-7614\": {\"mean\": 0.7182, \"both\": 0.7171, \"score\": 0.7176}, \"checkpoint-8883\": {\"mean\": 0.7152, \"both\": 0.7111, \"score\": 0.7131}, \"checkpoint-10152\": {\"mean\": 0.7145, \"both\": 0.7108, \"score\": 0.7126}, \"final\": {\"mean\": 0.7145, \"both\": 0.7108, \"score\": 0.7126}}"
+}

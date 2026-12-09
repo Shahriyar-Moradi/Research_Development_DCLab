@@ -1,0 +1,173 @@
+table,target,new_target,decision,why
+hf/DeweiFeng/SmellNet,LPG,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+hf/Einstellung/demo-salaries,company_size,,owner,"company size from salary rows: a description, not an outcome?"
+hf/EthnicErotic/phenotype-catalog,corpus_only,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+hf/GrimSqueaker/ProteinHumVir,human_host,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+hf/Har11k/demotrain1,COUNTRY,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+hf/LHUThacSi/synthetic_dropout_dataset_vietnam_100k_final_lhu,TotalCredits,Dropout,accept_retarget,wrong column guessed; the table's real outcome is Dropout
+hf/SIH/palmer-penguins,year,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+hf/Valarmathy/cricket_indvspak,Valid Ball,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+hf/alagarst/tourism-wellness-dataset,ProdTaken,,accept,a real outcome
+hf/barneyhill/aso-atlas-2,cell_line_mapping_source,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+hf/electricsheepafrica/africa-synth-aid-flows-medical-multimodal-fracture-all,mechanism_of_injury,,owner,synthetic injury data: mechanism from fracture type
+hf/its-zion-18/Books-tabular-dataset,Genre,,owner,"book genre from its size only (300 rows, homework set)"
+hf/kirakayy/entrepreneurial-readiness,entrepreneurial_readiness,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+hf/maomlab/Boldini2024,Confirmatory,,accept,a real outcome
+hf/maryzhang/hw1-24679-tabular-dataset,Shoe Brand,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+hf/massomo/abscorrespondance,record_type,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+hf/nahiar/fake_profile_social_media,updated,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+hf/nahiar/instagram_bot_detection,fake,,reject,same columns as the Kaggle Instagram fake table
+hf/saketupadhyay/Function_BasicBlock_Features_NIST_Juliet1_3_C_CPP,VULNERABLE,,accept,a real outcome
+hf/singhina/tourism-data,ProdTaken,,reject,duplicate of the other tourism table
+kaggle/abhinaba1biswas/esophageal-cancer-dataset,primary_pathology_postoperative_rx_tx,,owner,"post-operative treatment given (clinical, may be decided after the outcome)"
+kaggle/adityaakuskar/ipl-ball-by-ball-data,BattingTeam,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/adityasharma95/predicting-employee-attrition,Quarterly Rating,,accept,a real outcome
+kaggle/ahmeduzaki/eeg-eye-state-detection-dataset,eyeDetection,,accept,a real outcome
+kaggle/ahmeduzaki/global-earthquake-tsunami-risk-assessment-dataset,tsunami,,accept,a real outcome
+kaggle/ahsan81/food-ordering-and-delivery-app-dataset,delivery_time,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/akashdeepkuila/automobile-customer,Segmentation,,accept,a real outcome
+kaggle/akinbosede/kingston-supermarket-sales-dashboard,Unnamed: 24,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/alitaqishah/esg-greenwashing-energy-and-industrials,greenwashing_flag,,accept,a real outcome
+kaggle/alperenmyung/social-media-advertisement-performance,event_type,,owner,ad event type from ids and time only
+kaggle/aman2114/turnover-survival-analysis,novator,event,accept_retarget,wrong column guessed; the table's real outcome is event
+kaggle/amirmahdiabbootalebi/salary-by-job-title-and-country,Race,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/anandshaw2001/airlines-booking-csv,booking_complete,,accept,a real outcome
+kaggle/anandshaw2001/top-spotify-songs-in-countries,skipped,,accept,a real outcome
+kaggle/anderson38/open-food-facts-snacks-drinks-nutrition,source,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/andrewmvd/chocolate-ratings,Rating,,accept,a real outcome
+kaggle/ankam6010/synthetic-hr-burnout-dataset,Burnout,,accept,a real outcome
+kaggle/anomall/orbitalwiki-satellite-catalog,source_license,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/arashnic/e-shop-clickstream-dataset,page,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/arashnic/taxi-pricing-with-mobility-analytics,Surge_Pricing_Type,,accept,a real outcome
+kaggle/ariadaikalam/the-ultimate-ball-by-ball-cricket-dataset,direction_explicit,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/arnabghosh01/customer-support-data,CSAT Score,,accept,a real outcome
+kaggle/aryashah2k/credit-card-customer-data,Total_calls_made,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/aryashah2k/datasets-in-hr-analytics-applied-ai,Rating,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/ashishgup/netflix-rotten-tomatoes-metacritic-imdb,Trailer Site,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/avikdas567/longitudinal-egfr-trajectories-and-survival-in-ckd,avisit,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/bboyenergetic/dubai-license-plate-listed-prices,num_digits,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/bhanupratapbiswas/uber-data-analysis,PURPOSE,,accept,a real outcome
+kaggle/bouweceunen/climate-fever-dataset,evidences/4/votes/4,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/caiocampiao/loan-approval-systemlas,aprovacao_emprestimo,,accept,a real outcome
+kaggle/christianlillelund/csgo-round-winner-classification,round_winner,,accept,a real outcome
+kaggle/dataceo/sales-and-customer-data,shopping_mall,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/datascikhan/e-commerce-customer-segmentation-2026,clv_category,,accept,a real outcome
+kaggle/datascikhan/e-commerce-sales-and-customer-analytics,customer_order_count,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/davinwijaya/customer-retention,conversion,,accept,a real outcome
+kaggle/ddmasterdon/income-adult, salary,,accept,a real outcome
+kaggle/deepcontractor/australian-fatal-car-accident-data-19892021,Time of day,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/dhananjayk2609/ipl-ball-by-ball-2008-2026,bowling_team_current,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/durgeshrao9993/purchase-behavior-dataset,PREMIUM_CUSTOMER,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/elakiricoder/gender-classification-dataset,gender,,owner,"gender from face measurements (a sensitive attribute, though the table was made for it)"
+kaggle/evangower/chocolate-bar-ratings,rating,,reject,duplicate of the other chocolate ratings table
+kaggle/faizaniftikharjanjua/metaverse-financial-transactions-dataset,anomaly,,accept,a real outcome
+kaggle/fatemehmehrparvar/obesity-levels,NObeyesdad,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/fedi1996/insurance-reviews-france,Year,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/franciscofarias/final-state-of-bank-loan,not_pay,,accept,a real outcome
+kaggle/free4ever1/instagram-fake-spammer-genuine-accounts,fake,,accept,a real outcome
+kaggle/gabrielsantello/medical-malpractice-insurance-dataset,Gender,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/geethasagarbonthu/marketing-and-e-commerce-analytics-dataset,experiment_group,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/gokulkgokulk/sales-and-customer-behaviour-insights,discount_applied,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/gourangomandal/patient-data-healthcare-monitoring-system,Temperature Alert,,owner,temperature alert: may be derived from a reading in the row
+kaggle/grosvenpaul/family-income-and-expenditure,Number of Motorcycle/Tricycle,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/guilhermepisani16/autoloan-risk-and-pricing,Prazo,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/halaturkialotaibi/food-delivery,Customer Rating (from 1 to 5 stars),,accept,a real outcome
+kaggle/halaturkialotaibi/saas-business-metrics-customers-plans-and-revenue,amount,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/hetulmehta/website-classification,Category,,accept,a real outcome
+kaggle/himelsarder/ad-click-prediction-dataset,Clicked,,accept,a real outcome
+kaggle/imnikhilanand/heart-attack-prediction,num       ,,accept,a real outcome
+kaggle/imranalishahh/marketing-and-product-performance-dataset,Common_Keywords,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/ishandutta/student-performance-data-set,G3,,accept,a real outcome
+kaggle/jacksonchou/hr-data-for-analytics,salary,left,accept_retarget,wrong column guessed; the table's real outcome is left
+kaggle/johnolafenwa/us-census-data, <=50K,,reject,"Adult census again, without a header"
+kaggle/jonbown/christmas-movies,type,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/joseelisei/credit-cards-with-gb-flag-goodbad-client,gbf,,accept,a real outcome
+kaggle/kaggle/kaggle-survey-2017,JobFactorPublishingOpportunity,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/kalilurrahman/dell-stock-data-latest-and-updated,Stock Splits,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/kalilurrahman/mastercard-stock-data-latest-and-updated,Stock Splits,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/kamilpytlak/personal-key-indicators-of-heart-disease,CovidPos,,accept,a real outcome
+kaggle/karwinwang/taptap-mobile-game-reviews-chinese,sentiment,,accept,a real outcome
+kaggle/kaushiksuresh147/customer-segmentation,Segmentation,,reject,duplicate of the other automobile segmentation table
+kaggle/konradb/global-income-statistics,Data source,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/kukuroo3/body-signal-of-smoking,tartar,smoking,accept_retarget,wrong column guessed; the table's real outcome is smoking
+kaggle/kumargh/pimaindiansdiabetescsv,1,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/kundanbedmutha/customer-sentiment-dataset,complaint_registered,,accept,a real outcome
+kaggle/kylegraupe/simulation-generated-dataset-binary-class,0,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/kzmontage/sales-from-different-stores,shopping_mall,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/likithagedipudi/starbucks-customer-ordering-patterns,customer_satisfaction,,accept,a real outcome
+kaggle/lovishbansal123/nasa-asteroids-classification,Hazardous,,accept,a real outcome
+kaggle/lplsdemon/china-recruitment-fraud-dataset,scam_probability,,owner,scam probability in steps of 10: a score from another system
+kaggle/martaarroyo/palmer-penguins-for-binary-classification,year,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/mathchi/online-retail-data-set-from-ml-repository,6,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/meetnagadia/crystal-structure-dataset,Lowest distortion,,accept,a real outcome
+kaggle/mehmettahiraslan/customer-shopping-dataset,shopping_mall,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/mexwell/employee-performance-and-productivity-data,Resigned,,accept,a real outcome
+kaggle/minhbtnguyen/us-census-for-election-predictions-20002020,winner,,accept,a real outcome
+kaggle/miracleajoku/state-of-content-writing-in-nigeria-2025,Advice_category,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/mobasshir/restaurantrecommendationdata,restaurant_id,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/mostafatamer/female-and-male,favourite_dish,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/mr1rameez/telecom-employment-trends-dataset-1993-2024,Continent,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/mssali/banking-conversation-for-customer-service-nlp,French Q/A (Part 2),,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/mutethiakigea/bankcustomers,Attendant,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/mylesoneill/game-of-thrones,isAlive,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/nayakganesh007/google-ads-sales-dataset,Keyword,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/new-york-state/nys-earned-income-tax-credit-eitc-claims,Earned Income Sort Order,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/nickkrikota/synthetic-customer-data,Subscription,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/niekvanderzwaag/bookingcom-job-listings,Team,,accept,a real outcome
+kaggle/nishaanamin/march-madness-data,RANK?,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/nitishabharathi/university-recommendation,admit,,accept,a real outcome
+kaggle/oddyvirgantara/on-time-graduation-classification,tepat,,accept,a real outcome
+kaggle/parasharmanas/predicting-copa-america-2024-using-ml,neutral,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/pranavsinghdeveloper/desi-cs-student-survival,archetype,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/pranayshete/food-delivery-operations-dataset,temp_type,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/prathamtripathi/drug-classification,Drug,,accept,a real outcome
+kaggle/prince7489/fast-food-ordering-pattern-dataset,items_count,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/prince7489/food-delivery-route-efficiency-dataset,customer_zone,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/ravalsmit/customer-segmentation-data,Segmentation Group,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/ravalsmit/fraudulent-claims-detection-dataset,Driving Record,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/ravalsmit/insurance-claims-and-policy-data,Segmentation Group,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/ravindrasinghrana/dtdc-courier-dataset,Nature of Consignment,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/razanihababdellatif/student-retention-and-academic-performance-data,Censored,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/rehanliaqat17/costumers-behaviour,ReturningCustomer,,accept,a real outcome
+kaggle/rikdifos/credit-card-approval-prediction,CNT_FAM_MEMBERS,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/rishantenis/coronary-artery-disease,Cath,,accept,a real outcome
+kaggle/rohit8527kmr7518/employee-promtion-prediction,promoted,,accept,a real outcome
+kaggle/rohitudageri/covid-19-prediction-binary-classification-problem,Known_contact,Corona,accept_retarget,wrong column guessed; the table's real outcome is Corona
+kaggle/rohitudageri/credit-card-details,Family_Members,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/roysouravcu/forbes-billionaires-of-2021,Industry,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/sahasourav17/child-sexual-abuse-awareness-knowledge-level,Knowledge Level,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/saitejabandaruin/global-restaurant-delivery-intelligence,Gluten_free,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/san-francisco/sf-salary-ranges-by-job-classification,Pay Type,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/sandeep1080/bassburst,bounce_flag,,accept,a real outcome
+kaggle/sanjanchaudhari/user-behavior-on-instagram,Hashtags used count,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/sanjanchaudhari/zomato-data,type,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/saurabhbadole/latest-data-science-job-salaries-2024,company_size,,owner,same question as the other company_size table
+kaggle/saurabhshahane/patient-treatment-classification,SOURCE,,accept,a real outcome
+kaggle/sellingstories/travel-company-insurance-prediction,EverTravelledAbroad,,reject,same rows as the travel insurance table
+kaggle/shahriarkabir/procurement-kpi-analysis-dataset,Compliance,,accept,a real outcome
+kaggle/shivamb/vehicle-claim-fraud-detection,BasePolicy,FraudFound_P,accept_retarget,wrong column guessed; the table's real outcome is FraudFound_P
+kaggle/shree0910/buy-now-and-pay-later-fintech-ml-dataset,customer_segment,,accept,a real outcome
+kaggle/siddharth0935/toy-store-e-commerce-database,pageview_url,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/srisyra02/online-food-ordering-dataset,Unnamed: 13,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/subhajournal/phishingemails,Email Type,,accept,a real outcome
+kaggle/subhajournal/wine-quality-data-combined,Type,,accept,a real outcome
+kaggle/sudhanshu2198/microcalcification-classification,Microcalcification,,accept,a real outcome
+kaggle/suhanigupta04/employee-mental-health-and-burnout-dataset,seeks_professional_help,,accept,a real outcome
+kaggle/suraj520/customer-support-ticket-dataset,Customer Satisfaction Rating,,accept,a real outcome
+kaggle/tejashvi14/travel-insurance-prediction-data,TravelInsurance,,accept,a real outcome
+kaggle/tengisotgonbaatar/credit-risk-dataset-v0,repay_mode,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/thedevastator/behavioral-risk-factor-surveillance,BreakOutCategoryid,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/thedevastator/hospital-vbp-preventive-care-scores,Preventive Condition/Procedure Score,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/thedevastator/unlock-insight-into-scientific-claims-with-scifa,structured,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/thedevastator/us-e-cig-tax-regulations,ProvisionID,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/uditjain13/music-streaming-habits-2026,podcasts_too,,accept,a real outcome
+kaggle/uetchy/vtuber-livechat-elements,mostFrequentColor,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/umuttuygurr/e-commerce-customer-behavior-and-sales-analysis-tr,Customer_Rating,,accept,a real outcome
+kaggle/unmoved/cure-the-princess,Cured,,accept,a real outcome
+kaggle/uom190346a/e-commerce-customer-behavior-dataset,Satisfaction Level,,accept,a real outcome
+kaggle/utkarshx27/survey-of-labour-and-income-dynamics,language,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/vedauv/indian-packaged-foods-nutri-score-nova,healthy_nutriscore_ab,,accept,a real outcome
+kaggle/vijayaadithyanvg/rock-or-mine-classification,R,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/vinayakshanawad/us-news-dataset,click,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"
+kaggle/visionlangai/export-product-quality,New Product Productivity,,accept,a real outcome
+kaggle/yasserh/instacart-online-grocery-basket-analysis-dataset,reordered,,reject,"not an outcome (an id, date, count, provenance, assigned value, attribute) or a leak"

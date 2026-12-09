@@ -790,3 +790,652 @@ exception to the rule, not as a pass.
   final copy" second look is now part 2's `whole_final`.
 - Next: copy part 0's best and part 2's final home (SHA-256), then score them on the 55 tables when the owner allows
   Mac GPU work again (the owner stopped new Mac GPU jobs on 2026-12-07 15:23).
+
+### S_y5k_s43 result: the seed alone moves the score by 0.025 (read 2026-12-08 02:40)
+- S_y5k_s43 is S_y5k with only the random seed changed (43 instead of 42). On the 55 tables: 0.714 → **0.739**,
+  gain +0.025 (95 % +0.008 to +0.044), better on 30/55. By the keep rule this "passes", though nothing changed but
+  the seed. Against BC3 (0.740): −0.001, about equal.
+- Reading: one seed of a 5,000-row Mac pre-training is a noisy yardstick; a gain of 0.01, and even 0.025, can come
+  from the seed alone. S_P2's +0.0075 is inside that noise. S_H1 (−0.060) and S_H2 (−0.074) are still clearly worse
+  (more than twice the seed's swing).
+- Consequence for the rules: the keep rule's 0.01 bar is below the seed noise for Mac pre-trainings. A recipe must be
+  run on two seeds at least before it is kept, and "2 × noise" must use this measured noise (0.025), not 0.01.
+- Not finished (the owner stopped new Mac GPU jobs on 2026-12-07 15:23): B1e10@k10 has 9 of 55 tables; B1e15 not run.
+
+### big1_plain: the rule it is judged by, fixed 2026-12-08 02:55, before any big1 copy is tuned or scored
+- Noise, measured on the Mac before this note: changing the **tuning** seed on one fixed model moves the 55-table
+  score by −0.0006 (B0 vs B0s43, 95 % −0.011 to +0.009). Changing the **pre-training** seed of a 5,000-row Mac
+  retrain moves it by +0.025 (S_y5k vs S_y5k_s43). big1 is one fixed model, so the choice "serve big1 or cross"
+  carries the tuning noise; the claim "training on more rows is better" carries the training noise, which one big1
+  run cannot measure.
+- The copies: G1 = part 0's `whole_best` (dev loss 11.96; the one judged), G2 = part 2's `whole_final` (a second
+  look, never the result). Each tuned on the Mac with BC3's settings (10 passes, task lr 3e-4, seed 42) on rows 1..50
+  of the 55 selection tables, scored on rows 51..250, against BC3 (0.740) scored the same way on the Mac.
+- **Serve big1 instead of cross** (G1 only): gain ≥ 0.01, better on more than 27 of 55 tables, bootstrap 2.5 %
+  bound > 0. **About equal** (within ±0.01): big1 becomes the public model (licence-clean), no gain claimed.
+  **Worse** (below −0.01): cross stays.
+- **Claim that more training rows help**: not allowed from this run unless G1's gain is ≥ 0.025 (the measured
+  training-seed swing) as well; otherwise it is written as "one run, inside training noise".
+- G2 is reported beside G1 and cannot change the decision. No copy is chosen by its 55-table score.
+- Expected (written 2026-12-07 12:40): 0.73 to 0.75.
+
+### big1_lowlr: a short retrain on Colab, its rule fixed 2026-12-08 03:35, before it ran
+- Question: big1's dev loss fell through part 0 (12.81 → 11.96 as the learning rate decayed) and rose again in each
+  later part, where the schedule restarted at encoder lr 1e-5. Is a smaller encoder learning rate better?
+- The run: bundle `big1_lowlr` = big1_plain part 0 exactly (the same 162,500 rows, dev rows and `colab_train.py`;
+  hashes checked equal), one schedule, `encoder_lr` 5e-6 instead of 1e-5. Nothing else differs. Script
+  `colab_lowlr.sh`, run in the foreground of a cell (L43b). About 50 minutes on a G4 or A100 (≈ 12 units of the 125
+  left; Colab ends tonight).
+- Judged copy: its `whole_best` (lowest dev loss), named L1. Its `whole_final` is not scored.
+- Scored on the Mac like G1 (BC3's tuning, rows 1..50 → rows 51..250 of the 55 selection tables), after G1 and G2.
+- **Lower lr helps**: L1 ≥ G1 + 0.01 and better on more than 27 of 55 tables. **No effect**: within ±0.01.
+  **Worse**: below G1 − 0.01. One run each, so this is a statement about this pair only (the training-seed swing,
+  0.025, is larger than 0.01: a "helps" or "worse" below 0.025 is written as "inside training noise").
+- L1 is also read against BC3 by the 02:55 rule. If both G1 and L1 pass it, the one served is the one whose rule
+  says so first (G1); L1 replaces it only with a gain ≥ 0.01 over G1.
+
+### big1_plain G1 result (read 2026-12-08 05:10, by the rule fixed at 02:55)
+- G1 = part 0's `whole_best`, tuned with BC3's settings on rows 1..50, scored on rows 51..250 of the 55 selection
+  tables (all 55 scored, no failure). **0.740 → 0.728, gain −0.0120 (95 % −0.0328 to +0.0069), better on 22/55.**
+- By the rule: below −0.01 → **worse: the cross model stays** (served and public). Not "about equal": −0.012 is outside
+  the ±0.01 band, though only just, and the interval includes 0. The rule is applied as written; no re-reading.
+- "More training rows help": not shown (and the run was cut after part 2).
+- Other metrics: PR-AUC 0.586 vs 0.606; log loss **0.944 vs 1.021** (better); ECE 0.169 vs 0.173. The big run gives
+  better-calibrated probabilities but ranks worse.
+- G2 (part 2's final copy, the second look) is being scored now (started 05:10); it cannot change this decision.
+- Consequence for the licence question: the licence-clean big1 does not replace cross by this rule. Selling still
+  needs either a licence-clean model that passes, or a legal opinion on cross.
+
+### big1_plain G2 (the second look; read 2026-12-08 07:00)
+- G2 = part 2's `whole_final`, same tuning and rows as G1. **0.740 → 0.739, gain −0.0017 (95 % −0.0209 to +0.0186),
+  better on 22/55.** Log loss 1.115 (worse than BC3's 1.021 and G1's 0.944); PR-AUC 0.596.
+- G2 does not change the decision: the rule named G1 before scoring. Choosing G2 now, after seeing both, would be
+  picking the luckier of two copies; their gap (0.011) is inside the pre-training seed noise (0.025).
+- What it tells us: the later copy, with the *higher* dev loss (12.61 vs 11.96), ranks better after tuning. Dev loss
+  of the pre-training is not a reliable guide to the tuned score; checkpoint choice by dev loss is suspect.
+- A fair way to use this: a new rule, fixed before a new run, that picks the checkpoint on held-apart selection
+  tables (not these 55), then judges once here.
+
+## lr3: does a lower encoder learning rate help? Three runs on Vast.ai, rule fixed 2026-12-08 11:45, before any run
+
+Replaces the single big1_lowlr run (lost at 52 %, then no Colab GPU). The owner: "yes 3 runs is fine". One run
+could not answer the question: two runs differing only in seed can differ by up to 0.025, more than the 0.01 asked.
+
+**Runs** (all: big1_plain part 0's 162,500 rows and dev rows, full fine-tuning, one schedule of one pass, batch 16,
+task lr 1e-4, the same trainer and base revision; whole_best kept, as for G1; Vast.ai RTX PRO 5000 48 GB, data
+center; gradient checkpointing off, which changes speed only):
+- **L1**: encoder lr 5e-6, seed 42.
+- **L2**: encoder lr 5e-6, seed 43.
+- **B2**: encoder lr 1e-5, seed 43 (G1's setting with another seed).
+- Already made: **G1**: encoder lr 1e-5, seed 42 (Colab G4).
+
+**Scoring**: each copy tuned and scored exactly as G1 (BC3's tuning: 10 passes, task lr 3e-4, seed 42; learn from
+rows 1..50, score rows 51..250 of the 55 selection tables, on the Mac).
+
+**Rule**: per table, low = mean ROC-AUC of L1 and L2; normal = mean of G1 and B2; gain = the mean over the 55 tables
+of (low − normal), with a 95 % bootstrap over tables.
+- **Lower lr helps**: gain ≥ 0.01, low better on more than 27/55 tables, and the bootstrap's 2.5 % bound > 0.
+- **No effect**: −0.01 < gain < 0.01.
+- **Lower lr is worse**: gain ≤ −0.01.
+- Reported beside it, not judged: |L1 − L2| and |G1 − B2| (seed noise on the same table set; G1 vs B2 also holds
+  the change of GPU), and each copy against BC3.
+- **Nothing is served from this experiment.** Picking the best of four copies after seeing them would be picking the
+  luckiest; serving needs its own rule fixed before a new run.
+- A run that fails or skips batches is rerun once with the same settings; if it fails again, the rule is read on what
+  exists and says so.
+
+### Postponed (the owner, 2026-12-08): batch 32
+- Idea: batch 32 for the next big training. Not now: lr3 runs at batch 16 under a fixed rule. At batch 32 the run
+  needs ~65-70 GB (37.6 GB at 16), so a 96 GB card or checkpointing; the GPU is already at 100 % at 16, so the
+  expected gain is ~10-25 % in rows a second, and the learning rate would need to change with it.
+- When taken up: first a 50-step speed probe at batch 32 on an RTX PRO 6000 (cents); use it only if ≥ 20 % faster,
+  with its own rule (and learning rate) fixed before the run.
+
+## S1: reader + comparer (the structure probe), fixed 2026-12-08 16:26, before the run
+
+**Why.** More rows, more tables, full fine-tuning and (so far: L1) a lower learning rate did not beat the cross model
+(BC3 0.740); random forest is at 0.757 and TabPFN at 0.769. The models ahead see the labelled rows while they predict;
+GLiNER sees one row and holds the 50 labelled rows only in tuned weights. The owner (2026-12-08): work on the
+structure. S1 is the cheapest test of it: no weight is changed.
+
+**The question.** Do GLiNER's row vectors, with no tuning, already separate yes from no well enough for a comparer?
+
+**The run** (`s1_probe.py`). Each encoder reads rows 1..250 of the 55 selection tables once (batch 1, the table's own
+task and labels in the prompt, as in tuning). Two vectors a row: `cls` = the two label vectors the answer head reads
+(2 × 1024), `mean` = the encoder's last layer averaged over all tokens (1024); `both` = the two side by side. A
+comparer is fit on rows 1..50 and scores rows 51..250 (never a test row). Everything (scaling included) is fit on the
+50 rows only.
+- Encoders: `base` (GLiNER2.5-Decide), `cross` (stage 2's), `g2` (big1_plain part 2's final copy).
+- Comparers: `logreg` (L2, C chosen among 1e-4..1 by cross-validation inside the 50 rows), `knn` (cosine, 5 nearest,
+  weighted), `proto` (cosine to the yes centre minus the no centre).
+- 3 × 3 × 3 = 27 arms, saved as runs `S1_<encoder>_<features>_<comparer>`; each encoder's untuned answer as
+  `S1_<encoder>_zeroshot`.
+
+**Reading, fixed now.** This is exploration: 27 arms on 55 tables that have been looked at many times, so the best arm
+is optimistic and nothing is served from it. Read by family (an encoder's logreg on `cls` or `both`), against BC3
+(0.740, tuned), random forest@k50 (0.757) and logistic regression on the raw columns:
+- **≥ 0.72** with no tuning: the vectors carry the signal → build S2 (a head trained in episodes over the training
+  tables on saved vectors), then S3 (a small in-context transformer).
+- **0.65 to 0.72**: S2 is still worth one try, with a trained projection.
+- **≤ 0.65**: frozen vectors are not enough; a comparer must be trained together with the encoder (GPU), or the road
+  is closed.
+- Also reported: time a table (a comparer needs no tuning: seconds, against 1.5–2 minutes).
+
+**Expected:** `cross` and `g2` above `base`; logreg on `cls` between 0.68 and 0.74. Unknown, said before the run.
+
+**Disclosed:** the script's dry run (CPU, base encoder, the first table only, openml/46951) was seen before this was
+written: logreg on `cls` 0.855, `mean` 0.745, zero-shot 0.417. One table; no arm or threshold was changed after it.
+
+**The owner's decision, 2026-12-08 16:22:** the 54 training tables with non-commercial, GPL or share-alike terms are
+kept out of training from now on. So the cross model (trained with them) is a reference only; a model to sell is
+trained without them (big1's tables, or cross's recipe on the tables that remain).
+
+## Track 1 (a model we can sell): steps B, C and E, fixed 2026-12-08 17:20, before any dev-table run
+
+The owner approved the plan of 2026-12-08 (two tracks: a sellable model; a better structure). The 55 selection
+tables have been looked at many times, so **choices are made on the 23 dev tables** (rows 1..50 learn, 51..250 check;
+no dev table has any run yet) and judged on the selection tables. Tools: `track1.py`.
+
+**Step B: choose the saved copy by its tuned score, not by dev loss** (lesson L45; three times a lower dev loss came
+with a worse score).
+- Copies, each tuned with BC3's settings (10 passes, task lr 3e-4) on the 23 dev tables: G1 (`big1_best`, part 0's
+  best), G2 (`big1_p2final`, part 2's final), L1 best (`lr3_L1`), L1 final (`lr3_L1f`). BC3 itself on the dev tables
+  as the reference (never a candidate: trained with the 54 tables that are now out).
+- **Choice:** the highest mean dev ROC-AUC; if it is within 0.005 of G2's, G2 is kept (the candidate already named).
+- Also read, no decision from it: does S1's untuned probe rank the copies as their tuned dev scores do?
+
+**Step C: retune for the chosen copy.** BC3's tuning was chosen for the LoRA cross model.
+- On the 23 dev tables, the chosen copy with: 10 passes × lr 1e-4 (`C_e10_lr1`), 20 passes × lr 1e-4 (`C_e20_lr1`),
+  5 passes × lr 3e-4 (`C_e5_lr3`), against 10 × 3e-4 (step B's run).
+- The best of the three goes to the selection tables only if it beats BC3's settings on dev by ≥ 0.005; else BC3's
+  settings stay (the simpler choice) and C ends. On the 55 selection tables it is judged against the same copy with
+  BC3's settings by the keep rule.
+- Expected: no setting passes the keep rule (gains under 0.01). Said before the run.
+
+**Step E: blend with random forest** (both are ours to sell; no new model).
+- `w × forest's rank + (1 − w) × tuned GLiNER's rank` on the check rows, for the copy chosen in B (and BC3 as a
+  reference). `w` chosen on the 23 dev tables among 0.2, 0.35, 0.5, 0.65, 0.8 (highest mean ROC-AUC; a tie to 0.5).
+- Judged once on the 55 selection tables against random forest alone (0.757) by the keep rule. Saved as `hyb_rf@k50`.
+- Expected: +0.005 to +0.015 over the forest. Under +0.01 → reported, not claimed.
+
+**Step A (later, once):** the winner of B and C on the 31 test tables' pool rows 451–500 (learn) and 501–700 (check),
+never used before, against BC3, random forest and logistic regression. Its reading is fixed before it runs, in its own
+section. Rows 701–1000 stay unused.
+
+**lr3, not completed:** the owner cancelled B2's scoring (2026-12-08 16:05), so the lr3 rule (low = mean of L1 and L2
+against normal = mean of G1 and B2) cannot be read as written. L1 and L2 are reported against G1 and BC3 only. B2's
+model is on the Mac (verified); scoring it later costs about 2 Mac hours.
+
+### S1 result (2026-12-09 02:14; base, cross and G2 on all 55 selection tables)
+
+ROC-AUC (PR-AUC) of each encoder's frozen vectors with logistic regression; the best of each family in bold:
+
+| Encoder | untuned answer | cls | mean | both | mean + knn | mean + centres |
+|---|---|---|---|---|---|---|
+| base (GLiNER2.5-Decide, clean) | 0.535 | 0.718 | 0.723 | **0.723** (0.591) | 0.692 | 0.688 |
+| cross (reference only: the 54 tables) | 0.529 | 0.702 | **0.735** (0.609) | 0.723 | 0.708 | 0.706 |
+| G2 (big1 part 2 final, clean) | 0.530 | 0.696 | **0.718** (0.583) | 0.712 | 0.690 | 0.678 |
+
+References: BC3 0.740 (0.606), random forest 0.757, logistic regression on the raw columns 0.743.
+
+**Reading, by the rule fixed before the run (≥ 0.72 → build S2):** base (0.723) and cross (0.735) pass; G2 (0.718)
+falls just under, in the 0.65–0.72 band. **S2 is built** (on base vectors first: clean and the better of the two
+clean encoders). Against BC3 by the keep rule, every family is "drop" (none is better), as expected for a probe:
+cross mean −0.005 (95 % −0.029 to +0.015, 24/55); base both −0.017; G2 mean −0.023.
+
+**What it shows:**
+- With no tuning and no weight changed, a one-second comparer on frozen vectors gets within 0.005 (cross) to 0.017
+  (base) of the tuned model: reading the 50 labelled rows at prediction time carries most of the gain.
+- Logistic regression beats distance comparers by 0.02–0.04: the space is not shaped for comparing; S2's learned
+  projection is aimed at exactly that.
+- **How the reader was trained changes its vectors:** cross (LoRA) is above base (+0.012 on mean); G2 (full fine-tuning)
+  is below base (−0.005). New lesson: full fine-tuning bends the reader toward its training task; LoRA improved it.
+- **Calibration, not judged by the rule but large:** log loss 0.47–0.50 and ECE about 0.08 for the probes, against BC3's
+  1.021 and 0.173. The probe's probabilities are far more trustworthy than the tuned model's.
+- Exploration caveat: 27 arms on tables seen many times; the best arm is optimistic. S2 is chosen on the 23 dev tables.
+
+### D: LoRA on licence-clean rows (rule fixed 2026-12-09 02:40, before any D run; the owner's go 2026-12-09)
+
+**Question.** Can LoRA give a model we may sell that is as good as cross (BC3 0.740), and does LoRA beat full
+fine-tuning on the same clean rows? S1 adds a second reason: cross's (LoRA) frozen vectors read better than base's,
+G2's (full fine-tuning) worse. D tests whether that is the method or cross's data.
+
+**Two runs on one rented Vast machine, one after the other. Each has exactly one change:**
+- **D1 "cross-clean":** cross's own recipe (stage 2's `PRE`: LoRA r 16, 1 pass, batch 8, encoder lr 1e-5, task lr
+  1e-4, seed 42) on **cross's own rows** minus every row of the 54 non-free tables: 90,312 of 98,898 rows, 568 tables,
+  same order (`sprint_data.py cross-clean`; each row's table recovered by replaying stage 2's draw, checked against
+  kept.json and each row's column names). One change against cross: the 54 tables. Answers what removing them costs.
+- **D2 "big1-LoRA":** G1's recipe (big1_plain part 0, 162,500 rows, batch 16, encoder lr 1e-5, task lr 1e-4, seed
+  42) with **LoRA r 16** instead of full fine-tuning. One change against G1: the method.
+- Not changed: rank (r 16, alpha 32, no dropout, GLiNER2's default modules). A bigger rank moves LoRA toward full
+  fine-tuning, the thing S1 says bends the reader; it is a follow-up only if D2 beats G1.
+- Every check's adapter is kept (8 a pass, about 30 MB each; `save_total_limit` 10), and both merged copies (lowest
+  dev loss, final). Dev loss misled four times, so **the copy is chosen by S1's probe on the 23 dev tables** (base's
+  best family, logistic regression on `both` and on `mean`; the copy with the highest dev ROC-AUC; a tie within 0.003
+  to the final copy). Then only that copy is tuned and scored.
+
+**Judging, on the 55 selection tables, by the keep rule (gain ≥ 0.01, better on more than half, 2.5 % bound > 0):**
+1. Tuned (BC3's tuning, k 50): D1 against BC3 (expected a small loss: the cost of the 54 tables); D2 against G1
+   (0.728). D2 or D1 within 0.01 of BC3 → a clean candidate for step A's confirmation instead of G2.
+2. Frozen vectors (S1 probe, logistic regression on `mean`): D1 and D2 against base (0.723) and G2 (0.718). D2 above
+   G2 by the keep rule → LoRA keeps the reader, full fine-tuning bends it (the method, not cross's data).
+
+**Expected, said before the runs:** D1 0.725–0.740 tuned (slightly under BC3); D2 0.72–0.74 tuned, a tie with G1 more
+likely than a win (on 99k rows LoRA and full tied); D2's vectors above G2's. One seed each: a difference under about
+0.02 tuned is within seed noise (0.025) and is reported, not claimed.
+
+**Cost and safety:** about 2.5 GPU hours, about $1.5–2 of the $3.40 Vast credit. Only training rows go to the machine
+(no selection, dev-choice or test table row). The machine is destroyed only after both runs are home and their SHA-256
+match. Scoring stays on the Mac, one GPU job at a time.
+
+### S2: a trained comparer on frozen vectors (rule fixed 2026-12-09 02:45, before any S2 run; the owner: "also do s2 in colab gpu")
+
+**Question.** S1's comparers were not trained (logistic regression, nearest rows, class centres). Does a comparer
+*trained* across many tables to compare rows beat S1's best untrained one on the same frozen vectors?
+
+**Vectors (no weight of the reader changes).** Base GLiNER2.5-Decide (clean), `mean` (1024, S1's base best family with
+`both`; it does not depend on the number of labels). Training vectors: the first 200 rows of each of the **809 clean
+training tables** (568 of stage 2 + 241 extra; every licence free; no selection, dev or test table), 161,800 rows,
+computed on Colab's GPU (fp32, each table's own task and labels in the prompt, as S1). Dev (23) and selection (55)
+vectors are computed on the Mac with S1's code (dev rows never leave the Mac). **Check before use:** one training
+table embedded on both machines; every row's cosine ≥ 0.999, or S2 stops.
+
+**Practice exams (episodes).** A training table, a positive class (one against the rest for more than two classes;
+at least 4 rows of each side), k labelled rows with k drawn from {10, 20, 50, 100, 150} (each side at least 2), 64
+other rows to answer. Each episode's vectors are centred on its labelled rows' mean and divided by the training
+vectors' per-dimension spread. 10 % of the training tables are held out for early stopping (training tables only).
+
+**Arms (all trained on the same episodes):**
+- **H1 proj-proto:** a learned projection 1024 → 256, unit length; score = s × (cos to the yes centre − cos to the no
+  centre), s learned. Loss: log loss on the 64 rows.
+- **H2 proj-logreg:** H1's projection, then S1's logistic regression (same code, same C grid) on the projected rows.
+- Adam lr 1e-3, up to 20,000 steps of 16 episodes, best held-out loss kept; three seeds (0, 1, 2).
+
+**Choice on the 23 dev tables only** (k 50: rows 1–50 learn, 51–250 answer, as S1): the arm with the higher mean
+ROC-AUC (the three seeds' predictions averaged). Reference on dev: S1 base `mean` + logistic regression.
+
+**Judging once on the 55 selection tables, keep rule (gain ≥ 0.01, better on more than half, 2.5 % bound > 0):**
+the chosen arm against S1 base `mean` + logistic regression (0.723). BC3 (0.740) and random forest (0.757) are
+reported beside it.
+
+**Learning curve (the owner's question: are 809 tables enough?).** The chosen arm is also trained on 200 and 400
+tables (a seeded draw, seed 0); dev ROC-AUC at 200 / 400 / 809. Rising at 809 → more clean tables are worth
+collecting; flat from 400 → more tables of this kind will not help this comparer.
+
+**Expected, said before the run:** +0.00 to +0.02 over S1's logistic regression; beating BC3 unlikely. Reading: a
+pass → S3 (an attention comparer) on these vectors; a tie → the comparer is not the bottleneck, the reader is; a loss
+→ 809 tables are too few for a trained comparer.
+
+### S2 result (2026-12-09 07:45)
+
+**How it ran.** Vectors of the 809 clean training tables (161,800 rows): 455 tables on Colab's T4 (fp32, batch 32), then
+Colab lost its runtime to inactivity at 04:27 and its Drive re-mount needed the owner's click (asleep), so the other
+354 were made on the Mac (MPS, batch 1; batch 32 is about 3× slower there). The rule's check passed on both machines:
+the same table, Colab against Mac, every row's cosine ≥ 0.99999994; batch 1 against 32 ≥ 0.9999998. Which tables came
+from where: `exp/s2/vectors_provenance.json`. The heads trained on the Mac's CPU (about 2.5 min a run; 729 training
+tables, 80 held out; seeds 0, 1, 2 stopped at steps 18,500, 14,000, 14,500). Colab spent about 2.8 compute units.
+
+**Choice on the 23 dev tables (k 50):** S1 base `mean` + logistic regression 0.7225; H1 (centres) 0.7261; **H2
+(projection + logistic regression) 0.7505** → H2 chosen.
+
+**Judged once on the 55 selection tables, keep rule:** S2 H2 against S1 base `mean` + logistic regression:
+0.7229 → **0.7371**, gain +0.0142 (95 % +0.0042 to +0.0245), better on 34/55 → **KEEP**.
+
+| | ROC-AUC | PR-AUC | log loss | ECE | Brier |
+|---|---|---|---|---|---|
+| **S2 H2 (clean base reader, untouched + trained comparer)** | **0.737** | 0.604 | **0.477** | **0.080** | **0.155** |
+| BC3 (cross, tuned per table; not sellable) | 0.740 | 0.606 | 1.021 | 0.173 | 0.189 |
+| random forest | 0.757 | | | | |
+
+Beside the references (reported, not the rule's question): against BC3 −0.0033 (95 % −0.024 to +0.019, 23/55): a tie.
+Against random forest −0.020 (95 % −0.042 to +0.002, 18/55).
+
+**Learning curve (dev, seed 0):** 200 tables 0.736 · 400 tables 0.738 · 809 (729 trained) 0.752; held-out loss 0.628 ·
+0.598 · 0.575. Still rising at 809: **more clean tables are worth collecting** for this comparer (one seed; the step from
+400 to 809 is the larger one).
+
+**What it means.**
+- A model we can sell (base GLiNER, Apache-2.0, untouched; a comparer of 0.26 M weights trained on clean tables) is as
+  good as cross by ROC-AUC, answers a new table in about a second instead of 1.5–2 minutes of tuning, and its
+  probabilities are far better calibrated (log loss halved).
+- The comparer, not only the reader, was a bottleneck: training it across tables added +0.014 over the best untrained one.
+- By the rule's reading, a pass → S3 (an attention comparer on the same vectors) is worth building, with more clean tables.
+- Limits: one reader (base), k 50 only, three seeds averaged; the 55 selection tables have been seen many times (the
+  choice was made on dev). A confirmation on fresh rows (step A's rows) is still owed before any claim outside this repo.
+
+### D1 result (2026-12-09 11:00)
+
+Copy chosen on dev by S1's probe: checkpoint-4233 (dev 0.752; final 0.739; every copy 0.728–0.752, base 0.723). Tuned with
+BC3's settings, judged on the 55 selection tables:
+
+| D1 against | their score → D1 | gain (95 %) | better on | rule |
+|---|---|---|---|---|
+| BC3 (cross, not sellable) | 0.7404 → 0.7414 | +0.0010 (−0.014 to +0.015) | 22/55 | tie |
+| G1 (full fine-tuning) | 0.7284 → 0.7414 | +0.0130 (−0.005 to +0.030) | 34/55 | drop (bound below 0) |
+| S2 H2 | 0.7371 → 0.7414 | +0.0043 (−0.021 to +0.028) | 31/55 | tie |
+| random forest | 0.7573 → 0.7414 | −0.0159 (−0.042 to +0.012) | 22/55 | — |
+
+PR-AUC 0.606 (BC3 0.606), log loss 0.937 (1.021), ECE 0.161 (0.173). **Reading (fixed before):** within 0.01 of BC3
+→ D1 is the clean candidate for step A's confirmation, in place of G2. Expected a small loss; there was none: **the 54
+non-free tables were not what made cross strong.**
+
+### 1B: a bigger reader, and checkpoint averaging (rule fixed 2026-12-09 11:15, before any run; the owner: "run both")
+
+From the Fastino research (2026-12-09): GLiNER2.5-Decide-1B (Apache-2.0; ModernBERT/Ettin encoder, 1.19 B parameters,
+vectors of 1,792; revision `da610f69e987dcba7f3df3085c1e47c3c8888d58`) and the GLiDE paper's checkpoint averaging
+(+0.86 points there, no new training).
+
+**1B reader.** Question: does a 3× bigger reader give better frozen vectors?
+- Dev probe (Mac; dev rows never leave the Mac): S1's embed on the 23 dev tables, logistic regression on `mean` (and on
+  `both`, reported). Against base's dev `mean` + logistic regression, 0.7225.
+- Passes if the 1B's dev `mean` score is ≥ 0.7325 (+0.01). Then S2 is retrained on the 1B's vectors (same settings,
+  seeds 0, 1, 2, H2) and judged once on the 55 selection tables against S2 H2 (0.737) by the keep rule.
+- The 1B's vectors of the 809 training tables are made on Colab (training rows only) while the Mac finishes D2, so the
+  retrain can start at once; they are used only if the dev probe passes. The cross-machine check of S2's rule applies
+  (one table on Colab and on the Mac: every row's cosine ≥ 0.999). Tested on the Mac's CPU before: batch 1 against 4,
+  cosine ≥ 0.9999999.
+- Expected: unsure. On Fastino's text test the 1B is no better (59.6 % vs 60.2 %); a bigger encoder may still give
+  richer vectors. Likely between −0.01 and +0.02.
+
+**Checkpoint averaging (D1).** Question: does averaging D1's saved copies beat the single copy chosen on dev?
+- Two averages, each base + LoRA merged per copy, then the whole weights averaged (exact for merged models):
+  `avg_all` = the eight copies 1411 … 11288 (11288 = final), equal weights; `avg_win` = 2822, 4233, 5644 (the chosen
+  copy and its neighbours), equal weights.
+- Dev probe (S1, the D rule's score: the mean of `mean` and `both` logistic-regression ROC-AUC) against D1's chosen
+  copy, 0.7516. The better average is tuned and judged on the 55 selection tables against D1_pick only if its dev score
+  is ≥ 0.7516 − 0.003 (a tie keeps the simpler single copy unless the average is higher by ≥ 0.003 on dev; judged
+  anyway when within, because the chosen copy's 0.7516 is the best of nine and so optimistic).
+- Keep rule on the 55 against D1_pick. Expected: a tie (+0.00 to +0.01); averaging smooths seeds rather than adding.
+
+## The test programme of 2026-12-09 (plan approved by the owner; tracks P, R, S, T, B, G, O, L, Q, F)
+
+Where every run goes (the owner, 12-09): the Mac when it finishes there within a day and needs neither huge memory nor
+CUDA, measured first by a short timed run; rented GPUs for big trainings and for GLiDE sizes the Mac can't hold
+(evaluation rows may go there for GLiDE inference only; the fresh exams F1/F2 never leave the Mac). Vast: $2.14 + ~$10.
+
+### G: GLiDE, every size (rule fixed 2026-12-09 13:00, before any GLiDE score)
+
+GLiDE (Fastino; arXiv 2611.26509; Fastino Community License, accepted by the owner 12-09) returns a calibrated
+probability for a typed question about a `state`. Revisions pinned: 0.4B `16fb9d63`, 0.8B `34f575d6`, 2B `742ba093`,
+9B `eff5e5ff`, 27B `061c7d43`. Its own code (`glide/` in each repo) runs in `.venv-train` (torch 2.14.1, transformers
+5.24.1; its pins say 2.14.0 / 5.17.0); the CPU smoke test of 0.4B worked (load 35 s, 0.084 s a row at batch 16).
+
+- **State:** the row's raw features as JSON (`features.parquet`, missing values left out, numbers as they are).
+- **Question (fixed):** `noul`, instructions `Is "{task}" equal to "{positive}" for this record?`; P(yes) is the score.
+- **G1 zero-shot:** no labelled row. Rows 51–250 of each pool (the rows every k = 50 run is checked on). Dev first,
+  then the 55 for the sizes worth it. Run ids `G1_glide{size}`.
+- **G2 few-shot in context:** the state is `{"labelled examples": [rows 1–50, each with its "{task}" value],
+  "record": the row}`, the same question with "Using the labelled examples, " before it. Run ids `G2_glide{size}`.
+  A table whose 50 rows exceed the model's token limit is reported and scored 0.5 (counted, not hidden).
+- **G0 timing** on 2 dev tables per size on the Mac (rows a second, peak memory) decides Mac or cloud; recorded here.
+- **Readings (fixed now):** G1 is knowledge alone; above forest's dev score would be unexpected and is checked twice.
+  G2 ≥ G1 + 0.02 on dev → GLiDE learns in context, and its best size is judged on the 55 against forest and S2.
+  The scores are ROC-AUC with the same bootstrap as every run; dev is a choice set, the 55 the judgement.
+- **Expected (said before):** G1 0.55–0.65 (knowledge helps on named columns, not on "V1…V20"); G2 between G1 and S2,
+  more likely near G1 (GLiDE was not trained on examples in context). Bigger sizes better on both.
+
+### B (step E applied to S2; 2026-12-09 13:20, before the blend is scored)
+
+Step E's rule (fixed 12-08 17:20) with S2 H2 as the model (it has dev and selection runs; D1 gets the same once P-B gives
+its dev run): `w × forest's rank + (1 − w) × S2's rank`, `w` from 0.2, 0.35, 0.5, 0.65, 0.8 chosen on the 23 dev tables
+(a tie to 0.5), judged once on the 55 against random forest alone (0.757) by the keep rule. Saved as `hyb_rf_s2@k50`.
+Expected: +0.005 to +0.015 over the forest (S2 and the forest read rows differently: text vs numbers).
+
+**B result (13:25).** Dev: forest alone 0.8067, S2 0.7505; blends 0.7725 (w 0.2) … 0.8092 (w 0.8) → `w` = 0.8. On the
+55: forest 0.7573 → blend **0.7623**, gain +0.0050 (95 % +0.0009 to +0.0091), better on 32/55 → **drop** by the rule
+(under +0.01), though its lower bound is above 0: a small, steady gain, reported, not claimed. Against BC3 +0.022
+(−0.004 to +0.046); against TabPFN −0.007 (−0.021 to +0.007), a tie. Reading: S2 adds a little to the forest; the
+forest carries the blend (w 0.8 was the edge of the grid; a wider grid is not tried on these tables).
+
+### S4: numbers beside the vector (rule fixed 2026-12-09 13:22, before any score)
+
+Question: does the row's own numbers (the same matrix logistic regression uses: one-hot categories, scaled numbers, fit
+on the 50 labelled rows only) added beside the reader's `mean` vector beat both alone? Per-table logistic regression
+(S1's `logreg` head: CV over C on the 50 rows). Two arms, chosen on the 23 dev tables: `full` (numbers + the 1024 dims)
+and `pca16` (numbers + the vector's first 16 principal components, fit on the 50 rows). Readers: base and D1@4233.
+Run ids `S4_{reader}_{arm}`. The best arm on dev goes to the 55, judged by the keep rule against logistic@k50 (does the
+vector add to the numbers?) and against the vector alone. Expected: pca16 ≥ logistic + 0.01 on dev (the vector brings
+the column names' meaning); `full` near the vector alone (1024 dims swamp ~20 numbers at 50 rows).
+
+**S4 result (13:28).** Dev: logistic 0.7781, forest 0.8067; base vector 0.7225; S4 base full 0.7282, base pca16 0.7604,
+D1 full 0.7537, **D1 pca16 0.7740** (chosen). The expectation (≥ logistic + 0.01 on dev) failed on dev (−0.004).
+On the 55: **0.7570** — against logistic 0.7425 +0.0144 (+0.0017 to +0.0286), 28/55 → KEEP; against D1's vector
+alone +0.021 → KEEP; against S2 +0.020 → KEEP; against **random forest 0.7573: −0.0003, a tie** (29/55).
+Reading: the numbers and the reader's meaning add up; 16 components of the vector are enough (all 1024 dims swamp the
+numbers). A per-table logistic regression on numbers + D1's 16 components ties random forest on the 55. Dev and the
+55 disagree on the logistic comparison (dev −0.004, the 55 +0.014): reported as a selection-set result, F1/F2 decide.
+Next (fixed 13:30): `S4f` = stage 2's own random forest (trees_fit_predict) with D1's 16 components as extra columns; to the 55 only if ≥ forest + 0.005 on dev; judged against forest by the keep rule.
+**S4f result (13:40):** dev 0.7768 against forest 0.8067 (−0.030): 16 extra columns hurt the forest at 50 rows. Not run on
+the 55. **Blend B2 (fixed 13:41, step E's rule):** `w·forest + (1−w)·S4` (D1 pca16, logistic), `w` on dev, judged on the
+55 against forest; saved `hyb_rf_s4@k50`.
+**B2 result (13:45):** dev w = 0.8 (0.8096). On the 55: forest 0.7573 → **0.7630**, +0.0057 (+0.0027 to +0.0085), better
+on **41/55** → drop by the +0.01 bar, but the steadiest gain so far (three tables in four). Against TabPFN −0.006 (tie);
+against the S2 blend +0.0007 (tie). Reading: any of our readers adds a small, reliable amount to the forest; the bar of
++0.01 is not reached at k = 50 on these tables.
+
+### D3: which rows make a better reader? (rule fixed 2026-12-09 13:55, before any D3 row is built; the owner's go 13:50)
+
+D1 (cross's rows, clean) beat D2 (big1's rows) by 0.017 tuned, and D1's frozen vectors beat base by +0.013 (KEEP).
+The rows, not LoRA, look like the difference. Two runs on one rented Vast machine, each one change, as D:
+
+- **D3a "no made-up tasks":** D2's exact rows (big1_plain's first 162,500, order kept) **minus every row of a
+  `column` task** ("V3 is very high", the column left out). Same recipe as D2 (LoRA r 16, batch 16, 1 pass, seed 42).
+  Answers: were the made-up tasks what made big1's rows weak? Row kinds are recovered by rebuilding big1_plain with a
+  kind tag; the rebuild must match the original file byte for byte, else no run.
+- **D3b "more real tables":** D1's exact rows plus the audited, free extra tables' real-target rows, each table's
+  first 159 rows (cross's mix; multi-class targets kept as cross kept them), shuffled together (seed 0). Same recipe as
+  D1 (LoRA r 16, batch 8, 1 pass, seed 42). Answers: do more real tables beat D1?
+- Both sets are checked against every dev, selection, test and unseen table (none may appear).
+
+**Choosing and judging (as D):** all checkpoints kept; the copy chosen by S1's probe on the 23 dev tables
+(`d_score.py pick`). Then: (1) frozen vectors of the chosen copy on the 55 (S1 `mean` + logistic, and S4's numbers + 16
+components) against D1's; (2) only a copy whose dev score beats D1's (0.7516) by ≥ 0.005 is tuned on the 55 (2 h),
+judged against D1_pick (0.741) by the keep rule.
+
+**Expected:** D3a between D2 and D1 on dev (0.735–0.750): the made-up tasks are part of the harm, the one-vs-rest
+split the rest. D3b ≥ D1 by 0.005–0.015 on dev (more tables helped S2 steadily). One seed each: under 0.02 is noise.
+
+**Cost:** about 1.5 GPU hours on a ~$0.35/h machine, about $0.6; credit $2.14. Only training rows leave the Mac.
+
+**D2 frozen vectors (13:50):** S1 `mean` + logistic on the 55: 0.7307; against base +0.0078 (−0.005 to +0.020), 32/55
+→ drop; against G2 +0.013 (−0.001 to +0.028) → drop (bound just below 0); against D1's vectors −0.005 → tie/behind.
+Reading: LoRA on big1's rows does not bend the reader as full fine-tuning did (G2 0.718), but gains little; D1's rows
+gain more (+0.013, KEEP). Rows matter more than the method, for the reader too.
+
+### R4: GLiDE-0.4B as a frozen reader (rule fixed 2026-12-09 13:55, before any score)
+
+GLiDE-0.4B's encoder (ModernBERT, 8k context) reads each row's G1 prompt (the row as JSON + the yes/no question).
+`mean` = masked mean of its last layer; `cls` = the vector its readout reads. S1's probe on the 23 dev tables (logistic
+regression on rows 1–50, ROC-AUC on 51–250). **Pass if dev `mean` ≥ 0.7325** (base 0.7225 + 0.01), as the 1B's rule;
+a passing reader gets vectors of the 809 training tables and S2 (S2b). Expected: 0.70–0.73 (not trained on tables).
+Queued on the Mac GPU after the 1B/averaging probes, then G1 zero-shot on dev for 0.4B and 2B (rule G).
+**D3 rows built (14:00):** the rebuild of big1_plain matched the file byte for byte. D2's rows were 61 % `column`
+tasks (99,307), 23 % target (37,572), 16 % class (25,621) — the made-up share was larger than big1's average said.
+D3a: 63,193 rows, 775 tables. D3b: 128,631 rows (D1's 90,312 + 38,319 from 241 extra free tables). No evaluation table
+in either. Note for the reading: D3a also has 61 % fewer rows than D2 (the one change removes rows), so a D3a ≥ D2
+means the made-up rows were at best useless.
+
+### Results, 2026-12-09 14:25: the 1B reader and checkpoint averaging (dev probes)
+
+| Reader (dev, 23 tables, S1 probe) | mean | both | score |
+|---|---|---|---|
+| base | 0.7225 | 0.7198 | 0.7212 |
+| D1 checkpoint-4233 (D1_pick) | 0.7498 | 0.7535 | 0.7516 |
+| D1 avg_all (8 copies) | 0.7405 | 0.7431 | 0.7418 |
+| **D1 avg_win** (2822, 4233, 5644) | 0.7525 | 0.7558 | **0.7541** |
+| **1B** (GLiNER2.5-Decide-1B) | **0.7610** | 0.7421 | 0.7515 |
+
+- **1B:** `mean` 0.7610 ≥ 0.7325 → **passes**; S2 is retrained on its vectors (S2b) once Colab's 809 tables are home
+  (323 at 14:20).
+- **avg_all:** 0.7418 < 0.7486 → not tuned. Averaging every copy mixes the weak late copies in.
+- **avg_win:** 0.7541 ≥ 0.7486 and above D1_pick by 0.0025 (under the 0.003 tie margin, judged anyway as the rule says)
+  → tuned on the 55 with BC3's settings (`recipes/D1_avgwin.json`, `avgwin_queue.sh`, after the GLiDE queue), keep rule
+  against D1_pick.
+
+### Result R4, 2026-12-09 14:35: GLiDE-0.4B as a reader (dev probe)
+
+GLiDE-0.4B (ModernBERT encoder, mean of the last layer): dev `mean` **0.7399**, both 0.7306, score 0.7352.
+- Rule: passes at `mean` ≥ 0.7325 → **passes** (+0.017 over base 0.7225).
+- Ranking of readers on dev `mean`: 1B 0.7610 > D1 0.7498 > **GLiDE-0.4B 0.7399** > base 0.7225. The 1B stays first
+  for S2b; GLiDE-0.4B's vectors are made for the 809 tables only if S2b on the 1B gains (it is a weaker reader).
+
+### Result G1 (0.4B), 2026-12-09 14:30: GLiDE-0.4B zero-shot on dev
+
+GLiDE-0.4B, no labelled rows, the row as JSON and "Is {task} equal to {positive} for this record?": dev ROC-AUC
+**0.538** (23 tables; forest with 50 labelled rows 0.807). Near a coin flip, like GLiNER's untuned answer (0.535 on the
+55). Reading: the small GLiDE's knowledge alone does not rank rows of these tables; its value, if any, is as a reader
+(R4 passed). The 2B is next.
+
+### Result G1 (2B), 2026-12-09 14:58: GLiDE-2B zero-shot on dev
+
+GLiDE-2B zero-shot: dev ROC-AUC **0.560** (0.4B 0.538; logistic regression with 50 rows 0.778; forest 0.807). Four
+times the size adds +0.02: still near a coin flip. Reading: knowledge alone does not rank these tables' rows at any
+size tried; the 9B/27B zero-shot is not worth a rented GPU on this evidence. G2 (few-shot in the state) stays the
+only open GLiDE question; it needs a rented GPU (0.06 rows/s on the Mac's CPU for 0.4B) and is run only if a cheap
+2-table timing on the Mac's GPU shows it can finish within a day.
+
+### D3 trained (2026-12-09 15:56)
+
+Vast RTX 5880 Ada 48 GB (instance 64910604, $0.535/h, 14:08–15:56, about $0.97; the 24 GB RTX 4090 before it about
+$0.06). D3a 14:12–14:51 (9 copies), D3b 14:51–15:56 (9 copies); peak GPU 34.9 and 27.5 GB. Every file matched the
+machine's SHA-256 at home (`d_score.py verify`), no skipped batches; the machine was destroyed after the check
+(`vastai show instances`: none). The copies are probed on dev after the D1 average's tuned run (`d3_queue.sh`).
+
+### Result: checkpoint averaging, tuned on the 55 (2026-12-09 16:49)
+
+D1_avgwin (copies 2822, 4233, 5644 averaged) vs D1_pick, tuned with BC3's settings: 0.7414 → **0.7378**, −0.0036
+(95 % −0.0169 to +0.0095), better on 23/55 → **drop**. Dev had it +0.0025 ahead, inside the noise, as the tie margin
+warned. Lesson: averaging LoRA copies does not help D1; the dev probe's small lead did not carry to the tuned score.
+
+### E1: the 1B reader retrained (rule fixed 2026-12-09 18:00, before any 1B training; the owner approved the rental "if it passes")
+
+Question: does D's recipe on GLiNER2.5-Decide-1B (1.19 B weights, pinned `da610f69`) give a better reader than D3b's
+on the 0.49 B base?
+- **Gate (free, before any rental):** the 1B's frozen vectors on the 55 (S1 probe, `mean` logistic regression) must beat
+  base by the keep rule and be no worse than D1's reader by more than 0.005. Fails → no rental; recorded.
+- **Rows:** D3b's (`sets/d3b_d1_plus_extra.jsonl`, sha `c4de9b5e…`), since D3b beat D1 on dev by far more than its bar
+  (0.781 vs 0.752); D1's rows instead if D3b's tuned score on the 55 loses to D1's before the rental starts.
+- **One change against D3b:** the base model (0.49 B → 1B). LoRA r 16, D's learning rates and epochs, seed 42, every
+  checkpoint kept. Effective batch kept at D3b's 8 (gradient accumulation if memory needs a smaller per-step batch).
+- **Machine:** an 80–96 GB card on Vast (no China hosts), chosen after a 50-step timing run (rows/s, peak memory);
+  about $3–5; files home and checked by SHA-256 before the machine is destroyed.
+- **Choice and judgement:** the copy by S1's probe on the 23 dev tables (with the 1B base); then frozen vectors and S4
+  on the 55 against D3b's; tuned per table only if its dev probe beats D3b's chosen copy by ≥ 0.005.
+- Expected: +0.00 to +0.02 over D3b on dev; a bigger model trained on the same rows may still be limited by the rows.
+
+### Tonight's Mac queue (fixed 2026-12-09 18:05, before the D3b pick ends)
+
+After the 1B gate (`dec1b_sel_queue.sh`), one GPU job at a time (`night_d3b.sh`):
+1. **D3b tuned on the 55** (`D3b_pick`, BC3's settings): D3b's dev pick beats D1's 0.7516 by far more than 0.005, so
+   by the D3 rule it is tuned; keep rule against D1_pick (0.741) and BC3 (0.740).
+2. **D3b's frozen vectors on the 55** (S1 probe, `mean` logistic regression) against D1's reader (0.736).
+3. **S4 on D3b's reader** (arm pca16 fixed on 12-09, no new choice): dev, then the 55, against S4 on D1's reader
+   (0.757) and random forest (0.757). The new best single model if it passes.
+
+### D3a collapsed in training (found 2026-12-09 18:45, while its copies are probed)
+
+D3a's training loss fell to 16.6 by step 493, then jumped to 22.3 by step 986 and stayed near 22 to the end; its dev
+eval loss was best at the first copy (12.92) and never improved. The dev probe follows: checkpoint-493 0.718,
+986 0.628, 1479 0.617, 1972 0.589 (base 0.721). D3b, same recipe at batch 8, fell steadily (18.5 → 13–15) and gives the
+best reader so far. **Reading: D3a does not answer its question** (were the made-up tasks the harm?): the run broke,
+so the rows are not judged. Likely cause, unproven: batch 16 at lr 1e-4 on 63 k rows without the column tasks'
+variety. A rerun (batch 8 as D3b, or a lower lr; one change, rule first) is optional and costs about $0.4.
+
+### Result: the 1B gate on the 55 (19:35) — PASSED, E1 may rent
+
+Frozen 1B reader, `mean` + logistic regression, 55 selection tables, k = 50:
+- vs base GLiNER: 0.7229 → **0.7418**, gain +0.0189 (95 % +0.0045 to +0.0356), better on 39/55 → **KEEP**.
+- vs D1's reader: 0.7361 → 0.7418, gain +0.0057 (95 % −0.0081 to +0.0215), 28/55 → not a keep, but the gate asked only
+  "within 0.005 of D1's reader": the 1B is *above* it. **Gate passed.** The untrained 1B reads as well as our trained
+  0.49B; E1 (LoRA on the 1B with D3b's rows) is approved by the owner once the Vast credit is added.
+
+### Result L1: review of the 213 tables stopped by the target-name guard (19:40)
+
+`review213.py list` → 213 tables, **172 free-licence** (41 non-free left out). Each judged by its target, values and
+columns (`collect/review213/decisions.csv`): **60 accept, 6 accept with the right target** (the guessed last column
+was not the outcome: Dropout, event, left, smoking, Corona, FraudFound_P), **9 for the owner**, 97 reject (ids, dates,
+counts, provenance, assigned values, attributes, headerless copies, duplicates).
+`review213.py audit` (sprint_data's own audit; overlap checked against all 111 unseen tables): 65 audited (the smoking
+table has no `smoking` column), **41 kept, 16,197 rows** (`extra_l1.parquet`, sha `98b7e67f…`). Dropped: 10 one-column
+leaks (e.g. Drug from Na_to_K, a CLV band from CLV), 11 not learnable (synthetic satisfaction scores), 4 a class under
+6 rows, **1 a copy of an evaluation table** (credit-risk `not_pay`, overlap 0.77). Training rows only.
+Next: these 41 join D3b's rows for E2 (1B on more tables), if the owner chooses E2.
+
+### E2: the 1B on more tables (rule fixed 2026-12-09 19:55, before its rows are built; the owner: "Yes, E1 and E2")
+
+Question: on the 1B, do more real tables beat D3b's? (D3b answered "yes" on the 0.49 B base, on dev.)
+- **Rows:** D3b's rows + the 41 L1 tables' rows (`collect/review213/extra_l1.parquet`, sha `98b7e67f…`), each table's
+  first 159 rows as cross's mix, shuffled with seed 0 (`d3_data.py e2`). Checked against every evaluation table.
+- **One change against E1:** the rows (D3b → D3b + L1). Everything else as E1 (same rental, run after E1 on the same
+  machine).
+- **Choice and judgement:** as E1; E2 against E1 on dev by S1's probe (bar 0.005), the better copy to the 55.
+- Expected: small (+0.00 to +0.01): 41 tables are 5 % more tables; the question is cheap to answer on a machine already paid for.
+- Limit: E1 vs E2 is one seed each; a difference under about 0.01 on dev is noise.
+
+### S2b: the comparer on the 1B's vectors (rule fixed 2026-12-09 20:20, before any S2b head is trained)
+
+Question: does S2's trained comparer gain from the 1B reader, as the per-table logistic regression did (S1: 1B 0.742 vs
+base 0.723 on the 55)?
+- **One change against S2:** the vectors (base 1,024 → 1B 1,792; Colab T4, 809 tables, SHA-256 checked, Colab = Mac
+  to cosine 0.9999998). Same rows, same settings, seeds 0/1/2, arm H2 (S2's choice on dev); no curve runs.
+- Trained on the Mac CPU (`s2_train.py`); heads in `exp/s2b/heads/`. Dev and selection vectors: S1's `dec1b` (Mac).
+- **Dev check:** S2b H2 against S1 dec1b mean + logreg on the 23 dev tables (reported; S2 gained +0.028 there).
+- **Judged once on the 55** with the keep rule against (a) S1 dec1b mean + logreg (0.742: does the comparer still add
+  on the better reader?) and (b) S2 (0.737: is S2b the better comparer?).
+- Expected: +0.005 to +0.02 over S2; the comparer's gain may shrink on a stronger reader.
+
+### Result S2b (20:45)
+
+Heads trained on the Mac CPU (3 seeds, about 3 min each; held-out loss 0.582–0.585 against S2's 0.574–0.578), SHA-256 in
+`exp/s2b/heads/SHA256SUMS`. Dev (23): S2b H2 **0.770** against 1B + logreg 0.761 (+0.009; S2 had gained +0.028 on base).
+**The 55, judged once:**
+- against 1B + logreg: 0.7418 → **0.7473**, +0.0055 (95 % −0.0032 to +0.0150), 31/55 → **drop** (no proven gain).
+- against S2: 0.7371 → 0.7473, +0.0102 (95 % −0.0024 to +0.0216), 38/55 → **drop** by the bound (the gain is the
+  rule's size and most tables agree, but the interval still touches zero).
+- References: forest 0.7573, BC3 0.7404.
+Reading: the 1B lifts the comparer too (S2b is the best no-tuning model on the 55 so far, 0.747), but the comparer's own
+gain over a plain logistic regression shrinks on the better reader (+0.006 vs +0.014 on base), as expected. It stays
+below forest (0.757) and below S4 (0.757). Next for the single-model goal: S4 on the 1B's vectors (numbers + PCA16 of the
+1B mean), which needs no new data.
+**Owner's decision (20:55):** S2b is kept as a **finalist** (best no-tuning model on the 55; 38/55 tables better than S2)
+and goes to the fresh exams F1/F2. The rule's verdict above stays "drop": the gain is not proven on the 55. The 1B
+becomes the default reader for the next S-track work (S4 on the 1B next).
+
+### Result D3b on the 55 (21:29 tuned, 21:50 frozen)
+
+- **Tuned** (BC3's per-table recipe from checkpoint-12054): 0.7332 against D1 0.7414, −0.0082 (95 % −0.0266 to +0.0103),
+  28/55 → **drop**; against BC3 0.7404, −0.0072, 21/55 → drop.
+- **Frozen** (mean + logistic regression): 0.7428 against D1's reader 0.7361, +0.0066 (95 % −0.0037 to +0.0178), 31/55 →
+  **drop** (not proven). The untrained 1B gives 0.7418: the same.
+- Reading: D3b's dev lead (frozen 0.781 vs 0.752, +0.029) shrank to +0.007 on the 55: most of it was the optimism of
+  choosing the best of 9 copies on 23 tables. More tables did not make a better starting point for per-table tuning.
+- **Consequence for E1, by its rule** ("D1's rows instead if D3b's tuned score on the 55 loses to D1's"): E1 trains on
+  **D1's rows**. E2 (D3b + L1 rows) would then change two things against E1; to be settled with the owner before the rental.
+- Lesson: choose a copy by the method it will be used with; a frozen probe on 23 tables over-promised by about 0.02.
+
+### Result S4 on D3b's reader (22:00; the queue ran dev twice, the 55 rerun by hand)
+
+S4 (row numbers + PCA16 of the reader's mean, logistic regression): dev 0.788 (S4-D1 0.774); **the 55: 0.7608**
+against S4-D1 0.7570, +0.0039 (95 % −0.0012 to +0.0091), 29/55 → drop; against forest 0.7573, +0.0035 (95 % −0.0112 to
++0.0176), 30/55 → drop. **The highest single-model score on the 55 so far, but tied with forest within noise.**
+
+### S4 on the 1B (rule fixed 2026-12-09 22:02, before the run; vectors already made on the Mac, no new data)
+
+One change against S4-D3b: the reader (D3b → the untrained 1B, `dec1b`), PCA16 of its 1,792-dim mean, same numbers,
+logistic regression. Dev then the 55 once, against S4-D3b (0.7608) and forest (0.7573) by the keep rule.
+Expected: about the same (the 1B and D3b read equally on the 55 frozen: 0.742 vs 0.743).
+
+### Result S4 on the 1B (22:05)
+
+Dev 0.775; **the 55: 0.7565** against S4-D3b 0.7608, −0.0043 (95 % −0.0131 to +0.0056), 24/55 → drop; against forest
+0.7573, −0.0008, 25/55 → drop. The 1B's richer vectors do not help S4: PCA16 keeps only 16 directions of either reader,
+and the numbers carry most of S4's score. Best single model on the 55 stays S4-D3b (0.761), tied with forest.
+
+### E runs, final plan (owner, 2026-12-09 22:10: "do all one by one"; fixed before any rental)
+
+Three LoRA runs on GLiNER2.5-Decide-1B, one after another on one rented machine, D's recipe (r 16, batch 8, seed 42),
+every checkpoint kept, each copy chosen by S1's probe on dev, judged on the 55 frozen and in S4:
+- **E1** — D1's rows (`d1_clean`, 90,312 rows, 568 tables): E1's own rule, since D3b tuned lost to D1 on the 55.
+- **E1b** — D3b's rows (128,631, 809 tables): against E1, one change (more tables on the 1B).
+- **E2** — D3b + L1 rows (135,150, 850 tables): against E1b, one change (41 more tables).
+Order E1, E1b, E2; if credit runs short, E2 is the one dropped. The 50-step timing probe runs first.

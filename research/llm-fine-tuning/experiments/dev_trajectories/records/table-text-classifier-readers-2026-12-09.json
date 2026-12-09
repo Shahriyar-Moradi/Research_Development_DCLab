@@ -1,0 +1,153 @@
+{
+ "package": "table-text-classifier-readers-2026-12-09",
+ "title": "Readers and comparers: S2, D1/D2/D3, the 1B reader, S2b, S4 on every reader, GLiDE, L1 tables, E bundles",
+ "date": "2026-12-09",
+ "request": "The owner asked to test everything worth trying to build one sellable model that beats random forest (0.757) with 50 labelled rows: clean LoRA rows (D), a trained comparer (S2), bigger readers (1B, GLiDE), numbers beside the vector (S4), more clean tables (L1), then retrain the 1B on rented GPUs ('Yes, E1 and E2', then 'do all one by one').",
+ "spec": "Every arm written in EXPERIMENTS.md before it ran: question, one change, reading, expectation. Choose on the 23 dev tables, judge once on the 55 selection tables with the keep rule (gain >= 0.01, better on more than half, bootstrap 2.5 % bound > 0). Only training rows leave the Mac; TabPFN never teaches; the 54 non-free tables never train.",
+ "plan": [
+  "S2: comparer on base vectors of 809 tables (Colab T4 + Mac)",
+  "D1/D2 LoRA on clean rows, copy chosen by S1's dev probe",
+  "Readers on dev: 1B, D1 averages, GLiDE-0.4B; GLiDE 0.4B/2B zero-shot",
+  "S4 numbers + PCA16 of each reader; rank blends with forest",
+  "D3a/D3b on Vast",
+  "1B gate on the 55, then S2b on Colab's 1B vectors",
+  "L1: review 213 left-out tables by hand, audit",
+  "Night queue: D3b tuned, frozen, S4",
+  "Bundles for E1, E1b, E2 on the 1B"
+ ],
+ "decisions": [
+  {
+   "decision": "S2 kept",
+   "why": "0.723 -> 0.737 on the 55, +0.014 (95 % +0.004 to +0.025), 34/55"
+  },
+  {
+   "decision": "D1 is the clean candidate in place of cross",
+   "why": "0.741 vs BC3 0.740 with no non-free table"
+  },
+  {
+   "decision": "The 1B may be retrained on a rented GPU",
+   "why": "its frozen vectors 0.742 vs base 0.723 (+0.019, 39/55) and vs D1's reader 0.736: the gate fixed before passed"
+  },
+  {
+   "decision": "S2b kept as a candidate only, verdict stays drop",
+   "why": "+0.010 over S2 but the 95 % range (-0.002 to +0.022) includes zero; the owner chose 'candidate only' and the rule is not bent after the score"
+  },
+  {
+   "decision": "E1 trains on D1's rows",
+   "why": "E1's rule said D1's rows if D3b tuned loses to D1 on the 55; it lost 0.733 vs 0.741"
+  },
+  {
+   "decision": "Three 1B runs E1, E1b, E2 one by one",
+   "why": "the owner: 'do all one by one'; each pair differs by one change"
+  },
+  {
+   "decision": "41 of 213 left-out tables added to training only",
+   "why": "hand review plus the automatic audit (learnable, no one-column leak, no overlap with evaluation tables)"
+  }
+ ],
+ "change": "research/table-text-classifier/experiments/stage2/: s1_probe.py (dec1b, RUN~avg, RUN@copy readers, E runs on the 1B, ties allowed in the hook check), d_score.py (pick, avg, base_for), d3_data.py (D3a/D3b rows, e2, bundles_1b), s2_embed.py, s2_train.py, s2_head.py (S2_ENC, S2_TAG), s4_numbers.py, glide_probe.py, review213.py, track1.py, queue scripts (night_d3b.sh, d3_queue.sh, ...), colab_e.sh, vast_d*.sh; collect/review213/; EXPERIMENTS.md; reports/training report 9 and the ledger (T20-T24, L47-L50).",
+ "findings": [
+  {
+   "verdict": "confirmed",
+   "id": "R1",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "D3a training diverged",
+   "scenario": "D3a's copies on dev fell from 0.72 to 0.57",
+   "cause": "loss rose to ~22 after ~step 500 at D's learning rate on big1 rows without made-up tasks",
+   "fix": "recorded as no answer; rerun optional",
+   "test": "S1 dev probe of every copy"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R2",
+   "source": "measurement",
+   "severity": "behaviour",
+   "defect": "the hook check stopped scoring on exact ties",
+   "scenario": "D3a checkpoint-986 on openml/930: logits 0.037099 vs 0.037100",
+   "cause": "argmax of a tie can differ from the model's own label",
+   "fix": "ties within 1e-4 are not counted as mismatches",
+   "test": "rerun of the embed on that table"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R3",
+   "source": "self",
+   "severity": "behaviour",
+   "defect": "the night queue scored S4 on dev twice and never on the 55",
+   "scenario": "S4 D3b: KeyError 'table' on the selection scores",
+   "cause": "s4_numbers.py run defaults to --role dev; the second call had no --role selection",
+   "fix": "rerun by hand with --role selection",
+   "test": "compare on 55 tables printed"
+  },
+  {
+   "verdict": "confirmed",
+   "id": "R4",
+   "source": "measurement",
+   "severity": "gap",
+   "defect": "a dev lead over-promised",
+   "scenario": "D3b +0.029 on dev frozen became +0.007 frozen and -0.008 tuned on the 55",
+   "cause": "best of 9 copies on 23 tables, chosen frozen, used tuned",
+   "fix": "choose by the method of use; judge on the 55 by the rule",
+   "test": "D3b tuned and frozen on the 55"
+  }
+ ],
+ "measurements": [
+  {
+   "name": "S2 on the 55",
+   "gate": "keep rule fixed before",
+   "fixed_before_run": true,
+   "result": "0.737 vs 0.723",
+   "verdict": "pass"
+  },
+  {
+   "name": "1B gate on the 55",
+   "gate": "keep rule vs base and >= D1's reader",
+   "fixed_before_run": true,
+   "result": "0.742 vs 0.723 (+0.019) and vs 0.736",
+   "verdict": "pass"
+  },
+  {
+   "name": "S2b on the 55",
+   "gate": "keep rule vs S2",
+   "fixed_before_run": true,
+   "result": "0.747 vs 0.737 (+0.010, -0.002 to +0.022) (fail (candidate))",
+   "verdict": "fail"
+  },
+  {
+   "name": "D3b on the 55",
+   "gate": "keep rule vs D1",
+   "fixed_before_run": true,
+   "result": "tuned 0.733 vs 0.741; frozen 0.743 vs 0.736",
+   "verdict": "fail"
+  },
+  {
+   "name": "S4 by reader on the 55",
+   "gate": "keep rule vs forest",
+   "fixed_before_run": true,
+   "result": "D1 0.757, D3b 0.761, 1B 0.757; forest 0.757 (tie)",
+   "verdict": "fail"
+  },
+  {
+   "name": "GLiDE zero-shot on dev",
+   "gate": "reading fixed before",
+   "fixed_before_run": true,
+   "result": "0.4B 0.538, 2B 0.560 (coin flip)",
+   "verdict": "fail"
+  }
+ ],
+ "outcome": "Best single model S4 on D3b's reader 0.761 (forest 0.757, tie); best no-tuning model S2b 0.747 (candidate); three 1B LoRA runs ready for a rented GPU. Spent $1.03 on Vast and about 10 Colab units.",
+ "lessons": [
+  "choose a copy with the method it will be used with",
+  "the best of many copies on few tables is optimistic by about 0.02",
+  "a better reader helps what reads its vectors, not S4's 16 directions",
+  "averaging LoRA copies does not help",
+  "keep a cloud run ready for two providers; Colab and Azure may have no big GPU"
+ ],
+ "risks": [
+  "the 55 selection tables are worn; only F1/F2 support claims",
+  "S4's tie with the forest may not hold on fresh tables",
+  "E runs cost $9-13 and the 1B may not beat D3b's reader"
+ ],
+ "commits": []
+}

@@ -78,18 +78,18 @@ def wide_keep(X: pd.DataFrame, y: pd.Series) -> list[str]:
 
 
 def _tasks(X: pd.DataFrame, y: pd.Series, kinds: list[str], bands: dict[str, Any], rng: np.random.Generator, entry: dict[str, Any]):
-    """(task text, labels, yes/no array, the frame the rows show) for each task of a table."""
+    """(task text, labels, yes/no array, the frame the rows show, positive, kind) for each task of a table (kind tag 2026-12-09, D3; draws unchanged)."""
     words = T.label_words(y)
     yw = y.map(words)
     vals = yw.value_counts()
     if "target" in kinds and len(vals) == 2:
         pos = str(vals.idxmin())
-        yield T.task_name(entry), sorted(set(words.values())), (yw == pos).to_numpy().astype(int), X, pos
+        yield T.task_name(entry), sorted(set(words.values())), (yw == pos).to_numpy().astype(int), X, pos, "target"
     if "class" in kinds and 3 <= len(vals) <= 20:
         for c in rng.permutation(vals.index.to_numpy())[:2]:
             share = float((yw == c).mean())
             if 0.05 <= share <= 0.95:
-                yield f"{T.task_name(entry)} is {c}", ["yes", "no"], (yw == c).to_numpy().astype(int), X, "yes"
+                yield f"{T.task_name(entry)} is {c}", ["yes", "no"], (yw == c).to_numpy().astype(int), X, "yes", "class"
     if "column" in kinds and X.shape[1] >= 3:
         for c in rng.permutation(np.array(X.columns, dtype=object))[:2]:
             keys = pd.Series([H.key(c, v, bands) for v in X[c]])
@@ -100,7 +100,7 @@ def _tasks(X: pd.DataFrame, y: pd.Series, kinds: list[str], bands: dict[str, Any
             yes = (keys == v).to_numpy().astype(int)
             if 0.05 <= yes.mean() <= 0.95:
                 name = str(c).replace("_", " ").replace("-", " ")
-                yield f"{name} is {v}", ["yes", "no"], yes, X.drop(columns=[c]), "yes"
+                yield f"{name} is {v}", ["yes", "no"], yes, X.drop(columns=[c]), "yes", "column"
 
 
 def _episodes(t: str, entry: dict[str, Any], spec: dict[str, Any]) -> list[dict[str, Any]] | str:
@@ -114,7 +114,7 @@ def _episodes(t: str, entry: dict[str, Any], spec: dict[str, Any]) -> list[dict[
         bands = T.S.fit_bands(X)
         q, own, per = spec.get("query", 16), spec.get("own", 4), spec.get("per_task", 2)
         out = []
-        for task, labels, yes, Xt, pos in _tasks(X, y, spec["kinds"], bands, rng, entry):
+        for task, labels, yes, Xt, pos, kind in _tasks(X, y, spec["kinds"], bands, rng, entry):
             neg = next((w for w in labels if w != pos), "no")
             bt = {c: b for c, b in bands.items() if c in Xt.columns}
             for e in range(min(per, max(1, len(Xt) // 10))):           # a small table gives fewer episodes
@@ -134,7 +134,7 @@ def _episodes(t: str, entry: dict[str, Any], spec: dict[str, Any]) -> list[dict[
                     texts = [T.S.to_text(Xe.iloc[i], bt) for i in range(len(Xe))]
                 rows = list(range(k, k + q)) + list(rng.permutation(k)[:own])
                 for i in rows:
-                    out.append({"table": t, "task": task, "labels": json.dumps(labels), "k": k, "query": bool(i >= k),
+                    out.append({"table": t, "kind": kind, "task": task, "labels": json.dumps(labels), "k": k, "query": bool(i >= k),
                                 "text": T.cap_text(texts[i]), "true": pos if ye[i] else neg})
         return out or "no task"
     except Exception as ex:  # noqa: BLE001

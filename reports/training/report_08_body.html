@@ -1,0 +1,451 @@
+<!-- report 8's words (2026-12-09); build_report_08.py gives them the v3 look -->
+<!--CARDS-->
+
+<div class="cards">
+  <div class="card"><div class="k">Best model we may sell</div><div class="v">0.763</div><div class="n">forest + S4 blend; better than the forest on 41 of 55 tables</div></div>
+  <div class="card"><div class="k">First tie with the forest</div><div class="v">0.757</div><div class="n">S4: the row's numbers + 16 parts of D1's reading</div></div>
+  <div class="card"><div class="k">Trained comparer (S2)</div><div class="v">KEEP</div><div class="n">0.723 → 0.737 with no tuning per table</div></div>
+  <div class="card"><div class="k">Bigger reader (1B), dev</div><div class="v">0.761</div><div class="n">base 0.723: passes its bar (0.733)</div></div>
+</div>
+
+<!--BODY-->
+
+<h2 id="the-answer-in-five-sentences">The answer in five sentences</h2>
+<ol>
+<li><b>The rows we train on matter far more than how we train.</b> On the same rows, LoRA and full fine-tuning give the
+same score (D2 0.725 vs G1 0.728); on cross's real-target rows both give about 0.740 (D1 0.741).</li>
+<li><b>The 54 non-free tables were not cross's secret.</b> Cross's recipe without them (D1) scores 0.741 against cross's
+0.740: we lose nothing by keeping them out, so a fully sellable model is as good as cross.</li>
+<li><b>A comparer that reads the labelled rows works.</b> GLiNER untouched + a small comparer trained across 809 tables
+(S2) ties cross (0.737 vs 0.740), needs no tuning per table (about a second instead of two minutes) and gives far more
+trustworthy probabilities (log loss 0.48 vs 1.02).</li>
+<li><b>Meaning + numbers together tie the forest.</b> The row's own numbers beside 16 parts of D1's reading, in a plain
+logistic regression (S4), score 0.757 = random forest. Blended with the forest: 0.763, better on 41 of 55 tables (+0.006,
+under our +0.01 bar, so reported, not claimed).</li>
+<li><b>A bigger reader reads tables better.</b> GLiNER2.5-Decide-1B's vectors score 0.761 on dev against base's 0.723,
+the largest reader gain so far; its training-table vectors are being made on Colab so the comparer can be retrained on it.</li>
+</ol>
+<div class="box warn"><strong>The honest limit.</strong> TabPFN (0.769, used as a reference only; its outputs never train
+us) is still ahead, and the 55 selection tables have been read many times, so every choice made on them is a little
+optimistic. Only the two fresh exams planned at the end (F1: new rows of the 31 test tables; F2: 33 tables never used)
+can support a claim outside this repository.</div>
+
+<h2 id="how-to-read-the-numbers">How to read the numbers</h2>
+<div class="box ex"><strong>ROC-AUC in one line.</strong> Take one "yes" row and one "no" row. ROC-AUC is the chance the
+model gives the "yes" row the higher score. 0.5 is a coin flip; 0.757 means it orders such a pair correctly about 76
+times out of 100.</div>
+<ul>
+<li><b>The keep rule</b> (fixed before every run): a change is kept only if it gains at least <b>+0.01</b>, is better on
+<b>more than half</b> of the 55 tables, and the lower end of its 95 % bootstrap range (over tables) is <b>above 0</b>.
+Anything else is "drop": not proven, even when the average is higher.</li>
+<li><b>Dev and selection.</b> We choose among options on the 23 dev tables, then judge the chosen option once on the 55
+selection tables. Each table: learn from rows 1–50, score rows 51–250.</li>
+<li><b>Seed noise.</b> Two trainings that differ only in their random seed differ by up to about 0.025 on the average.
+So a single run's difference under about 0.02 is noise.</li>
+<li><b>Sellable.</b> A model is sellable when every part (weights and training tables) has a licence that allows
+commercial use. Since 8 December 16:22 the 54 non-commercial, GPL and share-alike tables are kept out of all training.</li>
+</ul>
+
+<h2 id="every-idea-in-this-report-explained-with-an-exam">Every idea in this report, explained with an example</h2>
+<p class="lede">Each idea below is used later in the report. Read this once; then each test is easy to follow. One running
+example is used throughout: <b>a heart-disease table</b>. Each row is a patient (age, sex, chest-pain type, blood pressure,
+cholesterol, …) and the question is "does this patient have heart disease: yes or no?"</p>
+
+<h3>The task: learn a new table from 50 labelled rows</h3>
+<p>A customer brings a table we have never seen. They mark 50 rows with the answer (yes/no). The model must then score
+every other row. We measure it on rows 51–250 of each table, whose answers we know but the model never sees.</p>
+<div class="box ex"><strong>Example.</strong> A clinic gives us 250 patients. For 50 of them they tell us who has heart
+disease. Our model must rank the other 200 from "most likely sick" to "least likely sick". If it ranks the truly sick
+ones near the top, it scores well.</div>
+
+<h3>The models we compare against</h3>
+<ul>
+<li><b>Logistic regression:</b> gives each column a weight and adds them up ("+0.3 for each 10 years of age, +0.8 if chest
+pain is ASY"). Simple and fast; it can't see combinations.</li>
+<li><b>Random forest:</b> many small decision trees ("if age > 55 and cholesterol > 240 then risky"), each built on a part
+of the rows, then they vote. Very strong on small tables. It only sees numbers and codes, not what words mean.</li>
+<li><b>TabPFN / TabICL:</b> large models pre-trained on millions of made-up tables; they read all 50 labelled rows at once
+and predict. The strongest today. We use them only as a reference: their outputs never train our model.</li>
+</ul>
+
+<h3>GLiNER: a model that reads a row as a sentence</h3>
+<p>GLiNER2.5-Decide is a language model for classifying text. We write each row as text and ask it the question.</p>
+<div class="box ex"><strong>Example row as text.</strong> <code>Age: 52 (middle); Sex: M; ChestPainType: ASY; RestingBP:
+130 (middle); Cholesterol: 230 (high); MaxHR: 120 (low); ExerciseAngina: N</code>. Question: "HeartDisease: no or yes?".
+Because GLiNER knows English, it already "knows" that ASY chest pain and a low max heart rate sound risky. A forest has to
+learn that from the 50 rows alone.</div>
+
+<h3>Tuning per table (the old way: BC3, D1, G1, D2)</h3>
+<p>For each new table, GLiNER is trained again for 10 passes on its 50 labelled rows, then it scores the rest. It works,
+but it takes 1.5–2 minutes a table and its probabilities become over-confident (it says 99 % when it should say 70 %).</p>
+
+<h3>Reader and comparer (the new structure: S1, S2, S4)</h3>
+<p>Split the job in two. The <b>reader</b> (GLiNER, unchanged) turns each row into a list of numbers, a
+<b>vector</b>, that captures its meaning. The <b>comparer</b> looks at the 50 labelled vectors and scores the others.
+Nothing is retrained per table, so a new table takes about a second.</p>
+<div class="box ex"><strong>Real-life picture.</strong> A translator (the reader) writes a short note about each patient in
+one common language. A clerk (the comparer) studies 50 old notes with their outcomes and then judges new notes. If the
+notes are good, even a simple clerk does well.</div>
+<ul>
+<li><b>Vector:</b> 1,024 numbers per row (1,792 for the 1B). Rows that mean similar things get similar vectors.</li>
+<li><b>mean / cls / both:</b> three ways to take the vector from GLiNER. <i>mean</i> = the average over all the row's
+words; <i>cls</i> = the part GLiNER's answer head reads; <i>both</i> = the two side by side.</li>
+<li><b>S1's probe:</b> the simplest comparer, a logistic regression on the 50 labelled vectors. We also use it as a quick
+"how good are this reader's vectors?" test: minutes, no training.</li>
+</ul>
+
+<h3>Practice exams (how S2's comparer is trained)</h3>
+<p>We take 809 training tables. Many times over, we pick a table, show the comparer k labelled rows (k between 10 and 150)
+and ask it to answer 64 other rows of that same table. It learns from its mistakes. After thousands of these
+"practice exams" it has learned <i>how to learn a new table</i> from a few rows.</p>
+<div class="box ex"><strong>Real-life picture.</strong> A medical student who has practised on 809 different hospitals'
+case files learns to judge a new hospital's patients faster than one who has seen only one hospital.</div>
+<p><b>Learning curve:</b> train on 200, 400 and all 809 tables and see if the score still rises. If it rises, more tables
+are worth collecting.</p>
+
+<h3>Training the reader: full fine-tuning vs LoRA</h3>
+<ul>
+<li><b>Full fine-tuning (G1, G2, L1, L2):</b> every one of GLiNER's 486 million weights is changed during training.
+Powerful, but it can "bend" the model toward its training task and make it forget general knowledge.</li>
+<li><b>LoRA (BC3, D1, D2, D3):</b> GLiNER's weights stay frozen; we train small add-on matrices (about 1 % of the size)
+that adjust it. Cheaper and gentler.</li>
+</ul>
+<div class="box ex"><strong>Real-life picture.</strong> Full fine-tuning is retraining a doctor from scratch for one
+hospital. LoRA is giving the same doctor a short course: they keep everything they knew and add a little.</div>
+
+<h3>The training rows: three kinds of task</h3>
+<p>To teach GLiNER to answer yes/no questions about tables, we build training rows from public tables. There were three
+kinds (big1's rows mix all three; cross's and D1's rows are mostly the first):</p>
+<ul>
+<li><b>Real target:</b> the table's own question. Heart table → "HeartDisease: yes/no".</li>
+<li><b>One-against-rest:</b> a table with many classes is split. A wine-quality table with grades 3–9 becomes
+"is the quality 6? yes/no".</li>
+<li><b>Made-up column task:</b> any other column becomes the question, and it is removed from the row. Heart table →
+"Is cholesterol very high? yes/no" (cholesterol hidden). This gives many more tasks, but they are not the kind of
+question a customer asks. D2's rows were 61 % of this kind.</li>
+</ul>
+
+<h3>Saved copies (checkpoints) and how we choose one</h3>
+<p>During training we save the model 8–9 times ("checkpoint-1411", "checkpoint-4233", …). The last one is not always the
+best. Choosing by <b>dev loss</b> (the training error on held-out rows) misled us four times. So we now choose with
+S1's probe on the 23 dev tables: a few minutes per copy, and it measures what we care about.</p>
+<p><b>Checkpoint averaging:</b> instead of choosing one copy, average the weights of several copies. A paper reported a
+small gain from it. We tested it on D1 (section 10).</p>
+
+<h3>PCA: squeezing 1,024 numbers into 16 (used by S4)</h3>
+<p>With only 50 labelled rows, a model given 1,024 extra columns finds false patterns (it "memorises" the 50 rows).
+PCA finds the 16 directions in which the 50 rows' vectors differ most and keeps only those. It is fit on the 50 rows only.</p>
+<div class="box ex"><strong>Real-life picture.</strong> Instead of handing the clerk a 1,024-line note per patient, the
+translator writes a 16-line summary of the most important points. With few examples, a short summary is easier to learn
+from.</div>
+
+<h3>Blending two models</h3>
+<p>Each model ranks the rows. A <b>rank blend</b> mixes the two rankings: 0.8 × forest's rank + 0.2 × our model's rank. The
+weight (0.8) is chosen on the dev tables. It helps when the two models make different mistakes: the forest reads numbers,
+ours reads meaning.</p>
+
+<h3>Measuring trust in probabilities (calibration)</h3>
+<ul>
+<li><b>Log loss:</b> punishes confident wrong answers. Saying "99 % sick" for a healthy patient costs a lot. Lower is
+better.</li>
+<li><b>ECE (calibration error):</b> when the model says "70 %", are 70 % of those rows really "yes"? ECE is the average gap.
+0.08 means about 8 points off; 0.17 means 17.</li>
+<li><b>Brier score:</b> the average squared distance between the probability and the true answer (0 or 1). Lower is better.</li>
+<li><b>PR-AUC:</b> like ROC-AUC but focused on finding the rare "yes" rows; useful when "yes" is uncommon.</li>
+</ul>
+<div class="box ex"><strong>Why a business cares.</strong> A clinic that calls every patient with "over 30 % risk" needs
+the 30 % to be true. S2 says 30 % and means it; the tuned model often says 95 % when the truth is 60 %.</div>
+
+<h3>Bootstrap range ("95 % … to …")</h3>
+<p>We re-draw the 55 tables at random, with repeats, thousands of times and recompute the gain each time. The middle 95 %
+of those gains is the range. If even its lower end is above 0, the gain is unlikely to be luck.</p>
+
+<h3>Zero-shot vs few-shot (GLiDE)</h3>
+<ul>
+<li><b>Zero-shot:</b> the model gets only the row and the question, no labelled examples. It answers from general
+knowledge. Example: shown one patient's row, "does this patient have heart disease?"</li>
+<li><b>Few-shot in context:</b> the 50 labelled rows are written into the prompt beside the row to answer. The model must
+learn the table's pattern while reading. Much slower (6,500 words a row instead of 344).</li>
+</ul>
+
+<h2 id="the-scoreboard-55-selection-tables-k-50">The scoreboard (55 selection tables, k = 50)</h2>
+<div class="tw"><table>
+<tr><th>Model</th><th>What it is</th><th>Sellable</th><th>ROC-AUC</th><th>Note</th></tr>
+<tr><td>TabPFN</td><td>a pre-trained table model</td><td>reference only</td><td>0.769</td><td>its outputs never train us</td></tr>
+<tr><td><b>Forest + S4 blend</b></td><td>0.8 × forest's rank + 0.2 × S4's rank</td><td><span class="tag ok">yes</span></td><td><b>0.763</b></td><td>+0.006 over the forest, 41/55 tables, range +0.003 to +0.009</td></tr>
+<tr><td>Forest + S2 blend</td><td>0.8 × forest + 0.2 × S2</td><td><span class="tag ok">yes</span></td><td>0.762</td><td>+0.005, 32/55</td></tr>
+<tr><td>TabICL</td><td>a pre-trained table model</td><td>licence to check</td><td>0.761</td><td>reference</td></tr>
+<tr><td>Random forest</td><td>trees on the row's numbers</td><td><span class="tag ok">yes</span></td><td>0.757</td><td>the bar to beat</td></tr>
+<tr><td><b>S4</b></td><td>numbers + 16 parts of D1's vector, logistic regression</td><td><span class="tag ok">yes</span></td><td><b>0.757</b></td><td>tie with the forest (−0.0003)</td></tr>
+<tr><td>Logistic regression</td><td>a straight line on the row's numbers</td><td><span class="tag ok">yes</span></td><td>0.743</td><td></td></tr>
+<tr><td><b>D1</b></td><td>cross's recipe on clean rows, LoRA, tuned per table</td><td><span class="tag ok">yes</span></td><td><b>0.741</b></td><td>ties cross</td></tr>
+<tr><td>BC3 (cross)</td><td>stage 2's model, tuned per table</td><td><span class="tag bad">no</span> (54 tables)</td><td>0.740</td><td>reference since 12-08</td></tr>
+<tr><td>G2</td><td>big1 rows, full fine-tuning, part 2</td><td><span class="tag ok">yes</span></td><td>0.739</td><td></td></tr>
+<tr><td><b>S2</b></td><td>GLiNER untouched + a trained comparer</td><td><span class="tag ok">yes</span></td><td><b>0.737</b></td><td>no tuning per table; best probabilities</td></tr>
+<tr><td>D1's reader, frozen</td><td>D1's vectors + logistic regression</td><td><span class="tag ok">yes</span></td><td>0.736</td><td>KEEP against base (+0.013)</td></tr>
+<tr><td>D2's reader, frozen</td><td>D2's vectors + logistic regression</td><td><span class="tag ok">yes</span></td><td>0.731</td><td>+0.008 over base: not proven</td></tr>
+<tr><td>L2</td><td>big1, full fine-tuning, lower learning rate, seed 43</td><td><span class="tag ok">yes</span></td><td>0.730</td><td></td></tr>
+<tr><td>G1</td><td>big1 rows, full fine-tuning, part 0</td><td><span class="tag ok">yes</span></td><td>0.728</td><td></td></tr>
+<tr><td>D2</td><td>big1 rows, LoRA, tuned per table</td><td><span class="tag ok">yes</span></td><td>0.725</td><td>ties G1</td></tr>
+<tr><td>Base reader, frozen</td><td>GLiNER untouched + logistic regression</td><td><span class="tag ok">yes</span></td><td>0.723</td><td>S1's starting point</td></tr>
+<tr><td>L1</td><td>big1, full fine-tuning, lower learning rate, seed 42</td><td><span class="tag ok">yes</span></td><td>0.721</td><td></td></tr>
+</table></div>
+
+<h2 id="every-training-and-test-one-by-one">Every training and test, one by one</h2>
+
+<h3>1. lr3: does a lower learning rate help full fine-tuning? (T19, Vast RTX PRO 5000)</h3>
+<p><b>Question.</b> G1 (big1 rows, full fine-tuning, encoder learning rate 1e-5) scored 0.728, below cross. Was the
+learning rate too high? <b>Runs:</b> L1 and L2 at 5e-6 (seeds 42 and 43), B2 at 1e-5 (seed 43) as a seed check.</p>
+<div class="tw"><table>
+<tr><th>Copy</th><th>Score</th><th>vs G1 (0.728)</th><th>vs BC3 (0.740)</th></tr>
+<tr><td>L1 (5e-6, seed 42)</td><td>0.721</td><td>−0.008</td><td>−0.020</td></tr>
+<tr><td>L2 (5e-6, seed 43)</td><td>0.730</td><td>+0.002</td><td>−0.010</td></tr>
+</table></div>
+<p><b>Conclusion:</b> a lower learning rate gives no gain. L1 and L2 differ by 0.009 with only the seed changed: that is
+the noise level. B2 was trained but its scoring was cancelled by the owner, so the rule's full comparison (mean of the low
+pair against the mean of the normal pair) was not completed. B2 stays on the Mac (about 2 hours to score if wanted).</p>
+<div class="box ex"><strong>In simple words.</strong> The learning rate is how big a step the model takes each time it
+learns from a mistake. We thought G1 took steps too big and "overshot". Halving the step changed nothing beyond normal
+luck: like a student who studies the wrong book, reading it more slowly does not help. This pointed us to the rows
+(the book), not the settings.</div>
+
+<h3>2. The owner's decision: 54 tables out of training (8 December 16:22)</h3>
+<p>54 training tables carry non-commercial, GPL or share-alike terms. From now on they never train a model we sell. So cross
+(BC3), trained with them, became a reference only. This raised the question D1 answered (section 5).</p>
+<div class="box ex"><strong>In simple words.</strong> A non-commercial table is like a photo you may show friends but not
+put in an advert. If our product learned from it, selling the product could break its licence. So those tables now serve
+only as references, and we checked whether we lose anything without them (we don't: section 5).</div>
+
+<h3>3. S1: do GLiNER's vectors already separate yes from no? (no training)</h3>
+<p><b>Idea.</b> The models ahead of us (forest, TabPFN) look at the 50 labelled rows while they predict. GLiNER only
+"remembers" them through tuning. S1 tests a different structure: GLiNER reads each row once into a vector (the
+<b>reader</b>), and a simple model learns from the 50 labelled vectors (the <b>comparer</b>). No weight of GLiNER changes.</p>
+<div class="box ex"><strong>Real-life picture.</strong> A translator (the reader) turns each customer file into notes in
+one language. A clerk (the comparer) looks at 50 old notes with their outcome and judges the next ones. S1 checks
+whether the translator's notes are already good enough for the clerk.</div>
+<div class="tw"><table>
+<tr><th>Reader</th><th>untuned answer</th><th>cls</th><th>mean</th><th>both</th></tr>
+<tr><td>base (GLiNER2.5-Decide, clean)</td><td>0.535</td><td>0.718</td><td>0.723</td><td><b>0.723</b></td></tr>
+<tr><td>cross (reference)</td><td>0.529</td><td>0.702</td><td><b>0.735</b></td><td>0.723</td></tr>
+<tr><td>G2 (full fine-tuning)</td><td>0.530</td><td>0.696</td><td><b>0.718</b></td><td>0.712</td></tr>
+</table></div>
+<p><b>Conclusion:</b> base passed the bar fixed before the run (≥ 0.72), so S2 was built. A one-second comparer comes within
+0.005–0.017 of the tuned model. LoRA (cross) improved the reader; full fine-tuning (G2) bent it slightly. Probabilities: log
+loss about 0.48 against cross-tuned 1.02.</p>
+
+<h3>4. S2: train the comparer across many tables (T21) — KEEP</h3>
+<p><b>How.</b> Base GLiNER's vectors for the first 200 rows of 809 clean training tables (161,800 rows: 455 tables on
+Colab, 354 on the Mac after Colab disconnected). Checked: the same table on both machines gave the same vectors (cosine ≥
+0.99999994). A small comparer (a projection 1024 → 256, 0.26 million weights) was trained on "practice exams": a table,
+k labelled rows (k from 10 to 150), 64 rows to answer. Three seeds, about 2.5 minutes each on the Mac's CPU.</p>
+<div class="tw"><table>
+<tr><th></th><th>ROC-AUC</th><th>PR-AUC</th><th>log loss</th><th>ECE</th><th>Brier</th></tr>
+<tr><td><b>S2 (H2: projection + logistic regression)</b></td><td><b>0.737</b></td><td>0.604</td><td><b>0.477</b></td><td><b>0.080</b></td><td><b>0.155</b></td></tr>
+<tr><td>BC3 (cross, tuned)</td><td>0.740</td><td>0.606</td><td>1.021</td><td>0.173</td><td>0.189</td></tr>
+</table></div>
+<p>Dev choice: H1 (class centres) 0.726, <b>H2 0.751</b>, S1 0.723. On the 55: 0.723 → 0.737, <b>+0.014 (95 % +0.004 to
++0.025), better on 34/55 → KEEP</b>. Against cross: a tie (−0.003). Against the forest: −0.020.</p>
+<p><b>Learning curve (dev):</b> 200 tables 0.736 · 400 tables 0.738 · 809 tables 0.752. Still rising: more clean tables
+should help this comparer.</p>
+<p><b>Conclusion:</b> a sellable model that ties cross, answers a new table in about a second, and gives probabilities a
+business can trust. The comparer was a real bottleneck.</p>
+<div class="box ex"><strong>In simple words.</strong> In S1 the clerk had never practised: they met each new hospital
+cold. In S2 the clerk first practised on 809 hospitals. Same translator, same notes, but a trained clerk: +0.014. And the
+clerk's "70 % risk" now really means about 70 %. H1 (compare to the average "yes" patient and the average "no" patient)
+was weaker than H2 (the trained view + a logistic regression), so H2 was chosen on dev.</div>
+
+<h3>5. D: LoRA on clean rows (T20, Vast RTX PRO 5000, 2 h 3 min, $1.26)</h3>
+<p>Two runs, each one change:</p>
+<ul>
+<li><b>D1:</b> cross's exact recipe on cross's rows minus the 54 non-free tables (90,312 rows, 568 tables).</li>
+<li><b>D2:</b> G1's rows (big1 part 0, 162,500 rows) with LoRA instead of full fine-tuning.</li>
+</ul>
+<p>The saved copy was chosen on dev by S1's probe (dev loss had misled four times): D1 checkpoint-4233 (dev 0.752; the
+nine copies 0.728–0.752), D2 checkpoint-3807 (dev 0.725).</p>
+<div class="tw"><table>
+<tr><th>Comparison (tuned, 55 tables)</th><th>Scores</th><th>Gain (95 %)</th><th>Better on</th><th>Verdict</th></tr>
+<tr><td>D1 vs BC3</td><td>0.740 → 0.741</td><td>+0.001 (−0.014 to +0.015)</td><td>22/55</td><td>tie</td></tr>
+<tr><td>D1 vs G1</td><td>0.728 → 0.741</td><td>+0.013 (−0.005 to +0.030)</td><td>34/55</td><td>drop (bound below 0)</td></tr>
+<tr><td>D1 vs S2</td><td>0.737 → 0.741</td><td>+0.004</td><td>31/55</td><td>tie</td></tr>
+<tr><td>D2 vs G1</td><td>0.728 → 0.725</td><td>−0.004 (−0.023 to +0.016)</td><td>28/55</td><td>tie</td></tr>
+<tr><td>D2 vs D1</td><td>0.741 → 0.725</td><td>−0.017 (−0.038 to +0.005)</td><td>25/55</td><td>behind</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>Frozen vectors (S1 probe, 55 tables)</th><th>Scores</th><th>Gain (95 %)</th><th>Verdict</th></tr>
+<tr><td>D1's reader vs base</td><td>0.723 → 0.736</td><td>+0.013 (+0.001 to +0.025), 37/55</td><td><span class="tag ok">KEEP</span></td></tr>
+<tr><td>D1's reader vs G2's</td><td>0.718 → 0.736</td><td>+0.018 (+0.005 to +0.032)</td><td><span class="tag ok">KEEP</span></td></tr>
+<tr><td>D2's reader vs base</td><td>0.723 → 0.731</td><td>+0.008 (−0.005 to +0.020)</td><td>drop</td></tr>
+</table></div>
+<p><b>Conclusion:</b> (a) removing the 54 tables cost nothing; (b) LoRA vs full fine-tuning makes no difference on the same
+rows; (c) D1's training improved the reader itself (KEEP), D2's did not clearly. The rows are what matters.</p>
+<div class="box ex"><strong>In simple words.</strong> Two experiments, each changing one thing. D1: the same course as
+cross but without the 54 "photos we may not use in adverts": same grade (0.741 vs 0.740). D2: big1's book taught with the
+gentle method (LoRA) instead of the full one: same grade as before (0.725 vs 0.728). So the teaching method did not
+matter; the book did. And D1's course made the translator's notes better too (its frozen vectors: +0.013, KEEP).</div>
+
+<h3>6. B: blend the forest with S2</h3>
+<p>Rank blend <i>w</i> × forest + (1 − <i>w</i>) × S2, <i>w</i> chosen on dev from 0.2 … 0.8 → 0.8. On the 55: forest
+0.757 → <b>0.762</b>, +0.005 (+0.001 to +0.009), 32/55 → drop by the +0.01 bar, but the range stays above 0. Ties TabPFN
+(−0.007).</p>
+<div class="box ex"><strong>In simple words.</strong> Two judges rank the same patients: the forest (good with numbers)
+and S2 (good with meaning). We listen 80 % to the forest and 20 % to S2. Because they make different mistakes, the
+mix is a little better than the forest alone, though not by our +0.01 bar.</div>
+
+<h3>7. S4: the row's numbers beside the reader's meaning</h3>
+<p><b>S4 is a simple model that uses two sources of information about each row at once:</b></p>
+<ol>
+<li><b>The row's own numbers.</b> For the heart table: age 52, cholesterol 230, and so on. This is what random forest and
+plain logistic regression use.</li>
+<li><b>What the reader understood from the row.</b> D1 reads the row as text ("Age: 52; ChestPainType: ASY …") and
+turns it into a vector of 1,024 numbers. That vector carries <i>meaning</i>, for example that "ASY chest pain" sounds
+risky.</li>
+</ol>
+<p><b>How S4 is built, for each new table:</b></p>
+<ul>
+<li>The 1,024-number vector is squeezed to its 16 most important directions (PCA, fit on the 50 labelled rows only). With
+only 50 rows, 1,024 extra columns would drown the real numbers. The test showed this: with all 1,024 it scored 0.754 on
+dev, with 16 it scored 0.774.</li>
+<li>The row's numbers and those 16 parts sit side by side.</li>
+<li>A logistic regression learns from the 50 labelled rows and scores the other 200.</li>
+</ul>
+<div class="box ex"><strong>Real-life picture.</strong> A doctor reads a patient's lab results (the numbers) and also the
+written note "patient has chest pain at rest" (the meaning). Using both beats using either alone.</div>
+<p><b>Why it matters:</b> numbers alone (logistic regression) score 0.743; meaning alone (D1's vector) scores 0.736; both
+together score <b>0.757</b>, the first time one of our models ties random forest. Blended with the forest it reaches
+<b>0.763</b>, better on 41 of 55 tables.</p>
+<div class="tw"><table>
+<tr><th>Arm (dev, 23 tables)</th><th>Dev ROC-AUC</th></tr>
+<tr><td>logistic regression on numbers</td><td>0.778</td></tr>
+<tr><td>random forest</td><td>0.807</td></tr>
+<tr><td>base: numbers + all 1,024 dims</td><td>0.728</td></tr>
+<tr><td>base: numbers + 16 parts</td><td>0.760</td></tr>
+<tr><td>D1: numbers + all 1,024 dims</td><td>0.754</td></tr>
+<tr><td><b>D1: numbers + 16 parts (chosen)</b></td><td><b>0.774</b></td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>S4 on the 55 against</th><th>Scores</th><th>Gain (95 %)</th><th>Better on</th><th>Verdict</th></tr>
+<tr><td>logistic regression</td><td>0.743 → 0.757</td><td>+0.014 (+0.002 to +0.029)</td><td>28/55</td><td><span class="tag ok">KEEP</span></td></tr>
+<tr><td>D1's vector alone</td><td>0.736 → 0.757</td><td>+0.021 (+0.006 to +0.038)</td><td>32/55</td><td><span class="tag ok">KEEP</span></td></tr>
+<tr><td>S2</td><td>0.737 → 0.757</td><td>+0.020 (+0.002 to +0.039)</td><td>36/55</td><td><span class="tag ok">KEEP</span></td></tr>
+<tr><td>random forest</td><td>0.757 → 0.757</td><td>−0.0003 (−0.015 to +0.014)</td><td>29/55</td><td>tie</td></tr>
+</table></div>
+<p><b>Also tried:</b> the forest with the 16 parts as extra columns (S4f): dev 0.777 vs the forest's 0.807. With 50 rows,
+16 extra columns only distract the trees; not run on the 55. <b>Blend B2</b> (0.8 × forest + 0.2 × S4): <b>0.763</b>,
++0.006 (+0.003 to +0.009), <b>better on 41/55</b>: the steadiest gain so far, under the +0.01 bar.</p>
+<div class="box warn"><strong>Caveat.</strong> On dev, S4 was slightly below logistic regression (0.774 vs 0.778); on the
+55 it was above (+0.014). Dev and selection disagree, so this result waits for the fresh exams.</div>
+
+<h3>8. The 1B reader: a three-times bigger GLiNER (dev probe)</h3>
+<p>GLiNER2.5-Decide-1B (Apache-2.0, 1.19 billion weights, vectors of 1,792). Rule fixed before: passes if dev <i>mean</i>
+≥ 0.7325.</p>
+<div class="tw"><table>
+<tr><th>Reader (dev, 23 tables)</th><th>mean</th><th>both</th><th>score</th></tr>
+<tr><td>base</td><td>0.7225</td><td>0.7198</td><td>0.7212</td></tr>
+<tr><td>D1 checkpoint-4233</td><td>0.7498</td><td>0.7535</td><td>0.7516</td></tr>
+<tr><td><b>1B</b></td><td><b>0.7610</b></td><td>0.7421</td><td>0.7515</td></tr>
+</table></div>
+<p><b>Conclusion:</b> it passes clearly (+0.039 on <i>mean</i> over base). Next: S2 retrained on its vectors and judged on
+the 55 against S2 (0.737). Its 809 training-table vectors are being made on Colab (263 of 809 at 13:55; Mac checks on the
+same table: cosine ≥ 0.99999976 across machines).</p>
+<div class="box ex"><strong>In simple words.</strong> A translator with a bigger vocabulary. Without any training on our
+tables, the 1B's notes let a simple clerk score 0.761 on dev, against 0.723 with the base translator and 0.750 with
+D1's trained one. "Cosine ≥ 0.9999" means the vectors made on Colab and on the Mac for the same rows are the same, so we
+can safely mix machines.</div>
+
+<h3>9. GLiDE (Fastino's decision models): first timing</h3>
+<p>GLiDE answers a typed question about a JSON "state" with a calibrated probability. Five sizes are pinned (0.4B, 0.8B,
+2B, 9B, 27B); 0.4B and 2B are downloaded, 9B is downloading. On the Mac's CPU, 0.4B: load 34 s; <b>zero-shot 4.1 rows a
+second</b> (344 tokens a row); <b>few-shot with 50 labelled rows in the state: 0.06 rows a second</b> (6,497 tokens a
+row), so few-shot needs the GPU or a rented machine. Its licence (Fastino Community License) is free below $10 M revenue;
+the owner accepted it on 9 December.</p>
+<div class="box ex"><strong>In simple words.</strong> GLiDE is a "decision" model: you give it a record, for example
+<code>{"Age": 52, "ChestPainType": "ASY", "Cholesterol": 230}</code>, and a question, "Is HeartDisease equal to yes?",
+and it returns a probability. Zero-shot it answers from what it already knows; few-shot it also reads 50 labelled
+patients first. Zero-shot is fast enough for the Mac; few-shot is about 70 times slower because the prompt is 19 times
+longer.</div>
+
+<h3>10. Checkpoint averaging of D1, and what is still running</h3>
+<p><b>avg_all</b> (all eight saved copies of D1, weights averaged): dev score <b>0.742</b> (mean 0.741, both 0.743) against
+D1's single chosen copy 0.752 and the bar 0.7486 → <b>no gain, not tuned</b>. <b>avg_win</b> (the three copies around the
+best) was being measured at 14:10.</p>
+<div class="box ex"><strong>In simple words.</strong> Imagine photos of a student taken through a term. Picking the day
+they were sharpest (checkpoint-4233) beat a blend of all the days: the blend mixes good days with tired ones.</div>
+<div class="tw"><table>
+<tr><th>Job</th><th>Where</th><th>Rule</th></tr>
+<tr><td>Checkpoint averaging of D1 (avg_win), dev probe</td><td>Mac GPU</td><td>tuned on the 55 if dev ≥ 0.7486</td></tr>
+<tr><td>GLiDE-0.4B as a reader (R4), then GLiDE 0.4B and 2B zero-shot (G1) on dev</td><td>Mac GPU, after the averages</td><td>R4 passes at dev mean ≥ 0.7325</td></tr>
+<tr><td>1B vectors of the 809 training tables</td><td>Colab T4</td><td>for S2 on the 1B</td></tr>
+<tr><td>D3a and D3b (which rows make a better reader)</td><td>Vast RTX 5880 Ada 48 GB (14:08; the 24 GB RTX 4090 was too small: D's batch-16 run needed 35.5 GB)</td><td>section below</td></tr>
+</table></div>
+
+<h3>11. D3: which rows make a better reader? (started)</h3>
+<p>The rebuild of big1's rows matched the original file byte for byte, so every row's task kind is known. <b>D2's rows
+were 61 % made-up column tasks</b> ("V3 is very high", 99,307 rows), 23 % real targets (37,572), 16 % one-against-rest
+(25,621). Two runs, one change each:</p>
+<ul>
+<li><b>D3a:</b> D2's rows without the made-up tasks (63,193 rows, 775 tables). Were the made-up tasks the harm?</li>
+<li><b>D3b:</b> D1's rows plus the real-target rows of 241 extra free tables (128,631 rows). Do more real tables beat D1?</li>
+</ul>
+<p>Chosen on dev by S1's probe; tuned on the 55 only if dev beats D1's 0.7516 by ≥ 0.005. About $0.7 of the $2.14 credit.</p>
+<div class="box ex"><strong>In simple words.</strong> We now know the book matters. D3a asks: if we tear out big1's
+made-up exercises ("Is cholesterol very high?") and keep only real questions ("Does this patient have heart disease?"),
+does big1's book become as good as cross's? D3b asks: if we add 241 more real tables' questions to D1's book, does the
+student learn more?</div>
+
+<h2 id="lessons-new-in-these-24-hours">Lessons (new in these 24 hours)</h2>
+<ol>
+<li><b>Rows over method.</b> LoRA and full fine-tuning tie on the same rows (D2 vs G1); different rows move the score
+by 0.013–0.017 (D1 vs D2, G1).</li>
+<li><b>The 54 non-free tables cost nothing to drop</b> (D1 = cross).</li>
+<li><b>Choose saved copies with S1's probe, not dev loss.</b> The probe takes minutes and picked a copy (D1 4233) whose
+reader passed the keep rule.</li>
+<li><b>Reading the labelled rows at answer time is the right structure.</b> S1 → S2 → S4: each step that lets the model
+see the 50 rows while answering moved us closer to the forest without per-table tuning.</li>
+<li><b>Meaning needs to be compressed when rows are few.</b> 1,024 dims beside the numbers hurt (0.754 dev); 16 parts help
+(0.774 dev). Trees can't use those 16 parts at 50 rows.</li>
+<li><b>Bigger readers help.</b> The 1B's vectors beat base by 0.039 on dev.</li>
+<li><b>A lower learning rate is not the fix</b> for full fine-tuning (L1/L2).</li>
+<li><b>Big1's "made-up task" share was 61 %, not 38 %</b>: averages over a whole set can hide what one part holds.</li>
+</ol>
+
+<h2 id="problems-and-fixes">Problems and fixes</h2>
+<div class="tw"><table>
+<tr><th>Problem</th><th>Fix</th></tr>
+<tr><td>Colab dropped the runtime for inactivity (twice); the Drive mount needs the owner's own click</td><td>every job writes to Drive and skips finished work on restart; 354 S2 tables were made on the Mac instead</td></tr>
+<tr><td>On the Mac's GPU, batch 32 was about 3× slower than batch 1 for embedding</td><td>measured, switched to batch 1 (same vectors, checked)</td></tr>
+<tr><td>S1's probe ran an extra slow pass at batch 32</td><td>removed; the answer is taken from the batch-1 pass</td></tr>
+<tr><td>The 1B on Colab took 4.5–5 h, not the 1 h first estimated</td><td>corrected and told; runs in the background</td></tr>
+<tr><td>The PyPI package called "glide" is an unrelated tool</td><td>GLiDE's real code is inside each model folder; loaded from there at a pinned revision</td></tr>
+<tr><td>Vast's direct SSH port refused connections for a few minutes after renting</td><td>retried until open; nothing sent before the machine answered</td></tr>
+<tr><td>The first D3 machine (RTX 4090, 24 GB) was too small: D's batch-16 run had peaked at 35.5 GB</td><td>found from D's own log before training started; destroyed after about $0.06 and replaced by a 48 GB RTX 5880 Ada</td></tr>
+</table></div>
+
+<h2 id="cost">Cost</h2>
+<ul>
+<li>Vast: D runs $1.26 (machine destroyed after the files were home and their SHA-256 matched); credit left $2.14; D3 is
+running on a 48 GB card at $0.535 an hour (about $0.7 in all; the 24 GB card cost about $0.06 before it was swapped).</li>
+<li>Colab: about 2.8 compute units for S2 and about 2.2 an hour for the 1B vectors; about 109 units left. No units bought.</li>
+<li>No Claude model in any test. No sealed or test row left the Mac.</li>
+</ul>
+
+<h2 id="what-comes-next">What comes next</h2>
+<ol>
+<li>D3a/D3b home → copy choice on dev → tuned score if they earn it.</li>
+<li>S2 on the 1B's vectors (S2b) and S4 with the 1B's 16 parts.</li>
+<li>GLiDE: reader probe, zero-shot on dev for 0.4B → 9B; few-shot on a rented GPU if zero-shot is promising.</li>
+<li>Then the approved plan's tracks: augmentation, more tables, synthetic data, and finally the two fresh exams (F1, F2)
+for the finalists: D1, the best S model, the best blend, forest and logistic regression.</li>
+</ol>
+
+<h2 id="s">خلاصه به فارسی</h2>
+<div dir="rtl" style="font-family:Vazirmatn,Tahoma,sans-serif;font-size:16px;line-height:1.9">
+<p>در این ۲۴ ساعت مهم‌ترین درس این بود که <b>نوع ردیف‌های آموزشی مهم‌تر از روش آموزش است</b>.
+LoRA و آموزش کامل روی ردیف‌های یکسان نتیجهٔ یکسان دادند. حذف ۵۴ جدول غیرآزاد هم هیچ هزینه‌ای نداشت
+(D1 ۰.۷۴۱ در برابر cross ۰.۷۴۰)، پس مدل کاملاً قابل‌فروش به خوبی cross است.</p>
+<p>ساختار جدید (خواننده + مقایسه‌گر) کار کرد. S2 بدون هیچ تنظیم برای هر جدول، با cross مساوی شد
+و احتمال‌های بسیار قابل‌اعتمادتری داد. S4 (اعداد خود ردیف به‌علاوهٔ ۱۶ جزء از معنای D1) برای اولین بار با
+random forest مساوی شد (۰.۷۵۷). ترکیبش با forest به ۰.۷۶۳ رسید و در ۴۱ جدول از ۵۵ بهتر بود.</p>
+<p>خوانندهٔ بزرگ‌تر (1B) روی dev ۰.۷۶۱ گرفت؛ بزرگ‌ترین بهبود خواننده تا امروز. TabPFN (۰.۷۶۹) هنوز جلوتر است،
+و هر ادعایی باید در آزمون‌های تازهٔ F1 و F2 تأیید شود.</p>
+</div>
+

@@ -9,7 +9,7 @@ there.
 
 - **Full fine-tuning does not fit the Mac.** F0 grew to 59 GB and passed the swap rule at step 138 (ledger T13, L25).
 - **Day 2's 22 small retrains take about 18 h one after another.** On the Mac's single GPU they take days.
-- **Colab is available until the end of 2026-12-08** (Google AI Pro, compute units). The owner approved sending pool
+- **Colab is available until 2026-12-09 08:00 Mac time** (the owner, 2026-12-08; first noted as the end of 2026-12-08) (Google AI Pro, compute units). The owner approved sending pool
   rows 1–250 of the 55 selection tables (2026-12-06 11:05 local). Test rows never leave the Mac.
 
 ## The machine (snapshot `day2_out/env/`, taken 2026-12-06 09:00 UTC)
@@ -208,3 +208,46 @@ Rerun the script at the end of each day; it copies only what changed.
   although cells were running in the background with `setsid nohup`). Lesson: a run of many hours needs the tab
   active (a cell in the foreground printing, or the person present); background processes do not count as activity.
   The runtime is gone, so nothing is being paid; cell 7 is not needed.
+
+## 2026-12-08: big1_lowlr (short retrain), waiting for a GPU
+
+- 03:12: bundle `big1_lowlr` built and copied to Drive (`dclab_stage2b/big1_lowlr/`): big1 part 0's rows, dev rows and
+  script, encoder lr 5e-6; `colab_lowlr.sh` runs it in the foreground of notebook cell 8. Rule in EXPERIMENTS.md.
+- 03:14–03:25: units 125.49 (Colab ends tonight). G4 asked: an L4 was given; A100 asked: a T4; G4 again: a T4. Each
+  was deleted unused (0 active sessions after). No G4 or A100 was free. Retry later; the Drive mount needs the
+  owner's click on Google's permission page.
+- 03:40: the owner allowed the L4 for this run ("Yes, L4 now"). Bundle changed before any run: gradient
+  checkpointing on (batch 16 fits in 24 GB; same math), `colab_lowlr.sh` allows L4 and has a 50-step `probe` mode.
+- 03:42: an unknown T4 session was found running (about 2.2 units an hour; most likely a Reconnect on this tab, whose
+  runtime type Colab had switched to T4) and terminated. L4 asked at 03:44: a T4 was given, deleted unused. No A100,
+  G4 or L4 free. Units 125.45. The runtime type is left on G4, so a Reconnect never asks for a T4.
+- Lesson: after a refused GPU, Colab switches the notebook's runtime type to the GPU it gave. A later Reconnect then
+  asks for that weaker GPU. Set the type back before leaving the tab.
+- 04:01: the owner connected an L4 (NVIDIA L4, 23 GB, 2.73 units an hour). Drive mount timed out once (04:04), then
+  mounted. Probe (50 steps, checkpointing on, batch 16): 2.69 s a step, 8.5 GB peak, projected 7.6 h (the G4's probe
+  said 0.44 s, its run 0.28 s, so the run may be faster than the probe).
+- 04:16: run started in notebook cell 9 (foreground): 162,498 rows (2 empty rows dropped, as in part 0), 10,156 steps,
+  warmup 1,015. First reading: 2.33 s a step, about 6.5 h left. Units 124.93.
+- 04:26: the owner's idea, a second Colab session that tries for a G4 or A100 every 20 minutes while the L4 trains
+  (never interrupting it). Tried with a second notebook (`dclab_stage2b/stage2b_lowlr_fast.ipynb`, writing to
+  `big1_lowlr_fast/`): Colab answered "Too many sessions": this plan allows one GPU session at a time. Cancelled; the
+  L4 run was not touched (still running, 9.2 GB). Lesson: on this Colab plan, a second GPU runtime needs the first
+  one ended; parallel tries are not possible.
+
+### 2026-12-08 ~07:45: big1_lowlr lost at step 5,303 of 10,156 (52 %)
+- Found at 10:37: the Colab tab in the browser pane had closed, the notebook showed "Connect" and Manage sessions
+  listed no session. The runtime was gone; its last output was step 5,303 (3 h 29 min in, 2.32 s a step).
+- Dev loss so far: 13.28, 13.26, 13.19, 13.08 (part 0 at encoder lr 1e-5: 12.81 at its first check, 11.96 best).
+- Nothing reached Drive: the script copied `whole_best` only at the end, and the checkpoints lived on the runtime's
+  local disk. About 3.5 h of L4 (~10 units) lost.
+- Cause not known for sure: the tab closed (the pane was hidden, then closed) and the runtime was then recycled, or
+  the runtime ended first. Either way the design was wrong.
+- Lesson (L46): a Colab run must copy its best checkpoint to Drive at every evaluation, not only at the end.
+
+### 2026-12-08 10:50-11:10: big1_lowlr rerun, waiting for a G4 or A100
+- The owner: "Rerun on G4 only", then "A100 is fine too". colab_lowlr.sh now accepts only a G4 or an A100 and copies
+  the best checkpoint to Drive (out/best_ckpt) after each improving check (L46); manifest rehashed.
+- G4 asked: Colab gave a T4, then a CPU runtime; A100 asked: a T4 again. Each deleted unused (no units spent on them
+  beyond a minute). Runtime type set back to A100; retry every 30 min.
+- 11:15: the owner allowed the L4 again; Colab gave a T4 for an L4 too (deleted). 11:20, the owner: "leave the colab
+  for now". No runtime left; retries stopped. big1_lowlr's bundle (G4, A100 or L4; Drive saver) stays ready on Drive.

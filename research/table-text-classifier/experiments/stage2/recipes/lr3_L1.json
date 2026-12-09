@@ -1,0 +1,9 @@
+{
+ "id": "lr3_L1",
+ "start": "colab:lr3_L1/whole_best",
+ "what": "lr3 L1 (Vast.ai RTX PRO 5000; full fine-tuning on big1_plain part 0, one schedule, encoder lr 5e-6, seed 42): whole_best, tuned with BC3's settings like G1 (big1_best); rule in EXPERIMENTS.md, 2026-12-08 11:45. 'colab:' is only the loader's prefix: the copy lives in exp/vast/lr3/out/L1",
+ "tune": {
+  "num_epochs": 10,
+  "task_lr": 0.0003
+ }
+}

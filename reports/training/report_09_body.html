@@ -1,0 +1,184 @@
+<!-- report 9's words (2026-12-09, the whole day); build_report_09.py gives them the v3 look -->
+<!--CARDS-->
+
+<div class="cards">
+  <div class="card"><div class="k">Best single model</div><div class="v">0.761</div><div class="n">S4 on D3b's reader; forest 0.757: a tie within noise</div></div>
+  <div class="card"><div class="k">Best model with no tuning per table</div><div class="v">0.747</div><div class="n">S2b: the comparer on the 1B's vectors (candidate)</div></div>
+  <div class="card"><div class="k">Bigger reader (1B), untrained</div><div class="v">0.742</div><div class="n">passed its gate; as good as our trained D1 (0.736)</div></div>
+  <div class="card"><div class="k">Spent today</div><div class="v">$1.03</div><div class="n">Vast, plus about 10 Colab units; nothing else</div></div>
+</div>
+
+<!--BODY-->
+
+<h2 id="the-day-in-five-sentences">The day in five sentences</h2>
+<ol>
+<li><b>Our best single model now ties the random forest.</b> S4 (the row's own numbers + 16 parts of the reader's
+meaning, in a logistic regression) on D3b's reader scores 0.761 on the 55 tables; the forest scores 0.757. The gap is
+inside the noise, so it is a tie, not a win.</li>
+<li><b>A trained comparer works, and it works better on a bigger reader.</b> S2 (a small comparer trained across 809
+tables) passed its rule this morning (0.723 → 0.737). On the 1B's vectors, made on Colab, it reaches 0.747: our best
+model that needs no training per table. Its extra gain is not proven, so it is kept as a candidate only.</li>
+<li><b>The untrained 1B reads as well as our trained 0.49B.</b> 0.742 against 0.736, so retraining the 1B is worth a
+rented GPU: three runs (E1, E1b, E2) are ready for tomorrow.</li>
+<li><b>More real tables gave a better reader on paper, not in the tuned test.</b> D3b (809 tables) led D1 by 0.029 on
+the 23 dev tables, but only by 0.007 on the 55 frozen, and it lost by 0.008 when tuned per table. Choosing the best of
+nine copies on 23 tables over-promised.</li>
+<li><b>Some ideas were closed for good.</b> Averaging saved copies does not help; GLiDE answering with no labelled rows
+is a coin flip at every size tried; D3a (without the made-up tasks) broke in training and answers nothing.</li>
+</ol>
+<div class="box warn"><strong>The honest limit.</strong> TabPFN (0.769, a reference only; its outputs never train us) is
+still ahead. The 55 selection tables have been read many times, so every score on them is a little optimistic. Only
+the two fresh exams planned at the end (F1 and F2) can support a claim.</div>
+
+<h2 id="how-to-read-the-numbers">How to read the numbers</h2>
+<div class="box ex"><strong>The task.</strong> A company gives us a table and labels 50 of its rows (for example 50
+customers: left or stayed). The model must rank the next 200 rows from "most likely yes" to "most likely no".</div>
+<div class="box ex"><strong>ROC-AUC in one line.</strong> Take one real "yes" row and one real "no" row. ROC-AUC is the
+chance the model puts the "yes" row higher. 0.5 is a coin flip; 0.761 means about 76 pairs in 100 are ordered right.</div>
+<ul>
+<li><b>Dev tables (23):</b> where we choose. <b>Selection tables (55):</b> where a choice is judged, once.</li>
+<li><b>The keep rule</b> (written before each run): a gain of at least +0.01, better on more than half of the 55
+tables, and the 95 % range of the gain above zero. Anything else is "drop" or "tie": not proven.</li>
+<li><b>Frozen</b> means the model only reads rows and a small model learns from the 50 labelled rows.
+<b>Tuned</b> means the whole model is retrained a little on each table's 50 rows.</li>
+</ul>
+
+<h2 id="the-scoreboard-tonight">The scoreboard tonight (the 55 tables, 50 labelled rows)</h2>
+<div class="tw"><table>
+<tr><th>Model</th><th>What it is</th><th>Sellable</th><th>ROC-AUC</th><th>Note</th></tr>
+<tr><td>TabPFN</td><td>a pre-trained table model</td><td>reference only</td><td>0.769</td><td>never trains us</td></tr>
+<tr><td>Forest + S4 blend</td><td>0.8 × forest rank + 0.2 × S4 rank</td><td><span class="tag ok">yes</span></td><td>0.763</td><td>better on 41/55; a blend, not one model</td></tr>
+<tr><td><b>S4 on D3b's reader</b></td><td>row numbers + 16 parts of D3b's reading</td><td><span class="tag ok">yes</span></td><td><b>0.761</b></td><td>best single model; tie with forest</td></tr>
+<tr><td>Random forest</td><td>trees on the row's numbers</td><td><span class="tag ok">yes</span></td><td>0.757</td><td>the bar</td></tr>
+<tr><td>S4 on D1's reader</td><td>same, D1's reader</td><td><span class="tag ok">yes</span></td><td>0.757</td><td>this morning's tie</td></tr>
+<tr><td>S4 on the 1B</td><td>same, the 1B's reader</td><td><span class="tag ok">yes</span></td><td>0.757</td><td>no gain over D3b</td></tr>
+<tr><td><b>S2b</b></td><td>comparer on the 1B's vectors</td><td><span class="tag ok">yes</span></td><td><b>0.747</b></td><td>no tuning per table; candidate</td></tr>
+<tr><td>D3b frozen</td><td>D3b's reader + logistic regression</td><td><span class="tag ok">yes</span></td><td>0.743</td><td>+0.007 over D1's reader, not proven</td></tr>
+<tr><td>1B frozen</td><td>untrained 1B + logistic regression</td><td><span class="tag ok">yes</span></td><td>0.742</td><td>passed its gate</td></tr>
+<tr><td>D1 tuned</td><td>our clean LoRA copy, tuned per table</td><td><span class="tag ok">yes</span></td><td>0.741</td><td>ties cross (0.740)</td></tr>
+<tr><td>S2</td><td>comparer on base vectors</td><td><span class="tag ok">yes</span></td><td>0.737</td><td>KEEP this morning</td></tr>
+<tr><td>D3b tuned</td><td>D3b, tuned per table</td><td><span class="tag ok">yes</span></td><td>0.733</td><td>lost to D1</td></tr>
+<tr><td>Base GLiNER frozen</td><td>untouched reader + logistic regression</td><td><span class="tag ok">yes</span></td><td>0.723</td><td>the starting point</td></tr>
+</table></div>
+
+<h2 id="every-test-of-the-day">Every test of the day, in order</h2>
+<div class="tw"><table>
+<tr><th>Time</th><th>Test</th><th>Result</th><th>Verdict</th></tr>
+<tr><td>07:45</td><td>S2: comparer trained across 809 tables (base reader)</td><td>0.723 → 0.737 on the 55</td><td><span class="tag ok">KEEP</span></td></tr>
+<tr><td>11:00</td><td>D1: cross's recipe without the 54 non-free tables</td><td>0.741 vs cross 0.740</td><td>tie</td></tr>
+<tr><td>13:25</td><td>Blend forest + S2</td><td>0.757 → 0.762</td><td>drop (+0.005)</td></tr>
+<tr><td>13:28</td><td>S4: numbers + D1's reader</td><td>0.757 = forest</td><td>tie (KEEP vs logistic)</td></tr>
+<tr><td>13:45</td><td>Blend forest + S4</td><td>0.757 → 0.763, 41/55</td><td>drop (+0.006)</td></tr>
+<tr><td>13:50</td><td>D2's reader (big1 rows, LoRA)</td><td>0.731 frozen</td><td>drop</td></tr>
+<tr><td>14:25</td><td>1B reader and copy averages (dev)</td><td>1B 0.761 vs base 0.723</td><td>1B passes</td></tr>
+<tr><td>14:35</td><td>GLiDE-0.4B as a reader (dev)</td><td>0.740</td><td>passes, weaker than 1B</td></tr>
+<tr><td>14:30–14:58</td><td>GLiDE 0.4B and 2B, no labelled rows (dev)</td><td>0.538 and 0.560</td><td>coin flip</td></tr>
+<tr><td>15:56</td><td>D3a and D3b trained on Vast</td><td>18 copies home, checked</td><td>done, $0.97</td></tr>
+<tr><td>16:49</td><td>Averaged D1 copies, tuned on the 55</td><td>0.738 vs 0.741</td><td>drop</td></tr>
+<tr><td>18:11</td><td>D3b's best copy (dev)</td><td>0.781 vs D1 0.752</td><td>to the 55</td></tr>
+<tr><td>18:45</td><td>D3a's copies (dev)</td><td>0.72 falling to 0.57</td><td>training broke</td></tr>
+<tr><td>19:35</td><td>1B gate on the 55</td><td>0.742 vs base 0.723</td><td><span class="tag ok">KEEP</span>: rental allowed</td></tr>
+<tr><td>19:40</td><td>Review of 213 left-out tables</td><td>41 clean tables kept</td><td>done</td></tr>
+<tr><td>20:45</td><td>S2b: comparer on the 1B's vectors</td><td>0.747 (S2 0.737)</td><td>drop by rule; candidate</td></tr>
+<tr><td>21:29</td><td>D3b tuned on the 55</td><td>0.733 vs D1 0.741</td><td>drop</td></tr>
+<tr><td>21:50</td><td>D3b frozen on the 55</td><td>0.743 vs D1 0.736</td><td>drop (+0.007)</td></tr>
+<tr><td>22:00</td><td>S4 on D3b's reader</td><td>0.761 vs forest 0.757</td><td>tie (best single)</td></tr>
+<tr><td>22:05</td><td>S4 on the 1B</td><td>0.757</td><td>drop</td></tr>
+</table></div>
+
+<h2 id="each-test-in-simple-words">Each test in simple words</h2>
+
+<h3>S2: a comparer trained across many tables (KEEP)</h3>
+<p>GLiNER turns each row into a list of numbers (a vector) that carries its meaning. S2 is a small model on top. It
+practised thousands of small exams on 809 training tables: see a few labelled rows, guess the others, learn from
+mistakes. On the 55 it lifted the untouched reader from 0.723 to 0.737 and gave much more trustworthy probabilities.</p>
+<div class="box ex"><strong>In simple words.</strong> A clerk who has judged thousands of files learns how to judge a
+new pile from 50 examples. The clerk, not only the translator, was holding us back.</div>
+
+<h3>D1: we don't need the non-free tables</h3>
+<p>Cross, our earlier best copy, was trained with 54 tables whose licences forbid selling. D1 is the same recipe without
+them: 0.741 against 0.740. Nothing was lost, so a fully sellable model is as good as cross.</p>
+
+<h3>S4 and the blends: numbers + meaning</h3>
+<p>S4 puts the row's exact numbers beside 16 parts of the reader's meaning (PCA: the 16 strongest directions of the
+vector) into one logistic regression. On D1's reader it tied the forest (0.757). Blending it with the forest gave 0.763
+and was better on 41 of 55 tables, but the gain (+0.006) is below our +0.01 bar, and a blend is two models.</p>
+
+<h3>The 1B: a bigger reader</h3>
+<p>GLiNER2.5-Decide-1B is 2.5 times bigger than our base. Untrained, its vectors scored 0.761 on dev and 0.742 on the 55
+(base 0.723, our trained D1 0.736). It passed the gate we set before renting a GPU for it. Colab read the 809 training
+tables with it (about 5.5 hours on a T4; the vectors match the Mac's to 0.9999998), and the comparer retrained on them
+(S2b) reached 0.747. In S4 it adds nothing over D3b (0.757): S4 keeps only 16 directions, and the numbers do most of
+the work there.</p>
+
+<h3>GLiDE: a different company model</h3>
+<p>As a reader, GLiDE-0.4B passed (dev 0.740) but is weaker than the 1B. Asked directly, with no labelled rows, GLiDE
+0.4B and 2B were near a coin flip (0.538 and 0.560). Knowledge alone does not rank these rows; the 9B and 27B are not
+worth renting for that.</p>
+
+<h3>D3: which training rows make a better reader?</h3>
+<p>Two LoRA runs on a rented RTX 5880 Ada (about 1 h 45 min, $0.97). <b>D3a</b> (the big1 rows without the made-up
+column tasks) broke: its loss jumped after about step 500 and never came back, so its question is still open.
+<b>D3b</b> (D1's rows + 241 more free tables, 128,631 rows) looked much better on dev (0.781 vs 0.752), but on the 55 it
+is only +0.007 frozen and −0.008 tuned.</p>
+<div class="box ex"><strong>In simple words.</strong> A student who read more books writes better summaries (frozen),
+but is not faster at learning a new class from 50 examples (tuned). We chose D3b's copy by its summaries, so the tuned
+test was a different skill.</div>
+
+<h3>Copy averaging: closed</h3>
+<p>Averaging the weights of several saved copies of D1 looked +0.0025 better on dev but was −0.004 on the 55. The dev
+lead was noise. Not tried again.</p>
+
+<h3>More clean tables (L1)</h3>
+<p>213 downloaded tables had been left out only because their target column's name did not look like an outcome. 172 are
+free to use; each was judged by hand: 66 accepted (6 with the right outcome column), 9 left for the owner, 97 rejected
+(ids, dates, counts, copies). The automatic check then removed 24 more (one column giving away the answer, nothing to
+learn, too few rows, and one copy of an evaluation table). <b>41 new clean tables, 16,197 rows</b>, for training only.</p>
+
+<h2 id="lessons">Lessons</h2>
+<ol>
+<li><b>Choose a copy with the method it will be used with.</b> A frozen probe on 23 tables over-promised by about 0.02
+for tuning.</li>
+<li><b>The best of many copies on a few tables is optimistic.</b> D3b: +0.029 on dev became +0.007 on the 55.</li>
+<li><b>A bigger reader helps everything built on vectors</b> (logistic regression, the comparer), but not S4, whose 16
+directions already carry what it needs.</li>
+<li><b>The comparer's own gain shrinks on a better reader</b> (+0.014 on base, +0.006 on the 1B).</li>
+<li><b>Averaging copies does not help; GLiDE with no labelled rows is a coin flip.</b> Both closed.</li>
+<li><b>Free-trial clouds have no GPUs</b> (Azure refused the quota), and Colab's A100 and G4 were not free tonight.</li>
+</ol>
+
+<h2 id="problems-and-fixes">Problems and fixes</h2>
+<div class="tw"><table>
+<tr><th>Problem</th><th>Fix</th></tr>
+<tr><td>Colab stopped the runtime twice when idle (14:46, 17:48)</td><td>Restarted; finished tables were skipped, nothing lost</td></tr>
+<tr><td>A safety check stopped D3a's scoring on exact 50/50 ties</td><td>Ties are now allowed; the check still catches real mismatches</td></tr>
+<tr><td>The night script ran S4 on dev twice instead of the 55</td><td>Rerun on the 55 by hand (seconds)</td></tr>
+<tr><td>Colab gave a T4 when A100 and G4 were asked for</td><td>Stopped it to save units; the three 1B runs go to Vast</td></tr>
+<tr><td>Azure free trial: GPU quota refused</td><td>Recorded; needs an upgrade to pay-as-you-go (owner's choice)</td></tr>
+</table></div>
+
+<h2 id="cost">Cost</h2>
+<ul>
+<li><b>Vast:</b> D3 on an RTX 5880 Ada ($0.97) and a short RTX 4090 ($0.06) = <b>$1.03</b>. Credit left: $0.72. Machine destroyed after its files were checked.</li>
+<li><b>Colab:</b> about 10 compute units (S2's vectors and the 1B's vectors on a T4). <b>298.96 units left.</b></li>
+<li><b>Azure:</b> nothing (the trial has no GPU).</li>
+<li><b>The Mac:</b> every evaluation, every comparer and every S4 run. No evaluation row left the Mac.</li>
+</ul>
+
+<h2 id="what-comes-next">What comes next</h2>
+<ol>
+<li><b>Tomorrow, after the Vast credit:</b> three 1B LoRA runs, one by one: <b>E1</b> (D1's rows), <b>E1b</b> (D3b's
+rows), <b>E2</b> (D3b + the 41 new tables). About $9–13. Each pair differs by one thing.</li>
+<li><b>The 9 tables waiting for the owner</b> (unclear outcomes) in <code>collect/review213/decisions.csv</code>.</li>
+<li><b>S3:</b> a smarter comparer (attention over the labelled rows), the next step toward beating the forest.</li>
+<li><b>The fresh exams F1 and F2</b> at the end, for the finalists: S4-D3b, S2b, D1, the forest blend.</li>
+</ol>
+
+<h2 id="fa">خلاصه به فارسی</h2>
+<div dir="rtl">
+<p>امروز بهترین مدل تکی ما، <b>S4 با خوانندهٔ D3b</b>، روی ۵۵ جدول ۰.۷۶۱ گرفت. جنگل تصادفی ۰.۷۵۷ است، پس این دو در حد نویز برابرند، نه برد قطعی.</p>
+<p>مقایسه‌گر آموزش‌دیده (S2) قانونش را گذراند. روی بردارهای مدل بزرگ‌تر 1B که در Colab ساخته شد، به ۰.۷۴۷ رسید (S2b). این بهترین مدل بدون آموزش برای هر جدول است و فعلاً فقط نامزد است.</p>
+<p>مدل 1B بدون آموزش به خوبی D1 آموزش‌دیدهٔ ما می‌خواند. پس فردا سه آموزش 1B روی Vast انجام می‌شود (E1، E1b، E2)، با هزینهٔ حدود ۹ تا ۱۳ دلار.</p>
+<p>D3b با جدول‌های بیشتر روی dev خیلی بهتر به نظر می‌رسید، اما روی ۵۵ جدول برتری‌اش کم شد و با آموزش برای هر جدول حتی کمی باخت. آموزش D3a خراب شد. میانگین‌گیری از نسخه‌ها کمک نکرد. GLiDE بدون نمونهٔ برچسب‌دار شیر یا خط است.</p>
+<p>۴۱ جدول تمیز تازه اضافه شد. هزینهٔ امروز ۱.۰۳ دلار Vast و حدود ۱۰ واحد Colab بود.</p>
+</div>

@@ -26,6 +26,14 @@ The detailed reports are beside this file (`2026-12-03_round1_report_0N.html`). 
 | T13 | 2026-12-06 | F0: full fine-tuning smoke test on the Mac | stage 2's base GLiNER2.5-Decide | stopped at step 138 of 200 | no NaN, loss 12.9 → 9.0; process grew to 59 GB and swap passed 6 GB; full fine-tuning moved to Colab |
 | T14 | 2026-12-06 → | Day 2 small retrains (5,000 rows, one change each), on Colab A100 (`C_` runs) and the Mac (`S_` runs) | GLiNER2.5-Decide, LoRA | running | first scores (k = 50, 55 tables): yardstick C_S_y5k 0.701; cards C_S_X2 0.697 (−0.003, drop); random forest 0.757 |
 | T15 | 2026-12-06 | big0: full fine-tuning on stage 2's 98,898 rows (D9 at full size) | GLiNER2.5-Decide, all 486 M weights | trained 08:52 UTC; not scored | 12,361 steps in 76 min on an A100 (bf16, 23.0 GB); validation loss 10.99 → **8.97** (LoRA stage 2: best 9.52); no skipped batch; AUC after tuning decides |
+| T17 | 2026-12-07/08 | big1_plain: full fine-tuning on 650,000 training rows in 4 parts (Colab G4) | GLiNER2.5-Decide, all 486 M weights | parts 0-2 done, part 3 lost (inactivity); G1 scored | dev loss by part 11.96, 12.50, 12.61; **G1 (part 0 best) 0.728 vs BC3 0.740, −0.012 (95 % −0.033 to +0.007), better on 22/55: worse by the rule fixed before; cross stays** |
+| T18 | 2026-12-08 → | big1_lowlr: part 0's rows again, encoder lr 5e-6, one schedule (Colab L4, checkpointing) | GLiNER2.5-Decide, all weights | **lost at 52 %** (runtime gone ~07:45, nothing saved to Drive) | dev loss 13.28 → 13.08 by step 5,303 (part 0 at 1e-5: 12.81 → 11.96); no tuned score |
+| T19 | 2026-12-08 | lr3: full fine-tuning on big1 part 0 at a lower encoder lr (Vast.ai RTX PRO 5000) | GLiNER2.5-Decide, all weights | L1, L2 scored; B2 trained, not scored (the owner) | **L1 0.721, L2 0.730 vs G1 0.728 (−0.008, +0.002) and BC3 0.740 (−0.020, −0.010): a lower learning rate gives no gain**; rule not completed without B2 |
+| T20 | 2026-12-09 | D: LoRA on clean rows (Vast.ai RTX PRO 5000, 2 h 3 min, $1.26): D1 cross's rows minus the 54 non-free tables; D2 big1 part 0 with LoRA | GLiNER2.5-Decide, LoRA r 16 | done | copy chosen by S1's probe on dev: D1 checkpoint-4233 (dev 0.752), D2 checkpoint-3807 (dev 0.725). **D1 tuned 0.741 vs BC3 0.740: a tie with no non-free table**; D1's frozen reader 0.736 (+0.013 over base, KEEP); D2 frozen 0.731 (drop); D1 copies averaged 0.738 (drop) |
+| T21 | 2026-12-09 | S2: a comparer (projection 1024 → 256, 0.26 M weights) trained in practice exams on frozen base vectors of 809 clean tables (Colab T4 + Mac) | GLiNER2.5-Decide untouched | **KEEP** | **0.737 vs S1's 0.723 (+0.014, 95 % +0.004 to +0.025, 34/55); ties BC3 0.740 with clean parts only and no tuning per table; log loss 0.48 vs BC3 1.02; dev curve 200/400/809 tables 0.736/0.738/0.752** |
+| T22 | 2026-12-09 | 1B reader: GLiNER2.5-Decide-1B's frozen vectors (no training) for S1 and for the 809 training tables (Colab T4, 5.5 h); S2b = S2's comparer retrained on them (Mac CPU, 3 seeds) | GLiNER2.5-Decide-1B, untouched | done | **1B + logistic 0.742 vs base 0.723 (+0.019, 39/55, KEEP; the gate for E1 passed); S2b 0.747 vs S2 0.737 (+0.010, 95 % −0.002 to +0.022): drop by the rule, kept as a candidate for F1/F2 (the owner)**; S4 on the 1B 0.757 (no gain) |
+| T23 | 2026-12-09 | D3: LoRA on other rows (Vast RTX 5880 Ada, 1 h 45 min, $0.97): D3a big1 without made-up column tasks; D3b D1's rows + 241 more free tables (128,631 rows) | GLiNER2.5-Decide, LoRA r 16 | done | **D3a broke after ~step 500 (dev 0.72 → 0.57): no answer. D3b dev 0.781 (D1 0.752) but on the 55: frozen 0.743 (+0.007, drop), tuned 0.733 (−0.008 vs D1, drop); S4 on D3b 0.761 vs forest 0.757 (+0.004, tie): the best single model so far** |
+| T24 | 2026-12-10 (planned) | E1, E1b, E2: LoRA on the 1B with D1's rows, D3b's rows, D3b + 41 new L1 tables; one by one on a rented 80–96 GB GPU | GLiNER2.5-Decide-1B, LoRA r 16 | bundles built and checked; waiting for Vast credit | rule in EXPERIMENTS.md "E runs, final plan"; about $9–13 |
 
 ## Lessons learned (read before any new training)
 
@@ -170,6 +178,29 @@ Each lesson names the training it came from. Add new ones at the end of their gr
   model clearly worse (−0.060), though the counts alone score 0.732. The model followed the counts (rank correlation
   0.6) but weighed them worse than a sum, and its probabilities broke (log loss 2.4). A signal that simple code can
   add up should be added by code (a hybrid), not handed to the text model to learn from a few thousand rows.
+
+- **L45 (T17).** Four times the rows did not help: big1's first part (162,500 rows) already gave the best dev loss,
+  and each later part, restarting the learning rate at 1e-5, made it worse. After tuning, its best copy scored 0.012
+  below the cross model (inside noise for "more rows", below the −0.01 bar for serving). More rows are not the lever
+  at this learning rate; a schedule restarted per part is suspect. Log loss improved (0.944 vs 1.021): the big run
+  calibrates better without ranking better.
+
+- **L46 (T18).** A run that saves only at its end loses everything when the runtime goes. big1_lowlr died at 52 % after
+  3.5 h on the L4 with no checkpoint on Drive. Every Colab run copies its best checkpoint to Drive at each evaluation.
+
+- **L47 (T23).** Choose a copy by the method it will be used with. D3b's copy was chosen by a frozen probe on 23 dev
+  tables (+0.029 over D1); tuned per table on the 55 it lost by 0.008. The best of nine copies on 23 tables is
+  optimistic by about 0.02.
+
+- **L48 (T22, T23).** A bigger or better-trained reader lifts what reads its vectors directly (logistic regression, the
+  comparer) but not S4: S4 keeps only 16 directions and the row's numbers carry most of its score (D1, D3b, 1B: 0.757,
+  0.761, 0.757).
+
+- **L49 (T20, T23).** Averaging LoRA copies did not help (D1: −0.004), and a LoRA run on big1 without made-up tasks
+  (D3a) diverged at ~step 500 at D's learning rate: watch the loss of every run in its first 1,000 steps.
+
+- **L50 (T22).** GPUs are not always there when wanted: Colab gave a T4 when an A100 or G4 was asked for, and an Azure
+  free trial has no GPU quota at all. Keep a run ready for two places (Vast and Colab) with the same bundle.
 
 ## Details
 
@@ -435,3 +466,11 @@ Each lesson names the training it came from. Add new ones at the end of their gr
   the Mac. Curves: `exp/colab/curves/big0_train_loss.csv`, `big0_eval_loss.csv`. Full record: `stage2/COLAB_RUNS.md`.
 - **Next:** score best and final on the Mac (tuning on the selection tables at k = 10, 50, 100, 200) against the cross
   LoRA model, random forest and TabPFN.
+
+### T22–T24. The 1B reader, D3, and the E runs (2026-12-09)
+
+Every rule, number and reading is in `research/table-text-classifier/experiments/stage2/EXPERIMENTS.md` (sections from
+"1B: a bigger reader" to "E runs, final plan") and in report 9 (`2026-12-09_round1_report_09_day.html`). Files:
+`exp/s2_1b/vectors` (809 tables, SHA-256 checked, Colab against Mac cosine 0.9999998), `exp/s2b/heads`,
+`exp/vast/d/out/D3a|D3b` (18 copies, checked, the machine destroyed), `exp/colab/E1|E1b|E2` (bundles). L1: 41 new clean
+tables (16,197 rows) from the review of 213, `collect/review213/`; 9 tables wait for the owner.

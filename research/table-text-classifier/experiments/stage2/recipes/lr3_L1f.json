@@ -1,0 +1,9 @@
+{
+ "id": "lr3_L1f",
+ "start": "colab:lr3_L1/whole_final",
+ "what": "lr3 L1 (Vast, full fine-tuning, encoder lr 5e-6, seed 42): the final copy, for step B (copy choice on the dev tables), tuned with BC3's settings",
+ "tune": {
+  "num_epochs": 10,
+  "task_lr": 0.0003
+ }
+}

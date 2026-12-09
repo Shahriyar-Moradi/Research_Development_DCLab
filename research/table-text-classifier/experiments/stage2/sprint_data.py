@@ -2,11 +2,12 @@
 small training files cut from it, one change at a time, each with its own manifest.
 
 Stage 2's `train.jsonl` was shuffled with a generator shared with other steps, so a row's table can't be recovered from
-it. The superset rebuilds the rows from the same 622 training tables with stage 2's own text code (`stage1.to_text`
+it (but see `cross_clean`, 2026-12-09: replaying that generator does recover it). The superset rebuilds the rows from the same 622 training tables with stage 2's own text code (`stage1.to_text`
 with bands cut on the table's rows, no label read for the bands), up to 400 rows a table, seeded by the table's id.
 
     .venv-train/bin/python .../stage2/sprint_data.py superset [--jobs 6]
     .venv-train/bin/python .../stage2/sprint_data.py make NAME          # a spec in sprint_sets.json -> sets/NAME.jsonl
+    .venv-train/bin/python .../stage2/sprint_data.py cross-clean        # D1: cross's own rows minus the non-free tables
 """
 from __future__ import annotations
 
@@ -221,6 +222,59 @@ def extra(jobs: int = 4) -> None:
     print(json.dumps(s, indent=1))
 
 
+def line_tables() -> list[str]:
+    """The table of every line of stage 2's train.jsonl (and train_fit.jsonl, its first lines in the same order), by
+    replaying `stage2.build`'s generator: one permutation per kept table in split order, then the final shuffle. Checked:
+    every table's row count is kept.json's, and each line's column names are its table's (only cells holding "; " differ)."""
+    sp = json.loads((T.RUN / "split.json").read_text())
+    by_id = {T.table_id(e): e for e in T.candidates()}
+    kept = json.loads((T.RUN / "kept.json").read_text())
+    per = int(np.clip(T.TRAIN_ROWS // max(1, len(sp["train"])), T.PER_TABLE_MIN, T.PER_TABLE_MAX))
+    rng = np.random.default_rng(T.SEED)
+    owner: list[str] = []
+    for t in sp["train"]:
+        try:
+            X, y = T.load_table(by_id[t])
+            if X.shape[1] == 0 or len(X) < 50:
+                raise ValueError("no features or too few rows")
+            T.label_words(y)
+        except Exception:  # noqa: BLE001
+            if t in kept:
+                raise RuntimeError(f"{t} failed here but was kept by build: the replay would be wrong")
+            continue
+        rng.permutation(len(X))
+        if t not in kept:
+            raise RuntimeError(f"{t} loaded here but build skipped it: the replay would be wrong")
+        owner += [t] * min(per, len(X))
+    if len(owner) != sum(v["rows"] for v in kept.values()):
+        raise RuntimeError("row counts differ from kept.json")
+    order = rng.permutation(len(owner))
+    return [owner[i] for i in order]
+
+
+def cross_clean() -> Path:
+    """D1 (2026-12-09): the cross model's own training rows (train_fit.jsonl, the file it read), same order, with every
+    row of a table whose licence is non-commercial, GPL or share-alike removed (the owner, 2026-12-08)."""
+    import episodes as EP
+    by_id = {T.table_id(e): e for e in T.candidates()}
+    tables = line_tables()
+    lines = (T.RUN / "train_fit.jsonl").read_text().splitlines()
+    if len(lines) != len(tables):
+        raise RuntimeError(f"{len(lines)} lines, {len(tables)} tables")
+    keep = [EP.free(by_id[t]) for t in tables]
+    SETS.mkdir(parents=True, exist_ok=True)
+    f = SETS / "d1_clean.jsonl"
+    f.write_text("".join(l + "\n" for l, k in zip(lines, keep) if k))
+    out = sorted({t for t, k in zip(tables, keep) if not k})
+    man = {"name": "d1_clean", "from": "stage 2 train_fit.jsonl (the cross model's rows), order kept", "rows": sum(keep),
+           "rows_removed": len(keep) - sum(keep), "tables": len({t for t, k in zip(tables, keep) if k}), "tables_removed": out,
+           "rule": "episodes.free: licence not matching nc / non-commercial / gpl / sharealike / sa",
+           "sha256": hashlib.sha256(f.read_bytes()).hexdigest(), "made": T.now()}
+    (SETS / "d1_clean.json").write_text(json.dumps(man, indent=1))
+    print({k: v for k, v in man.items() if k != "tables_removed"}, len(out), "tables removed")
+    return f
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "superset":
@@ -229,5 +283,7 @@ if __name__ == "__main__":
         extra(int(sys.argv[sys.argv.index("--jobs") + 1]) if "--jobs" in sys.argv else 4)
     elif cmd == "make":
         make(sys.argv[2])
+    elif cmd == "cross-clean":
+        cross_clean()
     else:
         raise SystemExit(f"unknown command {cmd}")

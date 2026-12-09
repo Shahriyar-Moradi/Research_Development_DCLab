@@ -1,0 +1,9 @@
+{
+ "id": "big1_p2final",
+ "start": "colab:big1_plain/part2_final",
+ "what": "big1_plain (Colab G4, full fine-tuning on 650,000 plain rows) part 2's whole_final, the second look (never the result), tuned with BC3's settings",
+ "tune": {
+  "num_epochs": 10,
+  "task_lr": 0.0003
+ }
+}
