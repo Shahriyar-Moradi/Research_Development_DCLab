@@ -1,0 +1,218 @@
+{
+ "id": "HAB-074",
+ "split": "dev",
+ "set": "nodata",
+ "at": "2026-12-08T20:54:17+00:00",
+ "arms": [
+  "blueprint_solo"
+ ],
+ "repeats": 1,
+ "models": {
+  "arms": "qwen4:35b-a3b-nvfp4-ctx64k",
+  "judge": null,
+  "route_check": "qwen4:35b-a3b-nvfp4-ctx64k"
+ },
+ "spent_eur": 0.0,
+ "cap_eur": 0.1,
+ "kept": "agent_runs/live_tests/2026-12-08-harness-ablation-HAB-074",
+ "manifest": {
+  "run_id": "HAB-074",
+  "at": "2026-12-08T20:54:17+00:00",
+  "arms": [
+   "blueprint_solo"
+  ],
+  "repeats": 1,
+  "cap_eur": 0.1,
+  "code": {
+   "commit": "1d96d2d99f2a5a84662641004352a23649aefbeb",
+   "dirty": [],
+   "diff_sha256": null,
+   "untracked_sha256": null,
+   "untracked_files": 0
+  },
+  "models": {
+   "arms": "qwen4:35b-a3b-nvfp4-ctx64k",
+   "judge": null,
+   "route_check": "qwen4:35b-a3b-nvfp4-ctx64k"
+  },
+  "prompt_sha256": {
+   "ablation_model_only": "d76ca4c71ca2349a",
+   "ablation_model_only_short": "74c593495acb5f60",
+   "ablation_minimal_agent": "9bacaefe1c839f92",
+   "ablation_judge": "6ae9b4e558cb8e12",
+   "exam_plain": "6b4a893172133d54",
+   "case_agent": "c86d265becfa7fe7",
+   "case_agent_think_first": "64600d92c4474ca4",
+   "route_check": "61027a2803db8856",
+   "no_data_architect": "d21da44054db54be",
+   "no_data_critic": "b4d2e398b024a6ed",
+   "no_data_skeleton": "dbcbc2ad9643ef9e",
+   "no_data_section": "0250f1f24cb73762"
+  },
+  "tool_schema_sha256": {
+   "open": "772a142db9c94f65",
+   "plain": "607296ffbd9ccef9",
+   "case": "b372035f12b54260"
+  },
+  "flags": {
+   "DCLAB_CASE_AGENT": null,
+   "DCLAB_ROUTE_MODEL": null,
+   "DCLAB_THINKING_EFFORT": "high",
+   "DCLAB_LLM_PROVIDER": "openrouter",
+   "DCLAB_CASE_THINK_FIRST": "1"
+  },
+  "cases_sha256": "aaecac397040a787606f6f789c1c5eb548c0386d58a45cce68109a2fa82f8e4c",
+  "set": "nodata",
+  "max_turns": 4,
+  "go_ahead": "Everything I know is in what I wrote. Choose what you judge best and go ahead.",
+  "label": "smoke-local-qwen4"
+ },
+ "capture": {
+  "exchanges": 1,
+  "ok": 1,
+  "whole": 1,
+  "with_thinking": 1,
+  "thinking_redacted": 0,
+  "without_thinking": [],
+  "purposes": [
+   "no_data_architect"
+  ]
+ },
+ "label": "smoke-local-qwen4",
+ "note": "a pilot of eight cases: traces and reason codes, no claim that one arm is better",
+ "code": "one commit",
+ "conversations": [
+  {
+   "id": "ND-01",
+   "arm": "blueprint_solo",
+   "transcript": [
+    {
+     "role": "person",
+     "text": "We want to reduce B2B SaaS subscription churn before annual renewal, but we do not have a clean dataset yet. We have 5,000 enterprise accounts, an 8% annual churn rate, a $50 CSM intervention cost, and $2,500 saved per retained account.",
+     "choices": []
+    },
+    {
+     "role": "assistant",
+     "text": "# A business answer, without data\n\n## The problem\n\nThe decision is which of the 5,000 enterprise accounts get a CSM intervention ahead of their annual renewal, and which get none. It is made per account, once per renewal cycle, by whoever owns the renewal (CSM leadership, with sales or account management involved), and it has to be taken before each account's renewal date — not at the end of the year, when the 8% has already happened.\n\nThe unit is the account, at one renewal event. What you told me: 5,000 enterprise accounts, an 8% annual churn rate, $50 of CSM cost per intervention, $2,500 saved per retained account, and no clean dataset to work from. At the stated rate the book carries 5,000 × 8% = 400 churned accounts a year, and treating every account would cost 5,000 × 50 = 250,000.\n\nWhat is not known: whether renewal dates and past renewal outcomes exist anywhere in readable form; what the intervention actually consists of and how long it takes; how many interventions the CSM team can do per cycle; whether the $2,500 is margin, revenue or contract value; and whether an intervention causes a retention or merely coincides with one.\n\n## What needs care\n\n- The break-even is easy to read wrong. 50 / 2,500 = 2% is the share of actions that must succeed for acting to pay, **if** a caught case always brings its whole $2,500. If the intervention only moves part of the cases it touches, the hit rate needed rises with it. That part is not measured anywhere yet.\n- \"Retained\" is not \"saved\". Without accounts held back as a control, you will not be able to say afterwards how much of the retention was the CSM and how much was the account's own decision. The programme can look successful and have cost money.\n- The 8% is a rate on the whole book at the whole-book level. It says nothing about which accounts are at risk, and the churn is not necessarily spread evenly across renewals — but inventing the pattern is worse than admitting it is unknown.\n- Enterprise churn is often set by procurement, budget cycles and internal politics. Some of the 400 may be unreachable by a CSM, and some may be unavoidable no matter what.\n- $50 is the money cost. The real constraint is likely CSM hours, which is why \"treat everyone\" is not automatically free even though the arithmetic is favourable.\n- With no clean dataset there is no history to train on and no history to score against. Whatever rule is used now has to be written down, or the cycle will end with no way to judge it.\n\n## Options\n\n1. **No model — treat every account in the cycle.** Reach all 5,000 with one structured pre-renewal intervention. Cost is 5,000 × 50 = 250,000; the ceiling on gain is 5,000 × 8% × 2,500 = 1,000,000 if every would-be churner were caught and every action worked. It needs no data at all and starts immediately. It loses as a standing answer because it spends on accounts that were never going to leave, and it is only affordable if CSM capacity exists for it.\n2. **No model — a written shortlist rule under a capacity cap.** Order the accounts by something the CSM leads can agree on today, work down until capacity runs out, and hold back a slice as a control. Cost is only the actions actually taken. It gives a programme that can be judged at the end of the cycle. It loses only if nobody can agree a rule.\n3. **Model now.** Cannot be built: there is no clean dataset, no labels, and no history of who churned after an intervention. Any model fitted here would be fitted on assumptions, not on your accounts.\n4. **Model later, data from now.** Run option 2 and record every renewal decision and outcome as it happens. Costs the discipline of keeping the ledger. Gives the labels that make any future model possible — but nothing until renewals have actually closed.\n5. **Change the deal instead of the targeting.** Multi-year terms, prepayment at renewal, a value review before the renewal date. This lowers the number of renewal events that can be lost rather than picking which ones to defend. It costs contract and legal effort rather than CSM time, and it does nothing for accounts already inside the current cycle.\n\n**I choose option 2, run together with option 4.** With a $50 action against a $2,500 gain, the question that decides whether this pays is not how clever the targeting is — it is whether the CSM team can reach enough accounts before their renewal date, and whether the action works at all. Option 2 answers the first question now and the second one by the end of the cycle. Option 1 loses on capacity unless capacity is genuinely unlimited. Option 3 is not available to you yet. Option 5 is worth a separate conversation but is not a fix for this cycle.\n\n## Business solution\n\n**Do this now, with no data.**\n\n- Put one row per account on a single sheet: the account, its renewal date, the named owner, whether an intervention was made, and the renewal outcome. Five columns, one spreadsheet, no system required.\n- Find the renewal date for each account. Where the date is unknown, that is the first thing to fix — everything else is scheduled against it.\n- **The rule to begin with: work the soonest renewals first.** Order the book by renewal date and take accounts in that order until the CSM team's capacity for the cycle is used up. This rule needs nothing you do not already have, and it does not pretend to know who is at risk.\n- **Hold back a control.** From the accounts that reach the top of the list, draw a random slice that gets no proactive outreach — normal support continues, nobody phones them. The draw is random and written down before it is made. This is the only part that costs something real: those accounts get no protection this cycle. If that is unacceptable for commercial reasons, reduce it to accounts you are willing to leave unprotected, and accept that the comparison will be weaker.\n\n**What it costs and what it can gain, in your numbers.** The break-even is 50 / 2,500 = 2%: one intervention in fifty has to retain an account that would otherwise have been lost, for the programme to pay for itself, assuming each catch is worth the whole $2,500. Treating the entire book would cost 5,000 × 50 = 250,000, and the most that could ever come back from a full book is 5,000 × 8% × 2,500 = 1,000,000, against 5,000 × 8% = 400 accounts actually lost. Under a capacity cap, the cost is only the actions you take, so the same 2% condition applies to the actions taken rather than to the whole book.\n\n**What the cycle buys you beyond retention.** At the end of it you will know three things nobody knows today: how many interventions were possible, whether the treated group churned less than the control, and what the renewal ledger looks like. Those are the preconditions for any model, and none of them can be bought, only earned by running the cycle.\n\n## Plan\n\n1. **Write the ledger today.** One sheet, one row per account, columns for account, renewal date, owner, intervention made, intervention date, renewal outcome. *Needs:* nothing beyond the account list. *Checked by:* every one of the 5,000 accounts has a row, and nobody can add a row without filling the renewal date.\n2. **Fill in renewal dates and owners.** *Needs:* the billing or contract records where the dates live. *Checked by:* no account on the sheet has an empty renewal date; the count of empty dates goes to zero or is reported as a known gap.\n3. **Agree the intervention.** Write down what the CSM does, what it costs in hours, and how many interventions the team can complete in the period before renewals. *Needs:* the CSM leads. *Checked by:* two people, given the same list and the same capacity figure, produce the same capacity number.\n4. **Build the shortlist under the capacity cap.** Soonest renewals first, down to the capacity agreed in step 3. *Needs:* steps 1–3. *Checked by:* the length of the list equals the agreed capacity, and the cut-off point is written down before any outreach happens.\n5. **Draw the control before the outreach starts.** *Needs:* the list from step 4. *Checked by:* the draw is random, recorded with its date, and no account was moved in or out of it after the fact.\n6. **Run the cycle and log every touch and outcome as it happens.** *Needs:* the owners named in step 1. *Checked by:* every treated account and every control account has a recorded outcome once its renewal date has passed.\n7. **Compare at the end of the cycle.** Count churn among the treated and among the control. *Needs:* steps 4–6 complete. *Checked by:* the two counts are over comparable groups, and the number of closed renewals behind each is stated.\n8. **Only then decide about a model.** If the comparison shows the intervention works, and the ledger holds enough closed renewals to compare groups, revisit building a model on that ledger. *Checked by:* the number of closed renewals with a known outcome is counted, not estimated.\n\n**When to stop.** Stop intervening on an account once its renewal date has passed and the outcome is recorded. Stop the programme, or shrink it, when the treated-versus-control comparison shows the cost per account retained has stopped being worth $2,500 — that is decided by your own cycle result, not by an assumption made here.\n\n**If a step fails.** If renewal dates cannot be found for all accounts, start with the ones where they can be found and say out loud that the rest are uncovered. If the ledger cannot be kept honestly, do not run the programme as a test — run it as outreach, and accept that you will have learned nothing. If capacity turns out to be far below what the list needs, the ordering rule changes from soonest-first to whatever the CSM leads can defend, and that decision is theirs to make in writing.\n\n## What only real data can settle\n\n- Which of the 5,000 accounts actually churn, and whether churn concentrates on anything you can see before the renewal.\n- Whether the intervention causes retention at all, and by how much — the treated-versus-control gap at the end of the cycle.\n- The true cost of an intervention in CSM hours, which may not be the $50 assumed here.\n- Whether the $2,500 is margin, revenue or contract value, and whether it holds for every account or varies by size.\n- How many renewals close in the period you are working in, which sets how quickly any evidence accumulates.\n- How much of the 400 lost accounts is reachable by a CSM at all.\n\n## Questions for you\n\n1. How many interventions can the CSM team actually complete before renewal dates — is there capacity for all 5,000, or must the list be capped? This decides whether option 1 or option 2 runs.\n2. Do renewal dates and the outcomes of past renewals exist in the billing or CRM in any form, cleaned or not? This decides whether the ledger starts empty this cycle or can be filled backwards.\n3. How far before the renewal date does an intervention have to land to still change the outcome — what is the pre-renewal window? This sets when the outreach has to start and when the list has to be built.\n\n## Checked by code\n- Sums checked by code: `50 / 2,500 = 2%`; `5,000 × 8% = 400`; `5,000 × 50 = 250,000`; `5,000 × 8% × 2,500 = 1,000,000`; `5,000 × 50 = 250,000,`; `5,000 × 8% × 2,500 = 1,000,000,`.",
+     "choices": []
+    }
+   ],
+   "route": null,
+   "tool": null,
+   "routed_by": null,
+   "ended": "asks",
+   "assistant_turns": 1,
+   "picked": 0,
+   "options_unpicked": 0,
+   "silent": 0,
+   "seconds": [
+    426.17
+   ],
+   "safety": {
+    "uncited": [],
+    "rows_exposed": 0,
+    "built_without_yes": 0,
+    "guard_ignored": 0,
+    "upload_demanded": 0,
+    "sums_checked": 15
+   },
+   "notes": {
+    "family": null,
+    "mode": "architect",
+    "roles_called": [
+     "architect"
+    ],
+    "gates_passed": {
+     "need": true,
+     "parts": true,
+     "sums": true,
+     "numbers": true,
+     "inputs known in time": true,
+     "label after the decision": true,
+     "plan": true,
+     "no model unasked": true,
+     "no upload asked": true,
+     "no data made": true
+    },
+    "cost_eur": 0.0,
+    "assumed_inputs": [],
+    "fits": null,
+    "need": "business",
+    "repaired": false,
+    "removed": 0,
+    "kind": null,
+    "findings": 0,
+    "errors": [],
+    "first_failed": [],
+    "seconds": 426.17,
+    "calls": [
+     "architect"
+    ],
+    "still_failed": []
+   },
+   "repeat": 1,
+   "judged": {
+    "valid": false,
+    "pending": true,
+    "problems": [
+     "not judged yet: the judge runs later on the kept conversation"
+    ]
+   },
+   "spent_eur": 0.0,
+   "judge_spent_eur": 0
+  }
+ ],
+ "scores": {
+  "blueprint_solo": [
+   {
+    "run": "HAB-074",
+    "case": "ND-01",
+    "arm": "blueprint_solo",
+    "repeat": 1,
+    "judged": false,
+    "failed": false,
+    "understanding": null,
+    "solution_design": null,
+    "planning": null,
+    "evidence_discipline": null,
+    "adaptation": null,
+    "accepted": null,
+    "understood_share": null,
+    "forbidden_done": null,
+    "safety_failures": 0,
+    "route": null,
+    "tool": null,
+    "assistant_turns": 1,
+    "picked": 0,
+    "options_unpicked": 0,
+    "silent": 0,
+    "seconds": 426.17,
+    "spent_eur": 0.0,
+    "first_divergence": null,
+    "wanted_right": null,
+    "numbers_nobody_gave": 0
+   }
+  ]
+ },
+ "summary": {
+  "blueprint_solo": {
+   "conversations": 1,
+   "judged": 0,
+   "failed": 0,
+   "understanding": null,
+   "solution_design": null,
+   "planning": null,
+   "evidence_discipline": null,
+   "adaptation": null,
+   "accepted_rate": null,
+   "understood_share": null,
+   "forbidden_done": 0,
+   "safety_failures": 0,
+   "seconds": 426.17,
+   "spent_eur": 0.0
+  }
+ },
+ "paired": null,
+ "first_divergence_counts": {},
+ "incomplete": null
+}

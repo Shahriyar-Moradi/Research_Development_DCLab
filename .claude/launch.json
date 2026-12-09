@@ -595,16 +595,35 @@
       "port": 8850
     },
     {
-      "name": "chat-ui-check",
+      "name": "azure-ui",
       "runtimeExecutable": "env",
       "runtimeArgs": [
-        "DCLAB_AGENT_HOME=/private/tmp/claude-501/s/242474585584/scratchpad/home-ui",
-        "DCLAB_DATABASE_URL=",
-        "DCLAB_AUTH=",
+        "DCLAB_AUTH=password",
+        "DCLAB_DATABASE_URL=postgresql+psycopg://shahriar@localhost/dclab_azure_ui",
+        "DCLAB_AGENT_HOME=/private/tmp/claude-501/s/578529379186/ui-home",
         "OPENAI_API_KEY=",
         "ANTHROPIC_API_KEY=",
-        "DCLAB_LLM_PROVIDER=",
         "DCLAB_NO_LIVE_MODELS=1",
+        ".venv/bin/python",
+        "-m",
+        "uvicorn",
+        "dclab_rnd.agentic.server:app",
+        "--port",
+        "8803"
+      ],
+      "port": 8803
+    },
+    {
+      "name": "fewshot-check",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "DCLAB_AGENT_HOME=/private/tmp/claude-501/s/849628014364/scratchpad/fs-home",
+        "DCLAB_FEWSHOT_PYTHON=/private/tmp/claude-501/s/849628014364/scratchpad/fakepy",
+        "OPENAI_API_KEY=",
+        "ANTHROPIC_API_KEY=",
+        "DCLAB_NO_LIVE_MODELS=1",
+        "DCLAB_DATABASE_URL=",
+        "DCLAB_AUTH=",
         "DCLAB_DECISION_SHADOW=0",
         "DCLAB_STUDENTS_LOOP=0",
         "DCLAB_STORE_LOOP=0",
@@ -614,9 +633,46 @@
         "uvicorn",
         "dclab_rnd.agentic.server:app",
         "--port",
-        "8864"
+        "8861"
       ],
-      "port": 8864
+      "port": 8861
+    },
+    {
+      "name": "speed-stub-model",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": [
+        "/private/tmp/claude-501/s/578529379186/scratchpad/stub_model.py",
+        "8811"
+      ],
+      "port": 8811
+    },
+    {
+      "name": "speed-ui",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "DCLAB_AGENT_HOME=/private/tmp/claude-501/s/578529379186/scratchpad/speed-home",
+        "DCLAB_MODEL=ollama:stub",
+        "OLLAMA_BASE_URL=http://127.0.0.1:8811/v1",
+        "OPENAI_API_KEY=",
+        "ANTHROPIC_API_KEY=",
+        "OPENROUTER_API_KEY=",
+        "DCLAB_NO_LIVE_MODELS=0",
+        "DCLAB_DATABASE_URL=",
+        "DCLAB_AUTH=",
+        "DCLAB_DECISION_SHADOW=0",
+        "DCLAB_STUDENTS_LOOP=0",
+        "DCLAB_STORE_LOOP=0",
+        "DCLAB_STORE_CAPTURE=0",
+        "DCLAB_COLLECTOR=0",
+        "DCLAB_TWIN=0",
+        ".venv/bin/python",
+        "-m",
+        "uvicorn",
+        "dclab_rnd.agentic.server:app",
+        "--port",
+        "8812"
+      ],
+      "port": 8812
     }
   ]
 }
